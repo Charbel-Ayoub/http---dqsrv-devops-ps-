@@ -1,0 +1,15 @@
+/* File: CCARDSP.VLD */
+
+LI_Work = NUM-ENTRIES(CCARDSP.Cur_List).
+IF LI_Work = 0 OR LI_Work > 5 THEN DO:
+   {incl\MESSAGE.i "CC3001"}
+   APPLY "ENTRY" to CCARDSP.Cur_List.
+   RETURN "ERROR".
+END.
+
+IF CCARDSP.MultiCY AND 
+   LI_Work = 1 AND CCARDSP.Cur_List <> "*" THEN DO:
+   {incl\MESSAGE.i "CC3002"}
+   APPLY "ENTRY" to CCARDSP.Cur_List.
+   RETURN "ERROR".         
+END.

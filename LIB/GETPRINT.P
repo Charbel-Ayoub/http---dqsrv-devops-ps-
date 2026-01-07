@@ -1,0 +1,87 @@
+/*******************************************************************
+      File: lib\GetPrint.p
+   Purpose: Get Default Printer Context
+   Returns: Comma seperated List containing the following entries:
+                    1 - Default Printer Name,
+                    2 - Paper Format  
+                    3 - Orientation   (0 = Portrait, 1 = Landscape)
+                    4 - Port  (LPTx)
+                    5 - Novell Queue.
+ *******************************************************************/
+
+DEFINE OUTPUT PARAMETER Printer-Context AS CHAR FORMAT "X(80)" NO-UNDO.
+
+DEFINE VAR Prn-Default AS CHARACTER FORMAT "X(70)" NO-UNDO.
+DEFINE VAR LC_Printer  AS CHARACTER FORMAT "X(70)" NO-UNDO.
+DEFINE VAR Prn-Port    AS CHARACTER FORMAT "X(5)"  NO-UNDO.
+DEFINE VAR Prn-Driver  AS CHARACTER FORMAT "X(20)"  NO-UNDO.
+DEFINE VAR Prn-Queue   AS CHARACTER FORMAT "X(5)"  NO-UNDO.
+DEFINE VAR Prn-Paper   AS CHARACTER FORMAT "X(5)"  NO-UNDO.
+DEFINE VAR Prn-Orient  AS CHARACTER FORMAT "X(5)"  NO-UNDO.
+
+RUN lib\GetPPStr.p ("win.ini",
+                    "windows",  
+                    "device",
+                    "",
+                    OUTPUT Prn-Default).
+
+Assign Prn-Port    = ENTRY(3,Prn-Default)
+       Prn-Driver  = ENTRY(2,Prn-Default)
+       Prn-Default = ENTRY(1,Prn-Default)
+       LC_Printer  = Prn-Default + "," + substr(Prn-Port,1,4).
+
+/*** Get PAPER Code                 ***/       
+RUN lib\GetPPStr.p ("win.ini", 
+                    LC_Printer,
+                    "Paper",
+                    "",
+                    OUTPUT Prn-Paper).
+
+IF Prn-Paper = "" THEN DO:
+   RUN lib\GetPPStr.p ("win.ini", 
+                       LC_Printer,
+                       "Paper Size",
+                       "9",                 /* Default to A4 */
+                       OUTPUT Prn-Paper).
+END.
+
+/*** Get Orientation               ***/       
+RUN lib\GetPPStr.p ("win.ini", 
+                    LC_Printer,
+                    "Orient",
+                    "",
+                    OUTPUT Prn-Orient).
+                    
+IF Prn-Orient = "" THEN DO:
+   RUN lib\GetPPStr.p ("win.ini", 
+                       LC_Printer,
+                       "Orientation",
+                       "1",                 /* Default to Portrait */
+                       OUTPUT Prn-Orient).
+END.
+
+/*** Get Queue Name               ***/       
+RUN lib\GetPPStr.p ("win.ini", 
+                    "Network",
+                    Prn-Port,
+                    "Local Printer",
+                    OUTPUT Prn-Queue).
+
+Printer-Context = Prn-Default + "," +
+                  Prn-Paper   + "," +
+                  Prn-Orient  + "," +
+                  Prn-Port    + "," +
+                  Prn-Queue.
+                 
+/*MESSAGE "    Printer: " + Prn-Default SKIP
+        "      Paper: " + Prn-Paper   SKIP
+        "Orientation: " + Prn-Orient  SKIP
+        "     Driver: " + Prn-Driver  SKIP
+        "       Port: " + Prn-Port    SKIP
+        "      Queue: " + Prn-Queue   SKIP */
+/* MESSAGE Printer-Context
+   VIEW-AS ALERT-BOX INFORMATION. */
+   
+RETURN "".
+
+/* eof lib\GetPrint.p */

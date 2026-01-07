@@ -1,0 +1,73 @@
+/*---------------------------------------------------------------------
+         File: insur\group\GRPSUB.msc
+----------------------------------------------------------------------*/
+
+/*  BEFORE the MAIN ----------------------------------*/
+PROCEDURE MAIN-START-CODE:
+
+END PROCEDURE.
+
+/*  BEFORE Running Enable_UI in the MAIN-BLOCK -------*/
+PROCEDURE BEFORE-ENABLE_UI:
+
+END PROCEDURE.
+
+/*  AFTER Running Enable_UI in the MAIN-BLOCK --------*/
+PROCEDURE AFTER-ENABLE_UI:
+
+END PROCEDURE.
+
+/*  BEFORE DISPLAYING &LIST-1 IN MAIN-FRAME ----------*/
+PROCEDURE PRE-MAIN-DISPLAY:
+
+END PROCEDURE.
+
+/*  AFTER MOVE IN MAIN-UPDATE-FRAME ------------------*/
+PROCEDURE MAIN-AFTER-MOVE:
+   RUN PRE-MAIN-DISPLAY.
+END PROCEDURE.
+
+/*  BEFORE ADDING a MAIN -----------------------------*/
+PROCEDURE MAIN-PRE-ADD:
+   ASSIGN GRPSUB.Grp_Serno = GROUPS.Grp_SerNo.
+END PROCEDURE.
+
+/*  AFTER  ADDING a MAIN -----------------------------*/
+PROCEDURE MAIN-AFTER-ADD:
+
+END PROCEDURE.
+
+/*  BEFORE EDITING a MAIN ----------------------------*/
+PROCEDURE MAIN-PRE-EDIT:
+
+END PROCEDURE.
+
+/*  AFTER  EDITING a MAIN ----------------------------*/
+PROCEDURE MAIN-AFTER-EDIT:
+
+END PROCEDURE.
+
+/*  BEFORE DELETING a MAIN ---------------------------*/
+PROCEDURE MAIN-PRE-DELETE:
+ IF CAN-FIND(FIRST GRPMBR WHERE GRPMBR.Grp_SerNo = GROUPS.Grp_SerNo 
+                            AND GRPMBR.Sub_Group = GRPSUB.Sub_Group) THEN DO:
+    MESSAGE "Members are Linked to this Sub-Group" SKIP
+            "        Cannot be Deleted!"
+       VIEW-AS ALERT-BOX ERROR.
+    RETURN "ERROR".
+ END.
+ RETURN "".
+END PROCEDURE.
+
+/*  AFTER  DELETING a MAIN----------------------------*/
+PROCEDURE MAIN-AFTER-DELETE:
+
+END PROCEDURE.
+
+
+/*  BEFORE CLOSING THIS-PROCEDURE --------------------*/
+PROCEDURE MAIN-CLOSE-CODE:
+
+END PROCEDURE.
+
+/* EOF */

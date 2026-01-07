@@ -1,0 +1,16 @@
+/*********************************************
+*   Validate Procedure for UWQSTION.w
+**********************************************/
+IF UWQSTION.QS_CODE <= "00" THEN DO:
+   APPLY "ENTRY" TO UWQSTION.QS_CODE.
+   RETURN "ERROR".
+END.
+
+IF UWQSTION.QS_DESC = "" THEN DO:
+   APPLY "ENTRY" TO UWQSTION.QS_DESC.
+   RETURN "ERROR".
+END.
+IF LC_Type <> "Grp" and UWQSTION.QS_FORMAT = "" THEN DO:
+   APPLY "ENTRY" TO UWQSTION.QS_FORMAT.
+   RETURN "ERROR".
+END.

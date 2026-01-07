@@ -1,0 +1,20 @@
+/* File: insur\group\GetRider.p */
+DEF INPUT  PARAMETER PI_SerNo     AS INT     NO-UNDO.
+DEF INPUT  PARAMETER PI_CertNo    AS INT     NO-UNDO.
+DEF INPUT  PARAMETER PC_RecType   AS CHAR    NO-UNDO.
+DEF INPUT  PARAMETER PC_Rider     AS CHAR    NO-UNDO.
+DEF OUTPUT PARAMETER PD_SI        AS DEC     NO-UNDO.
+
+DEF SHARED TEMP-TABLE GRPMBSI LIKE GRPMBSI.
+
+FIND GRPMBSI WHERE GRPMBSI.Grp_SerNo  = PI_SerNo  
+               AND GRPMBSI.Grp_CertNo = PI_CertNo 
+               AND GRPMBSI.RecType    = PC_RecType    
+               AND GRPMBSI.GCV_BnfID  = PC_Rider NO-LOCK NO-ERROR.
+IF NOT AVAILABLE GRPMBSI THEN
+   ASSIGN PD_SI = 0.
+ELSE 
+   ASSIGN PD_SI = GRPMBSI.BnfSI.
+RETURN "".
+
+/* eof insur\group\GetRider.p */

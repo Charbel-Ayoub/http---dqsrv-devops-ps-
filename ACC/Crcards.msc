@@ -1,0 +1,159 @@
+/*---------------------------------------------------------------------
+     TEMPLATE: TBLMAINT.W
+       AUTHOR: DATA QUEST - Nabil J. Salloum
+         DATE: October 11, 1995.
+
+         File: acc\CRCards.msc
+----------------------------------------------------------------------*/
+
+/*  BEFORE the MAIN ----------------------------------*/
+PROCEDURE MAIN-START-CODE:
+
+END PROCEDURE.
+
+/*  BEFORE Running Enable_UI in the MAIN-BLOCK -------*/
+PROCEDURE BEFORE-ENABLE_UI:
+
+END PROCEDURE.
+
+/*  AFTER Running Enable_UI in the MAIN-BLOCK --------*/
+PROCEDURE AFTER-ENABLE_UI:
+
+END PROCEDURE.
+
+/*  BEFORE DISPLAYING &LIST-1 IN MAIN-FRAME ----------*/
+PROCEDURE PRE-MAIN-DISPLAY:
+   ASSIGN LC_CardName = CCARDSP.CC_Name
+          LC_BankName = ""
+          LC_Branch   = ""
+          LI_BankPIN  = 0.
+   IF CRCARDS.CC_BDLNo > 0 THEN DO:
+      FIND BANKS WHERE BANKS.BankNo = CRCARDS.CC_BDLNo NO-LOCK NO-ERROR.
+      IF AVAILABLE BANKS THEN DO:
+         RUN lib\GetPName.p (BANKS.PIN, no, OUTPUT LC_BankName).
+         LI_BankPIN = BANKS.PIN.
+      END.
+      ELSE DO:
+         ASSIGN LC_BankName = "*** Error - Bank Not Found ***"
+                LI_BankPIN = 0.
+      END.
+   END. 
+   IF CRCARDS.CC_BranchNo > 0 THEN DO:
+      FIND BANKBR WHERE BANKBR.BankNo = CRCARDS.CC_BDLNo 
+                    AND BANKBR.BranchNo= CRCARDS.CC_BranchNo NO-LOCK NO-ERROR.
+      IF AVAILABLE BANKBR THEN DO:
+         LC_Branch = BANKBR.BranchName.
+      END.
+      ELSE DO:
+         LC_Branch = "*** Error - Branch Not Found ***".
+      END.
+   END.
+END PROCEDURE.
+
+/*  BEFORE ADDING a MAIN -----------------------------*/
+PROCEDURE MAIN-PRE-ADD:
+DO WITH FRAME MAIN-FRAME:
+   ASSIGN CRCARDS.PIN = LI_PIN
+          LL_EditCardNo = yes.
+   FIND LAST MAIN-BUFFER WHERE MAIN-BUFFER.PIN = LI_PIN NO-LOCK NO-ERROR.
+   IF AVAILABLE MAIN-BUFFER 
+      THEN CRCARDS.CC_Seq = MAIN-BUFFER.CC_Seq + 1.
+      ELSE CRCARDS.CC_Seq = 1.
+   CRCARDS.CC_Seq:SCREEN-VALUE = STRING(CRCARDS.CC_Seq,"99").
+END.
+END PROCEDURE.
+
+/*  AFTER  ADDING a MAIN -----------------------------*/
+PROCEDURE MAIN-AFTER-ADD:
+   RUN MAIN-AFTER-EDIT.
+   IF RETURN-VALUE <> "" THEN
+      RETURN "ERROR".
+END PROCEDURE.
+
+/*  BEFORE EDITING a MAIN ----------------------------*/
+PROCEDURE MAIN-PRE-EDIT:
+DO WITH FRAME MAIN-FRAME:
+ IF LL_FirstTime THEN
+   ASSIGN CRCARDS.SNACard:SENSITIVE  = no
+          CRCARDS.CC_BDLNo:SENSITIVE = CCARDSP.BankAccDet AND (SUBSTR(CCARDSP.CC_ID,1,1) <> "_")
+          CRCARDS.CC_BDLNo:VISIBLE   = CCARDSP.BankAccDet
+          LC_BankName:VISIBLE        = CCARDSP.BankAccDet
+          CRCARDS.CC_BranchNo:SENSITIVE = CCARDSP.BankAccDet
+          CRCARDS.CC_BranchNo:VISIBLE   = CCARDSP.BankAccDet
+          LC_Branch:VISIBLE             = CCARDSP.BankAccDet
+          CRCARDS.Cur_List              = (IF CCARDSP.MultiCY THEN CCARDSP.Cur_List ELSE CRCARDS.Cur_List)
+          CRCARDS.Cur_List:SCREEN-VALUE = CRCARDS.Cur_List
+          CRCARDS.Cur_List:SENSITIVE    = NOT CCARDSP.MultiCY
+          CRCARDS.CC_NO:SENSITIVE       = NOT CCARDSP.GnrCardNo
+          CRCARDS.CC_Expiry:SENSITIVE   = CRCARDS.CC_NO:SENSITIVE.
+        IF INDEX(CCARDSP.OtherData,"GETICC") = 0 THEN DO:
+           CRCARDS.CC_IntNo:VISIBLE = NO.
+           END.
+                            
+      ELSE DO: CRCARDS.CC_IntNo:VISIBLE = YES.           
+           END.
+   IF CCARDSP.BankAccDet AND (SUBSTR(CCARDSP.CC_ID,1,1) = "_") THEN DO:
+      ASSIGN CRCARDS.CC_BDLNo = INTEGER(SUBSTR(CCARDSP.CC_ID,2))
+             LI_BankPIN  = CCARDSP.PIN
+             LC_BankName = LC_CardName.
+      DISPLAY CRCARDS.CC_BDLNo LC_BankName WITH FRAME MAIN-FRAME.
+   END.
+END.
+END PROCEDURE.
+
+/*  AFTER  EDITING a MAIN ----------------------------*/
+PROCEDURE MAIN-AFTER-EDIT:
+DO WITH FRAME MAIN-FRAME:
+   IF CCARDSP.BankAccDet THEN DO:
+      IF CRCARDS.CC_BDLNo = 0 OR
+         CRCARDS.CC_BranchNo = 0 THEN DO:
+         MESSAGE "Invalid Bank / Branch No!" SKIP(1)
+            VIEW-AS ALERT-BOX ERROR.
+         RETURN "ERROR".
+      END.
+      ELSE DO:
+         FIND BANKS WHERE BANKS.BankNo = CRCARDS.CC_BDLNo NO-LOCK NO-ERROR.
+         IF NOT AVAILABLE BANKS THEN DO:
+            MESSAGE "Invalid Bank no:" TRIM(STRING(CRCARDS.CC_BDLNo)) SKIP(1)
+               VIEW-AS ALERT-BOX ERROR.
+            RETURN "ERROR".
+         END.
+         ELSE DO:
+            FIND BANKBR WHERE BANKBR.BankNo = CRCARDS.CC_BDLNo 
+                          AND BANKBR.BranchNo= CRCARDS.CC_BranchNo NO-LOCK NO-ERROR.
+            IF NOT AVAILABLE BANKBR THEN DO:
+               MESSAGE "Invalid Branch no:" TRIM(STRING(CRCARDS.CC_BranchNo)) "for Bank:" 
+                       TRIM(STRING(CRCARDS.CC_BDLNo)) SKIP(1)
+                  VIEW-AS ALERT-BOX ERROR.
+               RETURN "ERROR".
+            END.
+         END.
+      END.
+   END.
+END.
+RETURN "".
+END PROCEDURE.
+
+/*  BEFORE DELETING a MAIN ---------------------------*/
+PROCEDURE MAIN-PRE-DELETE:
+  RUN CheckCardTrn.
+  IF RETURN-VALUE <> "" THEN DO:
+     MESSAGE LC_Work SKIP(1)
+        VIEW-AS ALERT-BOX ERROR.
+     RETURN "ERROR".
+  END.
+  RETURN "".
+END PROCEDURE.
+
+/*  AFTER  DELETING a MAIN----------------------------*/
+PROCEDURE MAIN-AFTER-DELETE:
+
+END PROCEDURE.
+
+
+/*  BEFORE CLOSING THIS-PROCEDURE --------------------*/
+PROCEDURE MAIN-CLOSE-CODE:
+
+END PROCEDURE.
+
+/* EOF */

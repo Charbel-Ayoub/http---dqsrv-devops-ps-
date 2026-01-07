@@ -1,0 +1,114 @@
+/*---------------------------------------------------------------------
+     TEMPLATE: TBLMAINT.W
+       AUTHOR: DATA QUEST - Nabil J. Salloum
+         DATE: October 11, 1995.
+
+         File: insur\re\uwrgrill.msc
+      Purpose: insur\re\uwrgrill.w MAIN Special Code
+                 
+----------------------------------------------------------------------*/
+
+/*  BEFORE the MAIN ----------------------------------*/
+PROCEDURE MAIN-START-CODE:
+
+END PROCEDURE.
+
+/*  BEFORE Running Enable_UI in the MAIN-BLOCK -------*/
+PROCEDURE BEFORE-ENABLE_UI:
+
+END PROCEDURE.
+
+/*  AFTER Running Enable_UI in the MAIN-BLOCK --------*/
+PROCEDURE AFTER-ENABLE_UI:
+
+END PROCEDURE.
+
+/*  BEFORE DISPLAYING &LIST-1 IN MAIN-FRAME ----------*/
+PROCEDURE PRE-MAIN-DISPLAY:
+  DEF VAR i AS INT NO-UNDO.
+  ASSIGN i = NUM-ENTRIES(CODES.Frn_Full)
+         LI_Age-1 = 0
+         LI_Age-2 = 0
+         LI_Age-3 = 0
+         LI_Age-4 = 0
+         LI_Age-5 = 0
+         LI_Age-6 = 0
+         LI_Age-7 = 0.
+         
+  IF i > 0 THEN DO:
+     DO LI_Work = 1 TO i:
+        LC_WORK = ENTRY(LI_Work, CODES.Frn_Full).
+        CASE LI_Work:
+           WHEN 1 THEN LI_Age-1 = INTEGER(LC_WORK).
+           WHEN 2 THEN LI_Age-2 = INTEGER(LC_WORK).
+           WHEN 3 THEN LI_Age-3 = INTEGER(LC_WORK).
+           WHEN 4 THEN LI_Age-4 = INTEGER(LC_WORK).
+           WHEN 5 THEN LI_Age-5 = INTEGER(LC_WORK).
+           WHEN 6 THEN LI_Age-6 = INTEGER(LC_WORK).
+           WHEN 7 THEN LI_Age-7 = INTEGER(LC_WORK).
+        END CASE.
+     END.
+  END.
+  ASSIGN LL_AgeRelated  = (LI_Age-1 < 99)
+         LL_AgeRelated1 = LL_AgeRelated
+         LI2_Age-1 = LI_Age-1
+         LI2_Age-2 = LI_Age-2
+         LI2_Age-3 = LI_Age-3
+         LI2_Age-4 = LI_Age-4
+         LI2_Age-5 = LI_Age-5
+         LI2_Age-6 = LI_Age-6
+         LI2_Age-7 = LI_Age-7.
+
+END PROCEDURE.
+
+/*  AFTER MOVE IN MAIN-UPDATE-FRAME ------------------*/
+PROCEDURE MAIN-AFTER-MOVE:
+    RUN PRE-MAIN-DISPLAY.
+END PROCEDURE.
+
+/*  BEFORE ADDING a MAIN -----------------------------*/
+PROCEDURE MAIN-PRE-ADD:
+   ASSIGN CODES.Tbl_Name = LC_UWGrill.
+END PROCEDURE.
+
+/*  AFTER  ADDING a MAIN -----------------------------*/
+PROCEDURE MAIN-AFTER-ADD:
+   RUN MAIN-AFTER-EDIT.
+END PROCEDURE.
+
+/*  BEFORE EDITING a MAIN ----------------------------*/
+PROCEDURE MAIN-PRE-EDIT:
+
+END PROCEDURE.
+
+/*  AFTER  EDITING a MAIN ----------------------------*/
+PROCEDURE MAIN-AFTER-EDIT:
+ DO WITH FRAME MAIN-UPDATE-FRAME:
+    ASSIGN {&LIST-2}
+           CODES.Frn_Full = STRING(LI_Age-1) + "," +
+                            STRING(LI_Age-2) + "," +
+                            STRING(LI_Age-3) + "," +
+                            STRING(LI_Age-4) + "," +
+                            STRING(LI_Age-5) + "," +
+                            STRING(LI_Age-6) + "," +
+                            STRING(LI_Age-7).
+ END.
+END PROCEDURE.
+
+/*  BEFORE DELETING a MAIN ---------------------------*/
+PROCEDURE MAIN-PRE-DELETE:
+
+END PROCEDURE.
+
+/*  AFTER  DELETING a MAIN----------------------------*/
+PROCEDURE MAIN-AFTER-DELETE:
+
+END PROCEDURE.
+
+
+/*  BEFORE CLOSING THIS-PROCEDURE --------------------*/
+PROCEDURE MAIN-CLOSE-CODE:
+
+END PROCEDURE.
+
+/* EOF */

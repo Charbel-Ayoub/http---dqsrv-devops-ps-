@@ -1,0 +1,66 @@
+/* =======================================================================
+      FILE: BETTY\STRINGCUT.p
+   PURPOSE: Format the input string in multiple entries separated by "|"
+    AUTHOR: B. Kassab 
+==========================================================================*/
+DEF INPUT          PARAMETER P_Position     AS INT  NO-UNDO.
+DEF INPUT-OUTPUT   PARAMETER P_String       AS CHAR NO-UNDO.
+
+DEF VAR I       AS INT  NO-UNDO.
+DEF VAR J       AS INT  NO-UNDO.
+DEF VAR P       AS INT  NO-UNDO.
+DEF VAR C       AS CHAR NO-UNDO.
+DEF VAR iOldP   AS INT NO-UNDO.
+/*
+DO WHILE INDEX(P_String,CHR(13)) > 0 :
+   MESSAGE INDEX(P_String,CHR(13)).
+   P_String = SUBSTR (P_String,1,INDEX(P_String,CHR(13)) - 1) + SUBSTR(P_String,INDEX(P_String,CHR(13)) + 1) .
+END. 
+DO WHILE INDEX(P_String,CHR(10)) > 0 :
+   MESSAGE INDEX(P_String,CHR(10)).
+   P_String = SUBSTR (P_String,1,INDEX(P_String,CHR(10)) - 1) + SUBSTR(P_String,INDEX(P_String,CHR(10)) + 1) .
+END. 
+*/
+
+ASSIGN P_STRING = REPLACE(P_STRING, (chr(13)), " ")
+       P_STRING = REPLACE(P_STRING, (chr(10)), " ")
+       P_STRING = REPLACE(P_STRING, (chr(27)), " ")
+       iOldP = -1.
+
+
+ASSIGN P = P_POSITION
+       J = 1.       
+IF INDEX(P_String, " ") = 0 THEN DO:
+   RETURN "".
+END.
+DO WHILE p < LENGTH(P_String) :
+    C = SUBSTRING(P_String,P,1).
+    IF  C <> " " THEN DO :       
+        I = P .
+        XXX:
+        DO WHILE I > J:
+            C = SUBSTR(P_String,i,1).
+            IF C = " " THEN DO : 
+               ASSIGN P_String = substr(P_String,1,i - 1) + "|" + substr(P_String,i + 1 )
+                      j = i + 1.
+               LEAVE XXX.                                            
+            END.
+            I = I - 1.
+        END.
+    END.
+    ELSE DO : 
+        ASSIGN P_String = SUBSTR(P_String , 1, P - 1) + "|" + SUBSTR(P_STRING,P + 1)    
+               J = P + 1.
+    END.
+    P = J + P_POSITION - 1 .
+    IF iOldP <> P THEN DO:
+       iOldP = P.
+    END.
+    ELSE DO:
+       LEAVE.
+    END.
+END.
+
+RETURN "".
+
+

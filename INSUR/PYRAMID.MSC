@@ -1,0 +1,119 @@
+/*---------------------------------------------------------------------
+     TEMPLATE: TBLMAINT.W
+       AUTHOR: DATA QUEST - Nabil J. Salloum
+         DATE: August 16, 1996
+
+         File: insur\Pyramid.msc
+      Purpose: insur\Pyramid.w Special Code
+                 
+----------------------------------------------------------------------*/
+
+/*  BEFORE the MAIN ----------------------------------*/
+PROCEDURE MAIN-START-CODE:
+
+END PROCEDURE.
+
+/*  BEFORE Running Enable_UI in the MAIN-BLOCK -------*/
+PROCEDURE BEFORE-ENABLE_UI:
+
+END PROCEDURE.
+
+/*  AFTER Running Enable_UI in the MAIN-BLOCK --------*/
+PROCEDURE AFTER-ENABLE_UI:
+
+END PROCEDURE.
+
+/*  BEFORE DISPLAYING &LIST-1 IN MAIN-FRAME ----------*/
+PROCEDURE PRE-MAIN-DISPLAY:
+
+END PROCEDURE.
+
+/*  AFTER MOVE IN MAIN-UPDATE-FRAME ------------------*/
+PROCEDURE MAIN-AFTER-MOVE:
+
+END PROCEDURE.
+
+/*  BEFORE ADDING a MAIN -----------------------------*/
+PROCEDURE MAIN-PRE-ADD:
+    Assign LI_Pct = 0
+           LD_EFDAT = ?
+           PYRAMID.Previous_Pct = 0.
+    DISPLAY Previous_Pct[1] Previous_Pct[2] 
+            Previous_Pct[3] Previous_Pct[4]
+       WITH FRAME MAIN-UPDATE-FRAME.
+END PROCEDURE.
+
+/*  AFTER  ADDING a MAIN -----------------------------*/
+PROCEDURE MAIN-AFTER-ADD:
+
+    RUN MAIN-AFTER-EDIT.
+    IF RETURN-VALUE = "ERROR" THEN RETURN "ERROR".
+    FOR EACH CODES WHERE CODES.Tbl_Name = "Agent Type" NO-LOCK:
+        IF CODES.Code <> "M" THEN DO:
+           CREATE PYRCATEG.
+           Assign PYRCATEG.Pyr_ID   = PYRAMID.Pyr_ID
+                  PYRCATEG.Agt_Type = CODES.Code
+                  PYRCATEG.Com_Pct  = (if CODES.Code = "S" then 0 else 100).
+        END.
+    END.
+    RETURN "".
+    
+END PROCEDURE.
+
+/*  BEFORE EDITING a MAIN ----------------------------*/
+PROCEDURE MAIN-PRE-EDIT:
+       
+    Assign LI_Pct[1] = PYRAMID.Override_Pct[1]
+           LI_Pct[2] = PYRAMID.Override_Pct[2]
+           LI_Pct[3] = PYRAMID.Override_Pct[3]
+           LI_Pct[4] = PYRAMID.Override_Pct[4]
+           LD_EFDAT  = PYRAMID.Effective.
+    RETURN "".
+    
+END PROCEDURE.
+
+/*  AFTER  EDITING a MAIN ----------------------------*/
+PROCEDURE MAIN-AFTER-EDIT:
+    IF PYRAMID.Override_Pct[1] < PYRAMID.Override_Pct[2] OR
+       PYRAMID.Override_Pct[2] < PYRAMID.Override_Pct[3] OR
+       PYRAMID.Override_Pct[3] < PYRAMID.Override_Pct[4] THEN
+       {incl\MsgErr.i "AP0002"}
+
+    IF LC_Action = "Add" 
+       THEN Assign LI_Pct[1] = PYRAMID.Override_Pct[1]
+                   LI_Pct[2] = PYRAMID.Override_Pct[2]
+                   LI_Pct[3] = PYRAMID.Override_Pct[3]
+                   LI_Pct[4] = PYRAMID.Override_Pct[4].
+    IF  LC_Action = "Add" OR
+        (NOT (LI_Pct[1] = PYRAMID.Override_Pct[1] AND
+              LI_Pct[2] = PYRAMID.Override_Pct[2] AND
+              LI_Pct[3] = PYRAMID.Override_Pct[3] AND
+              LI_Pct[4] = PYRAMID.Override_Pct[4]) AND
+              LD_EFDAT  < PYRAMID.Effective)
+       THEN Assign PYRAMID.Previous_Pct[1] = LI_Pct[1]
+                   PYRAMID.Previous_Pct[2] = LI_Pct[2]
+                   PYRAMID.Previous_Pct[3] = LI_Pct[3]
+                   PYRAMID.Previous_Pct[4] = LI_Pct[4].
+                  
+       ELSE Assign PYRAMID.Effective = LD_EFDAT.
+    RETURN "".
+    
+END PROCEDURE.
+
+/*  BEFORE DELETING a MAIN ---------------------------*/
+PROCEDURE MAIN-PRE-DELETE:
+
+END PROCEDURE.
+
+/*  AFTER  DELETING a MAIN----------------------------*/
+PROCEDURE MAIN-AFTER-DELETE:
+
+END PROCEDURE.
+
+
+/*  BEFORE CLOSING THIS-PROCEDURE --------------------*/
+PROCEDURE MAIN-CLOSE-CODE:
+
+END PROCEDURE.
+
+/* EOF */

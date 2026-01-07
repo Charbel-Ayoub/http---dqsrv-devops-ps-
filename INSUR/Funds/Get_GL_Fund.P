@@ -1,0 +1,34 @@
+/* 
+   PROCEDURE Get Internal Account (Current Account) FUND
+*/
+
+DEFINE INPUT  PARAMETER PC_PROD     AS CHAR NO-UNDO.
+DEFINE INPUT  PARAMETER PI_STR      AS INT  NO-UNDO.
+DEFINE INPUT  PARAMETER PC_CUR      AS CHAR NO-UNDO.
+DEFINE OUTPUT PARAMETER PC_GFUND    AS CHAR NO-UNDO.
+
+
+DEF BUFFER prodfund FOR prodfund.
+DEF BUFFER funds    FOR funds.
+
+if PI_STR <> 0 then do:
+       for each prodfund where PRODFUND.Product     = PC_PROD
+                           AND PRODFUND.Str_No      = PI_STR 
+                           AND PRODFUND.ProdFund_Status = "" 
+                           /*AND PRODFUND.FundCode BEGINS "GL-"*/  NO-LOCK,
+           each funds    where FUNDS.FundCode       = PRODFUND.FundCode
+                           AND FUNDS.Cur_Code       = PC_CUR
+                           AND FUNDS.FundType       = "1" 
+                           AND FUNDS.LOANACCOUNT    = TRUE  NO-LOCK:
+           assign PC_GFUND = FUNDS.FUNDCODE.
+           LEAVE.
+       end.
+end.
+else do:
+       find FIRST funds where FUNDS.Cur_Code       = PC_CUR
+                          AND FUNDS.FundType       = "1" 
+                          AND FUNDS.LoanAccount    = TRUE
+                          NO-LOCK no-error.
+       if available funds then assign PC_GFUND = FUNDS.FUNDCODE.
+end.
+RETURN "".

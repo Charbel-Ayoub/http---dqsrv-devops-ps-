@@ -1,0 +1,91 @@
+/* Generate extra premium records for alp products 
+
+*/
+
+{INCL\SYSVAR.I}
+{INCL\DQ-LOOKUP.I}
+
+&SCOPED-DEFINE BOOSTER      (P_TYPE = "BST")
+&SCOPED-DEFINE START-SOP    (P_TYPE = "SSOP")
+&SCOPED-DEFINE PREMIUM      (P_TYPE = "PRM")
+
+DEFINE PARAMETER BUFFER UNPAID FOR UNPAID.
+DEFINE PARAMETER BUFFER SUBFYL FOR SUBFYL.
+DEFINE INPUT    PARAMETER P_PARAM AS CHAR NO-UNDO.
+DEFINE INPUT    PARAMETER P_TYPE  AS CHAR NO-UNDO.
+
+IF LOOKUP(gc_codir,"ADIR") > 0  THEN RETURN "".
+
+FIND PRODUCT WHERE PRODUCT.PRODUCT = SUBFYL.PRODUCT NO-LOCK NO-ERROR.
+IF NOT AVAILABLE PRODUCT THEN RETURN "Could Not Find Product" + SUBFYL.PRODUCT.
+IF NOT product.alproduct THEN RETURN "".
+
+FIND POLCOM WHERE POLCOM.POL_SERNO = SUBFYL.POL_SERNO NO-LOCK NO-ERROR.
+IF NOT AVAILABLE POLCOM THEN RETURN "Policy record is missing".
+
+FIND SMAALP WHERE SMAALP.POL_SERNO = POLCOM.POL_SERNO NO-LOCK NO-ERROR.
+IF NOT AVAILABLE SMAALP THEN RETURN "Policy record is missing".
+
+FIND ALPSUBS WHERE ALPSUBS.ReferCode = UNPAID.REFERCODE 
+               AND ALPSUBS.SerialNo  = UNPAID.SerialNo 
+               EXCLUSIVE NO-WAIT NO-ERROR.
+IF NOT AVAILABLE ALPSUBS THEN DO:
+   CREATE  ALPSUBS.
+   ASSIGN  ALPSUBS.ReferCode    = UNPAID.REFERCODE 
+           ALPSUBS.SerialNo     = UNPAID.SerialNo
+           ALPSUBS.Pol_SerNo    = polcom.pol_serno
+           ALPSUBS.Policy_No    = polcom.policy_no
+           ALPSUBS.Product      = polcom.product
+           ALPSUBS.AgencyNo     = POLCOM.AgencyNo
+           ALPSUBS.Cur_Code     = POLCOM.CUR_CODE
+           ALPSUBS.Endors_No    = SUBFYL.Endors_No
+           ALPSUBS.Inception    = subfyl.inception
+           ALPSUBS.Issued       = subfyl.issued
+           ALPSUBS.Cr_acc_done  = (NOT PRODUCT.ULPRODUCT) 
+           ALPSUBS.Fees_bank    = 0
+           ALPSUBS.Acq_bank     = 0 
+           ALPSUBS.InsAge       = 0
+           ALPSUBS.Pol_year     = SMAALP.Pol_year
+           ALPSUBS.CPT_REF      = ""
+           ALPSUBS.Prem_no      = 0.
+   IF {&PREMIUM} THEN DO:
+      ASSIGN ALPSUBS.POL_ACC_NO   = smaalp.pol_acc_no
+             ALPSUBS.Fees_ins     = SMAALP.frqFees_Amt 
+             ALPSUBS.Acq_Ins      = SMAALP.FRQAcq_Amt 
+             ALPSUBS.Aloc_amt     = SMAALP.frqAloc_Amt 
+             ALPSUBS.Rsk_Prm      = SMAALP.frqRsk_Prm 
+             ALPSUBS.Fundcode     = smaalp.PrmFnd 
+             ALPSUBS.Issu_Type    = "A".
+   END.
+   IF {&BOOSTER} OR {&START-SOP} THEN DO:
+      ASSIGN ALPSUBS.POL_ACC_NO   = DQ-LOOKUP("COM_AMT",P_PARAM,"","^@")
+             ALPSUBS.Fees_ins     = 0
+             ALPSUBS.Acq_Ins      = DEC(DQ-LOOKUP("ACQ_AMT",P_PARAM,"0","^@"))
+             ALPSUBS.Aloc_amt     = DEC(DQ-LOOKUP("NET_AMT",P_PARAM,"0","^@"))
+             ALPSUBS.Rsk_Prm      = 0 
+             ALPSUBS.Fundcode     = DQ-LOOKUP("FUNDCODE",P_PARAM,"","^@")
+             ALPSUBS.Issu_Type    = "I".
+   END.
+   IF {&START-SOP} THEN DO:
+      ASSIGN ALPSUBS.Issu_Type    = "B".
+   END.
+
+
+END.
+
+ASSIGN ALPSUBS.Status_date  = TODAY
+       ALPSUBS.Sub_Status   = UNPAID.Prm_Status.
+RUN INSUR\FUNDS\PLCUNPORDR.P(BUFFER UNPAID).
+IF RETURN-VALUE <> "" THEN RETURN RETURN-VALUE.
+
+RETURN "".
+
+/*
+
+           IF ALPSUBS.Issu_Type = "1" THEN ASSIGN ALPSUBS.Aloc_amt = SUBFYL.FC_Net 
+                                                  ALPSUBS.Fees_ins = 0
+                                                  ALPSUBS.Acq_Ins  = 0
+                                                  ALPSUBS.Rsk_Prm  = 0
+                                                  ALPSUBS.POL_ACC_NO = "".
+           IF ALPSUBS.Issu_Type = "1" THEN ASSIGN ALPSUBS.Issu_Type = "B".
+*/

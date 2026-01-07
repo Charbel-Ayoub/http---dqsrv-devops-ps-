@@ -1,0 +1,42 @@
+/* =======================================================================
+      FILE: lib\GetCYDes.p
+   PURPOSE: Get C/Y Long, Short Description & Nbr.Decimals
+            in a List (Short, Long, #Dec) given the cur_code.
+    AUTHOR: N. Salloum
+==========================================================================*/
+DEF INPUT  PARAMETER P_Cur_Code   LIKE CURRENCY.Cur_Code NO-UNDO.
+DEF INPUT  PARAMETER P_Message    AS LOG  NO-UNDO.
+DEF OUTPUT PARAMETER P_Cur_List   AS CHAR NO-UNDO.
+
+DEF SHARED VAR DQ-LIB1    AS HANDLE NO-UNDO.
+DEF SHARED VAR GC_AppLang AS CHAR   NO-UNDO.
+DEF        VAR LC_WORK    AS CHAR   NO-UNDO.
+DEF        VAR LC_Lang    AS CHAR   NO-UNDO.
+
+IF LENGTH(P_Cur_Code) = 2 THEN
+   ASSIGN LC_Work = P_Cur_Code
+          LC_Lang = GC_AppLang.
+ELSE
+   ASSIGN LC_Work = SUBSTR(P_Cur_Code,1,2)
+          LC_Lang = SUBSTR(P_Cur_Code,3,1).
+FIND CURRENCY WHERE CURRENCY.Cur_Code = LC_Work NO-LOCK NO-ERROR.
+IF NOT AVAILABLE CURRENCY THEN DO:
+    P_Cur_List = "*** ERROR ***, ****,?,?".
+    IF P_Message THEN 
+       {\dqprog\incl\Message.i "CY0001"}   /* C/Y not Found */
+    RETURN "ERROR".
+END.
+CASE LC_Lang:
+   WHEN "0" THEN ASSIGN P_Cur_List = REPLACE(CURRENCY.Cur_Desc,","," ")  + "," + 
+                                     REPLACE(CURRENCY.Cur_Short,","," ").
+   WHEN "1" THEN ASSIGN P_Cur_List = REPLACE(CURRENCY.Cur_FDesc,","," ")  + "," + 
+                                     REPLACE(CURRENCY.Cur_FShort,","," ").
+   WHEN "2" THEN ASSIGN P_Cur_List = REPLACE(CURRENCY.Cur_ADesc,","," ")  + "," + 
+                                     REPLACE(CURRENCY.Cur_AShort,","," ").
+END CASE.
+ASSIGN P_Cur_List = P_Cur_List + "," +
+                    STRING(CURRENCY.Nbr_Dec,"9") + "," +
+                    STRING(CURRENCY.Last_Update, "99/99/9999").
+RETURN "".
+
+/* EOF lib\GetCYDes.p */

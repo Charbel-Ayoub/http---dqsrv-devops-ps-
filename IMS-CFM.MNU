@@ -1,0 +1,42 @@
+Menu_Name=IMS.2 Central File Management (CFM)
+Entities                    |  |
+-&Persons (Moral/Physical)  |H |Persons
+-&Agents                    |H |Agents
+-C&ollectors                |H |Collector
+-E&xperts                   |H |Expert
+-                           |R |
+-&Insurance Companies       |H |InsurCo
+-&Banks as per Central Bank |H |BANKS
+-C&redit Cards Providers    |H |CCardsP
+-                           |R |
+-&Double Persons...         |  |
+--Find &Duplicates          |H |Persons1
+--                          |R |
+--Non Used Cifs             |H |NonUsedCif
+--Build Doubles List        |H |BldDoubles
+--Manage Doubles            |H |Doubles
+--Clean Doubles             |H |CleanDbl
+-                           |R |
+-Rebuild Persons &Index     |H |BldIndex
+-                           |R |
+-&View Text/Print Files     |H |ViewText
+-&Open...                   |H |OpenFile
+-                           |R |
+-E&xit                      |  |
+Setup                       |  |
+-&System Parameters         |H |SYSINI
+-&Professions               |H |Profession
+-&Locations                 |H |Location
+-                           |R |
+-&Anti-Dictionnary          |H |AntiDict
+-&System Tables             |H |Tables
+-                           |R |
+-&Events Viewer             |H |EViewer
+Help                        |  |
+-&Contents                  |N |IMS2HLP
+-&Search for Help on...     |N |
+-                           |R |
+-&Menu Commands             |N |
+-&How to Use Help           |N |HowToHlp
+-                           |R |
+-About IMS.2                |H |Liscence

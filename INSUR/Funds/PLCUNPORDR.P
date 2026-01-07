@@ -1,0 +1,163 @@
+/* =======================================================================
+      FILE: insur\Funds\PLCUNPORDER.p
+   PURPOSE: Place Order based on Premiums and Fund Distributions.
+    AUTHOR: A.El-Khoury
+==========================================================================*/
+DEF PARAMETER BUFFER UNPAID FOR UNPAID.
+{INCL\SYSVAR.I}
+{INCL\DQ-LOOKUP.I}
+{insur\funds\placeorder.i "NEW"}
+DEF VAR LC_ACCKEY       AS CHAR NO-UNDO.
+DEF VAR LC_PRDSTR       AS CHAR NO-UNDO.
+DEF VAR LC_FLT_SEQ      AS INT  NO-UNDO.
+DEF VAR LC_PRDWRK       AS CHAR NO-UNDO.
+DEF VAR LD_DRGFEES      AS DEC  NO-UNDO.
+DEF VAR LD_OPAMT        AS DEC  NO-UNDO.
+DEF VAR LD_CostAmt      AS DEC  NO-UNDO.
+DEF VAR LD_OPdate       AS DATE NO-UNDO.
+DEF VAR Lc_feesstruc    AS CHAR NO-UNDO.
+DEF VAR Lc_crdtsetl     AS CHAR NO-UNDO.
+DEF VAR LD_FEESAMT      AS DEC  NO-UNDO.
+DEF VAR Ld_feescom      AS DEC  NO-UNDO.
+DEF VAR LD_AMT          AS DEC  NO-UNDO.
+DEF VAR LC_ListFund     AS CHAR NO-UNDO.
+DEF VAR LC_ListPct      AS CHAR NO-UNDO.
+DEF VAR LC_FRQ          AS CHAR NO-UNDO.
+DEF VAR LC_VARFEES      AS CHAR NO-UNDO.
+DEF VAR LC_VARDRG       AS CHAR NO-UNDO.
+DEF VAR LC_ACCKEYTYP    AS CHAR NO-UNDO.
+DEF VAR LC_WORK         AS CHAR NO-UNDO.
+
+IF NOT AVAILABLE UNPAID THEN RETURN "".
+
+FIND ALPSUBS WHERE ALPSUBS.ReferCode = UNPAID.REFERCODE 
+               AND ALPSUBS.SerialNo  = UNPAID.SerialNo NO-LOCK NO-ERROR.
+IF NOT AVAILABLE ALPSUBS THEN RETURN "".
+IF ALPSUBS.Aloc_amt = 0 OR ALPSUBS.Cr_acc_done OR ALPSUBS.FUNDCODE = "" THEN RETURN "".
+
+FIND SUBFYL WHERE SUBFYL.Sub_SerNo = UNPAID.SerialNo no-lock no-error.
+IF NOT AVAILABLE SUBFYL THEN RETURN "SUBFYL RECORD NOT FOUND".
+FIND POLCOM WHERE POLCOM.POL_SERNO = SUBFYL.POL_SERNO NO-LOCK NO-ERROR.
+IF NOT AVAILABLE POLCOM THEN RETURN "POLCOM RECORD NOT FOUND".
+FIND SMAALP WHERE SMAALP.POL_SERNO = POLCOM.POL_SERNO NO-LOCK NO-ERROR.
+IF NOT AVAILABLE SMAALP THEN RETURN "SMAALP RECORD NOT FOUND".
+
+RUN INSUR\PROD\GETFLEETPRD.P (BUFFER POLCOM, OUTPUT LC_PRDSTR, OUTPUT LC_FLT_SEQ).
+IF RETURN-VALUE <> "" THEN RETURN "Could not find U/W Strategy".
+ASSIGN LC_PRDWRK  = LC_PRDSTR + "/" + TRIM(STRING(POLCOM.POL_SERNO)) + "/" + SMAALP.PolDeroga.
+
+RUN INSUR\PROD\ALPGETSTR.P (LC_PRDWRK,LC_FLT_SEQ,"CreditAccSettl",POLCOM.CUR_CODE,output Lc_crdtsetl).
+IF RETURN-VALUE <> "" THEN Lc_crdtsetl = "NO".
+
+IF  Lc_crdtsetl = "yes" AND unpaid.prm_status <> "P" THEN RETURN "".
+
+ASSIGN LC_ListFund = ALPSUBS.FUNDCODE.
+
+IF ALPSUBS.ISSU_TYPE = "I" THEN ASSIGN LC_VARDRG   = "DscIrregularPrmFees". 
+ELSE ASSIGN LC_VARDRG   = (IF POLCOM.Pay_Frq = "S" THEN "DscSinglePrmFees" ELSE "DscRegularPrmFees").
+
+RUN INSUR\PROD\ALPGETSTR.P (LC_PRDWRK,LC_FLT_SEQ,LC_VARDRG,POLCOM.CUR_CODE,output LD_DRGFEES).
+
+LC_ACCKEYTYP = (IF ALPSUBS.ISSU_TYPE = "I" THEN "BST" ELSE "PRM").
+RUN Lib\GetOrderKey.p (INPUT-OUTPUT LC_ACCKEYTYP,OUTPUT LC_work).
+
+
+ASSIGN LC_ListPct  = ENTRY(4,LC_ListFund,"|")
+       LC_ListFund = ENTRY(3,LC_ListFund,"|")
+       LC_ListFund = REPLACE(LC_ListFund,",","|")
+       LC_ListPct  = REPLACE(LC_ListPct ,",","|")
+       LC_ACCKEY  = TRIM(POLCOM.PRODUCT) + "/" + TRIM(STRING(POLCOM.POLICY_NO))
+       LD_OPAMT   = ALPSUBS.Aloc_amt
+       LD_OPdate  = (IF Lc_crdtsetl = "yes" AND UNPAID.PaidDate <> ? THEN MAX(UNPAID.PaidDate,ALPSUBS.INCEPTION) ELSE ALPSUBS.INCEPTION)
+       LC_ACCKEY  = LC_ACCKEY + "/" + LC_ACCKEYTYP.
+
+    FOR EACH Placeorder:
+        DELETE Placeorder.
+    END.
+    DO TRANSACTION
+        ON ERROR  UNDO, RETURN "ERROR"
+        ON ENDKEY UNDO, RETURN "ERROR"
+        ON STOP   UNDO, RETURN "ERROR"
+        ON QUIT   UNDO, RETURN "ERROR":
+        IF LD_OPAMT > 0  THEN DO:
+           RUN PLC_ORD("IA","P").
+           RUN PLC_ORD("FUND","P").
+        END.
+        ELSE DO:
+            RUN PLC_ORD("FUND","S").
+            RUN PLC_ORD("IA","S").
+        END.
+
+        /*******************/
+        RUN Insur\Funds\Placeorder.p.
+        IF RETURN-VALUE <> "" THEN DO:
+           UNDO, RETURN RETURN-VALUE.
+        END.
+        /******************/
+        FIND CURRENT ALPSUBS EXCLUSIVE NO-WAIT NO-ERROR.
+        IF NOT AVAILABLE ALPSUBS THEN UNDO, RETURN "Could Not set Transaction flag - ALPSUBS". 
+        ASSIGN ALPSUBS.Cr_acc_done = YES.
+
+    END.  /*TRANSACTION*/
+RETURN "".
+
+PROCEDURE PLC_ORD:
+    DEFINE INPUT PARAMETER PFUNDTYPE AS CHAR NO-UNDO.
+    DEFINE INPUT PARAMETER PTRNSTYPE AS CHAR NO-UNDO.
+    
+    DEFINE VAR LC_VARFEES AS CHAR NO-UNDO.
+
+    IF  PFUNDTYPE = "IA" THEN DO:
+        
+        Create Placeorder.
+        Assign Placeorder.PLORD_DATE         = TODAY
+               Placeorder.PLORD_ACCKEY       = LC_ACCKEY
+               Placeorder.PLORD_ACCCUR       = POLCOM.CUR_CODE
+               Placeorder.PLORD_PIN          = POLCOM.PIN
+               Placeorder.PLORD_PRODUCT      = LC_PRDSTR
+               Placeorder.PLORD_PRODSTR      = LC_FLT_SEQ
+               Placeorder.PLORD_TRNSTYP      = ALPSUBS.ISSU_TYPE
+               Placeorder.PLORD_DETTRNSACT   = PTRNSTYPE
+               Placeorder.PLORD_LIBELE       = (IF ALPSUBS.ISSU_TYPE = "I" THEN "Investment Premium" ELSE "Regular Premium")
+               Placeorder.PLORD_OPDATE       = LD_OPdate
+               Placeorder.PLORD_OPDATEFIX    = "Y"
+               Placeorder.PLORD_AMOUNT       = ABS(LD_OPAMT)
+               Placeorder.PLORD_AMTCUR       = POLCOM.CUR_CODE
+               Placeorder.PLORD_UNITS        = 0
+               Placeorder.PLORD_FEESADJ      = 0
+               PLACEORDER.PLORD_REFER        = ALPSUBS.REFERCODE
+               PLACEORDER.PLORD_SERIAL       = ALPSUBS.SerialNo 
+               Placeorder.PLORD_FUNDS        = "#IA#"
+               Placeorder.PLORD_FUNDPCT      = "100|".
+    END.
+    IF  PFUNDTYPE <> "IA" THEN DO:
+        ASSIGN LC_VARFEES = (IF PTRNSTYPE = "P" THEN "DscAskFees" ELSE "DscPurFees").
+        RUN INSUR\PROD\ALPGETSTR.P (LC_PRDWRK,LC_FLT_SEQ,LC_VARFEES,POLCOM.CUR_CODE,output LD_DRGFEES).
+        Create Placeorder.
+        Assign Placeorder.PLORD_DATE         = TODAY
+               Placeorder.PLORD_ACCKEY       = LC_ACCKEY
+               Placeorder.PLORD_ACCCUR       = POLCOM.CUR_CODE
+               Placeorder.PLORD_PIN          = POLCOM.PIN
+               Placeorder.PLORD_PRODUCT      = LC_PRDSTR
+               Placeorder.PLORD_PRODSTR      = LC_FLT_SEQ
+               Placeorder.PLORD_TRNSTYP      = ALPSUBS.ISSU_TYPE
+               Placeorder.PLORD_DETTRNSACT   = PTRNSTYPE
+               Placeorder.PLORD_LIBELE       = (IF ALPSUBS.ISSU_TYPE = "I" THEN "Investment Premium" ELSE "Regular Premium")
+               Placeorder.PLORD_OPDATE       = LD_OPdate
+               Placeorder.PLORD_OPDATEFIX    = "N"
+               Placeorder.PLORD_AMOUNT       = ABS(LD_OPAMT)
+               Placeorder.PLORD_AMTCUR       = POLCOM.CUR_CODE
+               Placeorder.PLORD_UNITS        = 0
+               PLACEORDER.PLORD_REFER        = ALPSUBS.REFERCODE
+               PLACEORDER.PLORD_SERIAL       = ALPSUBS.SerialNo 
+               Placeorder.PLORD_FEESADJ      = LD_DRGFEES
+               Placeorder.PLORD_FUNDS        = LC_ListFund
+               Placeorder.PLORD_FUNDPCT      = LC_ListPct
+               PLACEORDER.PLORD_FISCAL       = "SAME".
+    END.
+    RELEASE Placeorder.
+
+    RETURN "".
+
+END PROCEDURE.
+

@@ -1,0 +1,671 @@
+/*** THIS PROCEDURE MADE FOR CREATING UNPAID ONLY FOR APS/ORDINARY LOAN********/
+                                                    
+/********************* VARIABLE DEFINITIONS **********************************/
+
+DEF PARAMETER BUFFER ULPTRANS  FOR ULPTRANS.
+DEF INPUT PARAMETER  PL_PPAID  AS LOG   NO-UNDO. /* FOR PARTIALLY PAID*/
+
+DEFINE BUFFER T-SUBFYL  FOR SUBFYL.
+DEFINE BUFFER T-UNPAID  FOR UNPAID.
+DEFINE BUFFER T-POLCOM  FOR POLCOM.
+DEFINE BUFFER T-COMFILE FOR COMFILE.
+/* DEFINE BUFFER ULPTRANS  FOR ULPTRANS. */
+
+DEF NEW SHARED TEMP-TABLE T-GLDOCDET NO-UNDO LIKE GLDOCDET.
+DEF NEW SHARED TEMP-TABLE T-GLDOCHDR NO-UNDO LIKE GLDOCHDR.
+
+DEF VAR LI_REFERENCENO  AS INT      NO-UNDO.
+DEF VAR LC_REFERCODE    AS CHAR     NO-UNDO.
+DEF VAR LC_CLASS        AS CHAR     NO-UNDO.
+DEF VAR LC_HLDRNAM      AS CHAR     NO-UNDO.
+DEF VAR LI_SEA_Seq      AS INT      NO-UNDO.
+DEF VAR LI_SEA_PIN      AS INT      NO-UNDO.
+DEF VAR LI_RATE         AS DEC      NO-UNDO.
+DEF VAR LD_Amount       AS DEC      NO-UNDO.
+DEF VAR LD_Charges      AS DEC      NO-UNDO.
+DEF VAR LI_CurDec       AS INT      NO-UNDO.
+DEF VAR LI_SubSerNo     AS INT      NO-UNDO.
+DEF VAR LC_docsource    AS CHAR     NO-UNDO.
+DEF VAR LI_AccDoc       AS INT      NO-UNDO.
+DEF VAR LC_work         AS CHAR     NO-UNDO.
+DEF VAR ld_ChargePct    AS DEC      NO-UNDO.
+DEF VAR ld_ChargeAmt    AS DEC      NO-UNDO.
+
+
+&SCOPED-DEFINE  GL-END-MONTH     "_GL-END-MONTH"
+&SCOPED-DEFINE  GL-CLIENTS       "_GL-CLIENTS"
+&SCOPED-DEFINE  GL-CLAIMS        "_GL-CLAIMS"
+&SCOPED-DEFINE  RECEIV-PREMIUM   "RECEIV-PREMIUMS"
+&SCOPED-DEFINE  SURRENDER-DUE    "SURRENDER-DUE"
+&SCOPED-DEFINE  LOAN-POLICY      "LOAN-POLICY"
+&SCOPED-DEFINE  CHG-ON-LOANS     "CHG-ON-LOANS"
+&SCOPED-DEFINE  INT-ON-LOANS     "INTEREST-CAPITAL"
+&SCOPED-DEFINE  STP-ON-LOANS     "CLAIM-STAMPS-L"
+    
+{\dqprog\incl\sysvar.i}
+ASSIGN LC_docsource = "TR".
+
+FOR EACH T-GLDOCHDR:
+   DELETE T-GLDOCHDR.
+END.
+FOR EACH T-GLDOCDET:
+   DELETE T-GLDOCDET.
+END.
+
+ISSUE_APS:
+DO TRANSACTION
+   ON ERROR  UNDO ISSUE_APS,  RETURN "ERROR 1"
+   ON ENDKEY UNDO ISSUE_APS,  RETURN "ERROR 2"
+   ON STOP   UNDO ISSUE_APS,  RETURN "ERROR 3"
+   ON QUIT   UNDO ISSUE_APS,  RETURN "ERROR 4":
+    ASSIGN LI_AccDoc = 0.
+    FIND CURRENT ULPTRANS EXCLUSIVE-LOCK NO-WAIT NO-ERROR.
+    IF NOT AVAILABLE ULPTRANS THEN RETURN "NO-ULPTRANS".
+    RUN GENERATE_APSTABLES.
+    IF RETURN-VALUE <> "" THEN UNDO ISSUE_APS, RETURN RETURN-VALUE.
+    RUN ACCDOC(BUFFER T-UNPAID).
+    IF RETURN-VALUE <> "" THEN UNDO ISSUE_APS, RETURN RETURN-VALUE.
+    RUN CheckBalance.
+    IF RETURN-VALUE <> "" THEN UNDO ISSUE_APS, RETURN RETURN-VALUE.
+    RUN GENERATE_ACTG.
+    IF RETURN-VALUE <> "" THEN UNDO ISSUE_APS, RETURN RETURN-VALUE.
+    RUN UPDATE_ULPTRANS.
+    IF RETURN-VALUE <> "" THEN UNDO ISSUE_APS, RETURN RETURN-VALUE.
+END.
+
+/******************************************************************/
+PROCEDURE GENERATE_APSTABLES:
+    FIND FIRST T-POLCOM WHERE T-POLCOM.POL_SERNO = ULPTRANS.POL_SERNO NO-LOCK NO-ERROR.
+    IF NOT AVAILABLE T-POLCOM THEN RETURN "NO-POLCOM".
+    FIND PRODSTR WHERE PRODSTR.PRODUCT = T-POLCOM.Product
+                   AND PRODSTR.STR_NO  = T-POLCOM.STR_NO
+                 NO-LOCK NO-ERROR.
+    IF NOT AVAILABLE PRODSTR THEN RETURN "NO-PRODSTR".
+    FIND PRODUCT WHERE PRODUCT.PRODUCT = T-POLCOM.Product
+                 NO-LOCK NO-ERROR.
+    IF NOT AVAILABLE PRODUCT THEN RETURN "NO-PRODUCT".
+    FIND CURRENCY WHERE CURRENCY.Cur_Code = T-POLCOM.Cur_Code   NO-LOCK NO-ERROR.
+    IF NOT AVAILABLE CURRENCY THEN RETURN "NO-CURRENCY".
+    ASSIGN LI_CurDec = CURRENCY.Nbr_Dec.
+    FIND FIRST cyrates where CYRATES.Cur_Code    = T-POLCOM.Cur_Code 
+                         and CYRATES.Cur_Month   = MONTH(TODAY)
+                         and CYRATES.Fiscal_Year = STRING(YEAR(TODAY),"9999")
+                       NO-LOCK NO-ERROR.
+    IF NOT AVAILABLE CYRATES THEN RETURN "NO-CYRATES".
+    ASSIGN LI_Rate = CYRATES.Cur_Rate[DAY(TODAY)]. 
+    
+    ASSIGN LC_REFERCODE = "APS#".
+    
+    ASSIGN LI_SubSerNo = integer(entry(2,ULPTRANS.TRN_HDR,"/")) . /*SUBFYL.Sub_SerNo.*/
+    FIND SUBFYL WHERE SUBFYL.Sub_SerNo = LI_SubSerNo NO-LOCK NO-ERROR.
+    IF NOT AVAILABLE SUBFYL THEN RETURN "NO-SUBFYL".
+    
+    CREATE T-UNPAID.
+    ASSIGN T-UNPAID.ReferCode          = LC_REFERCODE
+           T-UNPAID.SerialNo           = LI_SubSerNo
+           T-UNPAID.PIN                = T-POLCOM.PIN
+           T-UNPAID.PINSeq             = 0
+           T-UNPAID.Agt_Code           = T-POLCOM.AGT_CODE
+           T-UNPAID.CollectorCode      = (IF LC_REFERCODE = "APS#" THEN "/LA" 
+                                             ELSE (IF T-POLCOM.Col_Code = "" THEN "%" + T-POLCOM.Agt_Code ELSE T-POLCOM.Col_Code))
+           T-UNPAID.Col_Code           = "" /*(IF KYNTXT.KYN_PPAY THEN "PP" ELSE "")  TEMPORARY FOR (APS#) PARTIAL PAYMENT */
+           T-UNPAID.Prm_Status         = "U"
+           T-UNPAID.Product            = T-POLCOM.PRODUCT 
+           T-UNPAID.Policy_No          = T-POLCOM.POLICY_NO
+           T-UNPAID.ReferNo            = T-POLCOM.POL_Serno
+           T-UNPAID.DueDate            = ULPTRANS.TRN_VDate
+           T-UNPAID.Cur_code           = T-POLCOM.Cur_code
+           T-UNPAID.TotalFC            = - UNPAID.TotalFC
+           T-UNPAID.TotalLC            = - UNPAID.TotalLC
+           T-UNPAID.PAIDFC             = 0
+           T-UNPAID.PAIDLC             = 0
+           T-UNPAID.PaidDate           = ? /*(IF LC_ReferCode = "APS#" AND NOT KYNTXT.KYN_PPAY THEN T-TRANSOP.ISSUED ELSE ?)*/
+           T-UNPAID.UNCLEAREDFC        = 0
+           T-UNPAID.UNCLEAREDLC        = 0
+           T-UNPAID.DIFFXCHNG          = 0
+           T-UNPAID.DISCOUNT           = 0
+           T-UNPAID.ADDDISCOUNTFC      = 0
+           T-UNPAID.ADDDISCOUNTLC      = 0.
+     
+    RUN Create-T-Com (BUFFER T-POLCOM , BUFFER SUBFYL , BUFFER PRODUCT , BUFFER PRODSTR).
+    RETURN "".
+END PROCEDURE.
+
+PROCEDURE Create-T-Com :
+
+DEF PARAMETER BUFFER T-POLCOM  FOR POLCOM.
+DEF PARAMETER BUFFER SUBFYL    FOR SUBFYL.
+DEF PARAMETER BUFFER PRODUCT   FOR PRODUCT.
+DEF PARAMETER BUFFER PRODSTR   FOR PRODSTR.
+DEF VAR LC_Work       AS CHAR           NO-UNDO.
+DEF VAR LI_RoundTo    AS INT            NO-UNDO.
+DEF VAR LI_RoundLC    AS INT            NO-UNDO.
+DEF VAR LD_AgtComRate AS DEC            NO-UNDO.
+DEF VAR LD_AgtComFC   AS DEC            NO-UNDO.
+DEF VAR LD_AgtComLC   AS DEC            NO-UNDO.
+DEF VAR LD_IntComRate AS DEC            NO-UNDO.
+DEF VAR LD_IntComFC   AS DEC            NO-UNDO.
+DEF VAR LD_IntComLC   AS DEC            NO-UNDO.
+DEF VAR LD_PolCurRate AS DEC            NO-UNDO.
+DEF VAR LI_ValueDate  AS INT            NO-UNDO.
+DEF VAR LD_AdjComRate AS DEC            NO-UNDO.
+DEF VAR LD_OvrComRate AS DEC            NO-UNDO.
+DEF VAR LD_OvrRates   AS DEC  EXTENT 4  NO-UNDO.
+DEF VAR LI_AgtLevel   AS INT            NO-UNDO.
+DEF VAR LC_Agent      AS CHAR           NO-UNDO.
+DEF VAR LC_Parents    AS CHAR           NO-UNDO.
+DEF VAR LI_Nbr        AS INT            NO-UNDO.
+DEF VAR i             AS INT            NO-UNDO.
+DEF VAR LI_Level      AS INT            NO-UNDO.
+DEF VAR LD_ComRate    AS DEC            NO-UNDO.
+DEF VAR LI_PolYear    AS INT            NO-UNDO.
+DEF VAR LI_Duration   AS INT            NO-UNDO.
+DEF VAR LD_Discount   AS DEC            NO-UNDO.
+DEF VAR LD_DiscShare  AS DEC            NO-UNDO.
+DEF VAR LD_TotalCom   AS DEC            NO-UNDO.
+
+IF SUBFYL.FC_Net   = 0 OR SUBFYL.Com_Rate = 0 THEN RETURN "".
+
+RUN lib\GetCYDes.p  ("01", no, OUTPUT LC_Work).
+    ASSIGN LI_RoundLC = INTEGER(ENTRY(3, LC_Work)).
+RUN lib\GetCYDes.p  (SUBFYL.Cur_Code, no, OUTPUT LC_Work).
+    ASSIGN LI_RoundTo = INTEGER(ENTRY(3, LC_Work)).
+RUN lib\GetCYRat.p (SUBFYL.Issued, SUBFYL.Cur_Code, OUTPUT LD_PolCurRate).
+
+ASSIGN LI_PolYear    = INTEGER(SUBSTR(STRING(T-POLCOM.Policy_Seq,"9999"),1,2))
+       LI_Duration   = (IF PRODUCT.Category <> "L" 
+                           THEN 1
+                           ELSE (Year(T-POLCOM.Expiry) - Year(T-POLCOM.Inception)))
+       LI_AgtLevel   = INTEGER(T-POLCOM.Level)
+       LD_Discount   = SUBFYL.Discount + SUBFYL.AddDiscount.
+
+IF T-POLCOM.Agt_Type = "M" AND               /* Marketing Sales Force */
+   LI_AgtLevel > 1       THEN DO:          /* and Not a UNIT-HEAD   */
+   FIND PYRAMID WHERE PYRAMID.Pyr_ID = PRODSTR.Pyr_ID NO-LOCK NO-ERROR.
+   IF NOT AVAILABLE PYRAMID THEN
+      ASSIGN LD_OvrRates = 100.
+   ELSE DO:
+      IF PYRAMID.Effective > SUBFYL.Issued THEN DO:
+         ASSIGN LD_OvrRates [1] = PYRAMID.Previous_Pct[1] 
+                LD_OvrRates [2] = PYRAMID.Previous_Pct[2] 
+                LD_OvrRates [3] = PYRAMID.Previous_Pct[3] 
+                LD_OvrRates [4] = PYRAMID.Previous_Pct[4].
+      END.
+      ELSE DO:
+         ASSIGN LD_OvrRates [1] = PYRAMID.Override_Pct[1] 
+                LD_OvrRates [2] = PYRAMID.Override_Pct[2] 
+                LD_OvrRates [3] = PYRAMID.Override_Pct[3] 
+                LD_OvrRates [4] = PYRAMID.Override_Pct[4].
+      END.
+   END.
+   ASSIGN LD_AdjComRate = ROUND(SUBFYL.Com_Rate * 
+                                LD_OvrRates[LI_AgtLevel] / 100, LI_RoundTo)
+          LD_OvrComRate = 100 - LD_OvrRates[LI_AgtLevel].
+   IF PRODSTR.Ovrd_Period < LI_PolYear + 1 THEN
+      LD_OvrComRate = 0.
+END.
+ELSE DO:
+   ASSIGN LD_AdjComRate = SUBFYL.Com_Rate
+          LD_OvrComRate = 0.
+END.
+
+ASSIGN LI_ValueDate  = (YEAR(TODAY) * 100) + MONTH(TODAY)
+       LD_AgtComRate = ROUND(LD_AdjComRate  * 
+                            (100 - SUBFYL.IntrodComRate) / 100, LI_RoundTo)
+       LD_AgtComFC   = ROUND(SUBFYL.FC_Net  * LD_AgtComRate / 100,LI_RoundTo)
+       LD_AgtComLC   = ROUND((LD_AgtComFC   * LD_PolCurRate), LI_RoundLC)
+       LD_IntComRate = LD_AdjComRate - LD_AgtComRate
+       LD_IntComFC   = ROUND(SUBFYL.FC_Net  * LD_IntComRate / 100,LI_RoundTo) 
+       LD_IntComLC   = ROUND((LD_IntComFC   * LD_PolCurRate), LI_RoundLC)
+                       /* Agent pays Maximum his Commission and Co. pays the balance (if any) */
+       LD_TotalCom   = ROUND(SUBFYL.FC_Net  * SUBFYL.Com_Rate / 100,LI_RoundTo).
+IF LD_Discount <> 0 THEN 
+   ASSIGN LD_Discount = (IF LD_Discount > 0
+                         THEN MINIMUM(LD_Discount, LD_TotalCom)
+                         ELSE MAXIMUM(LD_Discount, LD_TotalCom)).
+
+DO TRANSACTION
+   ON ERROR  UNDO,  RETURN "ERROR"
+   ON ENDKEY UNDO,  RETURN "ERROR"
+   ON STOP   UNDO,  RETURN "ERROR"
+   ON QUIT   UNDO,  RETURN "ERROR":
+
+   IF LD_AgtComFC <> 0 THEN DO:   /* Main Agent Record */
+      CREATE T-COMFILE.
+      ASSIGN LD_DiscShare        = - Round(LD_Discount * 
+                                           (LD_AgtComRate / SUBFYL.Com_Rate), LI_RoundTo)
+             T-COMFILE.Agt_Code    = SUBFYL.Agt_Code
+             T-COMFILE.Cur_Code    = SUBFYL.Cur_Code
+             T-COMFILE.RecType     = "0"      /* Commission */
+             T-COMFILE.ComSerNo    = SUBFYL.Sub_SerNo
+             T-COMFILE.ComStatus   = "U"
+             T-COMFILE.PolYear     = LI_PolYear
+             T-COMFILE.PolDuration = LI_Duration
+             T-COMFILE.ComValue    = LI_ValueDate
+             T-COMFILE.FC_ComAmt   = LD_AgtComFC
+             T-COMFILE.LC_ComAmt   = LD_AgtComLC
+             T-COMFILE.FC_Discount = LD_DiscShare
+             T-COMFILE.LC_Discount = Round(LD_DiscShare * LD_PolCurRate, LI_RoundLC)
+             T-COMFILE.ComType     = "C"      /* Commission */
+             T-COMFILE.ComRate     = LD_AgtComRate
+             T-COMFILE.IntRate     = LD_IntComRate
+             T-COMFILE.OvrRate     = LD_OvrComRate
+             T-COMFILE.AppliedRate = LD_AgtComRate
+             T-COMFILE.SrcAgt      = SUBFYL.Agt_Code.
+   END.
+   
+   IF LD_IntComFC <> 0 THEN DO:   /* Introductory Agent Record */
+      CREATE T-COMFILE.      
+      ASSIGN LD_DiscShare        = - Round(LD_Discount * 
+                                           (LD_IntComRate / SUBFYL.Com_Rate), LI_RoundTo)
+             T-COMFILE.Agt_Code    = SUBFYL.IntrodAgt
+             T-COMFILE.Cur_Code    = SUBFYL.Cur_Code
+             T-COMFILE.RecType     = "1"      /* Introductory Com. */
+             T-COMFILE.ComSerNo    = SUBFYL.Sub_SerNo
+             T-COMFILE.ComStatus   = "U"
+             T-COMFILE.PolYear     = LI_PolYear
+             T-COMFILE.PolDuration = LI_Duration
+             T-COMFILE.ComValue    = LI_ValueDate
+             T-COMFILE.FC_ComAmt   = LD_IntComFC
+             T-COMFILE.LC_ComAmt   = LD_IntComLC
+             T-COMFILE.FC_Discount = LD_DiscShare
+             T-COMFILE.LC_Discount = Round(LD_DiscShare * LD_PolCurRate, LI_RoundLC)
+             T-COMFILE.ComType     = "I"      /* Introd.Com. */
+             T-COMFILE.ComRate     = LD_AgtComRate
+             T-COMFILE.IntRate     = LD_IntComRate
+             T-COMFILE.OvrRate     = LD_OvrComRate
+             T-COMFILE.AppliedRate = LD_IntComRate
+             T-COMFILE.SrcAgt      = SUBFYL.Agt_Code.
+   END.
+
+   IF LD_OvrComRate > 0 AND
+      LI_AgtLevel   > 1 THEN DO:          /* Distribute Override */
+      FIND AGTPYR WHERE AGTPYR.Agt_Code = SUBFYL.Agt_Code
+                    AND AGTPYR.Pyr_ID   = PRODSTR.Pyr_ID
+                    AND AGTPYR.Level    = T-POLCOM.Level NO-LOCK NO-ERROR.
+      IF AVAILABLE AGTPYR THEN DO:
+         IF LI_AgtLevel = 2 THEN 
+            ASSIGN LC_Parents = AGTPYR.UH_Code.
+         ELSE 
+            IF LI_AgtLevel = 3 THEN 
+               ASSIGN LC_Parents = AGTPYR.CN_Code + "," + AGTPYR.UH_Code.
+            ELSE
+               ASSIGN LC_Parents = AGTPYR.SL_Code + "," + 
+                                   AGTPYR.CN_Code + "," + AGTPYR.UH_Code.
+         ASSIGN LI_Nbr   = LI_AgtLevel - 1
+                LI_Level = LI_AgtLevel.
+         DO i = 1 TO LI_Nbr:
+            ASSIGN LC_Agent = ENTRY(i, LC_Parents)
+                   LI_Level = LI_Level - 1.
+            IF LC_Agent = "" THEN NEXT.
+            ASSIGN LD_ComRate  = ROUND(SUBFYL.Com_Rate * 
+                                       (LD_OvrRates[Li_Level] - 
+                                         LD_OvrRates[LI_AgtLevel])
+                                                       / 100, 2)
+                   LD_AgtComFC = ROUND(SUBFYL.FC_Net * LD_ComRate / 100, LI_RoundTo)
+                   LD_AgtComLC = ROUND((LD_AgtComFC  * LD_PolCurRate), LI_RoundLC).
+            IF LD_AgtComFC <> 0 THEN DO:
+               CREATE T-COMFILE.
+               ASSIGN LD_DiscShare        = - Round(LD_Discount * (LD_ComRate / SUBFYL.Com_Rate), LI_RoundTo)
+                      T-COMFILE.Agt_Code    = LC_Agent
+                      T-COMFILE.Cur_Code    = SUBFYL.Cur_Code
+                      T-COMFILE.RecType     = "2"    /* Override Com.*/
+                      T-COMFILE.ComSerNo    = SUBFYL.Sub_SerNo
+                      T-COMFILE.ComStatus   = "U"
+                      T-COMFILE.PolYear     = LI_PolYear
+                      T-COMFILE.PolDuration = LI_Duration
+                      T-COMFILE.ComValue    = LI_ValueDate
+                      T-COMFILE.FC_ComAmt   = LD_AgtComFC
+                      T-COMFILE.LC_ComAmt   = LD_AgtComLC
+                      T-COMFILE.FC_Discount = LD_DiscShare
+                      T-COMFILE.LC_Discount = Round(LD_DiscShare * LD_PolCurRate, LI_RoundLC)
+                      T-COMFILE.ComType     = "O"    /* Overriding */
+                      T-COMFILE.ComRate     = LD_AgtComRate
+                      T-COMFILE.IntRate     = LD_IntComRate
+                      T-COMFILE.OvrRate     = LD_OvrComRate
+                      T-COMFILE.AppliedRate = LD_ComRate
+                      T-COMFILE.SrcAgt      = SUBFYL.Agt_Code.            
+            END.
+         END.
+      END.
+   END.
+END. /* TRANSACTION */
+RETURN "".
+END PROCEDURE.
+
+PROCEDURE ACCDOC:
+
+    DEF PARAMETER BUFFER unpaid     FOR unpaid.
+
+    DEF VAR LC_CUR        AS CHAR    NO-UNDO.
+    DEF VAR LC_UnpPremAcc AS CHAR    NO-UNDO.
+    DEF VAR LC_PremIncAcc AS CHAR    NO-UNDO.
+    DEF VAR i             AS INT     NO-UNDO.
+    DEF VAR LC_Libelle    AS CHAR    NO-UNDO.
+    DEF VAR LC_Work       AS CHAR    NO-UNDO.
+    DEF VAR LI_DocNo      AS INT     NO-UNDO.
+    DEF VAR LI_DocSeq     AS INT     NO-UNDO.
+    DEF VAR LI_CCDec      AS INT     NO-UNDO.
+    DEF VAR LD_CCurRate   AS DEC     NO-UNDO.
+    DEF VAR LI_Nbr        AS INT EXTENT 2 NO-UNDO.
+    DEF VAR LD_TotalFC    AS DEC EXTENT 2 NO-UNDO.
+    DEF VAR LD_TotalLC    AS DEC EXTENT 2 NO-UNDO.
+    DEF VAR LD_CCTotal    AS DEC EXTENT 2 NO-UNDO.
+    DEF VAR LD_NetFC      AS DEC     NO-UNDO.
+    DEF VAR LD_NetLC      AS DEC     NO-UNDO.
+    DEF VAR LD_NetCC      AS DEC     NO-UNDO.
+    DEF VAR LD_ChgFC      AS DEC     NO-UNDO.
+    DEF VAR LD_ChgLC      AS DEC     NO-UNDO.
+    DEF VAR LD_ChgCC      AS DEC     NO-UNDO.
+    DEF VAR LD_TotFC      AS DEC     NO-UNDO.
+    DEF VAR LD_TotLC      AS DEC     NO-UNDO.
+    DEF VAR LD_TotCC      AS DEC     NO-UNDO.
+    DEF VAR LD_LOANLC     AS DEC     NO-UNDO.
+    DEF VAR LD_LOANFC     AS DEC     NO-UNDO.
+    DEF VAR LD_LOANCC     AS DEC     NO-UNDO.
+    DEF VAR LD_ILOANLC    AS DEC     NO-UNDO.
+    DEF VAR LD_ILOANFC    AS DEC     NO-UNDO.
+    DEF VAR LD_ILOANCC    AS DEC     NO-UNDO.
+    DEF VAR LC_DBAcc      AS CHAR    NO-UNDO.
+    DEF VAR LC_CRAcc      AS CHAR    NO-UNDO.
+    DEF VAR LL_Error      AS LOG     NO-UNDO.
+    DEF VAR iNotBalanced  AS INT     NO-UNDO.
+    DEF VAR iReceipt      AS INT     NO-UNDO.
+    DEF VAR LI_AccDoc     AS INT     NO-UNDO.
+    
+
+    FIND FIRST SYSENV NO-LOCK NO-ERROR.
+    IF NOT AVAILABLE SYSENV THEN RETURN "NO-SYSENV".
+    FIND CURRENCY WHERE CURRENCY.Cur_Code = SYSENV.Budget_Cur NO-LOCK NO-ERROR.
+    IF NOT AVAILABLE CURRENCY THEN RETURN "NO-CC-CY".
+    LI_CCDec = CURRENCY.Nbr_Dec.
+    RUN lib\GetCYRat.p (TODAY, SYSENV.Budget_Cur, OUTPUT LD_CCurRate).
+    IF RETURN-VALUE = "ERROR" THEN DO:
+       MESSAGE "No Control C/Y Rate for: " STRING(TODAY,"99/99/9999") SKIP(1)
+          VIEW-AS ALERT-BOX ERROR.
+       RETURN "NO-CC-RATE".
+    END.
+
+    FIND LAST GLDOCHDR WHERE GLDOCHDR.Fiscal_Year = STRING(YEAR(TODAY)) /*LC_Fiscal*/
+                         AND GLDOCHDR.Station_No  = INTEGER(GC_Station) NO-LOCK NO-ERROR.
+    IF AVAILABLE GLDOCHDR
+       THEN LI_DocNo = GLDOCHDR.Doc_No.
+       ELSE LI_DocNo = 0.
+    LI_AccDoc = 0.
+   TRANSOP-LOOP:
+   DO TRANSACTION
+        ON ERROR  UNDO TRANSOP-LOOP, RETURN "ERROR"
+        ON ENDKEY UNDO TRANSOP-LOOP, RETURN "ERROR"
+        ON STOP   UNDO TRANSOP-LOOP, RETURN "ERROR"
+        ON QUIT   UNDO TRANSOP-LOOP, RETURN "ERROR":
+
+            FIND PRODUCT WHERE PRODUCT.Product = ULPTRANS.Product NO-LOCK NO-ERROR.
+            IF NOT AVAILABLE PRODUCT THEN UNDO TRANSOP-LOOP, RETURN "NO-PRODUCT".
+             IF ULPTRANS.Trn_Amount = 0 THEN UNDO TRANSOP-LOOP, RETURN "AMOUNT ZERO".
+             RUN lib\GetCYRat.p (TODAY, SYSENV.Budget_Cur, OUTPUT LD_CCurRate).
+             IF RETURN-VALUE = "ERROR" THEN DO:
+                MESSAGE "Control C/Y Rate for Issue Date: " STRING(TODAY,"99/99/9999") SKIP(1) "Returned Error."
+                   VIEW-AS ALERT-BOX ERROR.
+                UNDO TRANSOP-LOOP, RETURN "c\y rate error".
+             END.
+
+             ASSIGN LI_DocNo    = LI_DocNo + 1
+                    LD_NetFC    = ULPTRANS.Trn_Amount - ULPTRANS.Trn_Fees - ROUND((ULPTRANS.Fixed_Stamps / LI_RATE), LI_CurDec) - ULPTRANS.trn_cost
+                    LD_NetLC    = ROUND((LD_NetFC * LI_RATE), LI_CurDec)
+                    LD_ChgFC    = ULPTRANS.Trn_Fees
+                    LD_ChgLC    = ROUND((LD_ChgFC * LI_RATE), LI_CurDec)
+                    LD_TotFC    = ULPTRANS.Trn_Amount
+                    LD_TotLC    = LD_NetLC + LD_ChgLC
+                    LD_LOANFC   = 0
+                    LD_LOANLC   = 0
+                    LD_ILOANFC  = 0
+                    LD_ILOANLC  = 0
+                    LD_NetCC    = LD_NetFC
+                    LD_ChgCC    = LD_ChgFC
+                    LD_TotCC    = LD_TotFC
+                    LD_LOANCC   = LD_LOANFC
+                    LD_ILOANCC  = LD_ILOANFC
+                    iReceipt = 0.
+
+              IF ULPTRANS.Cur_Code <> SYSENV.Budget_Cur THEN
+                  ASSIGN LD_NetCC   = ROUND(LD_NetLC / LD_CCurRate, LI_CCDec)
+                         LD_ChgCC   = ROUND(LD_ChgLC / LD_CCurRate, LI_CCDec)
+                         LD_TotCC   = ROUND(LD_TotLC / LD_CCurRate, LI_CCDec)
+                         LD_LOANCC  = ROUND(LD_LOANLC / LD_CCurRate, LI_CCDec)
+                         LD_ILOANCC = ROUND(LD_ILOANLC / LD_CCurRate, LI_CCDec).
+              
+                  
+              FIND SUBFYL WHERE SUBFYL.Sub_SerNo = LI_SubSerNo NO-LOCK NO-ERROR.
+              IF AVAILABLE SUBFYL THEN iReceipt = SUBFYL.Endors_No.
+              RUN lib\GetGLAcc.p ({&GL-CLIENTS} , {&LOAN-POLICY}, 
+                                  (PRODUCT.Br_Code + PRODUCT.Acc_Dest), OUTPUT LC_DBAcc).
+              IF RETURN-VALUE = "ERROR" THEN DO:
+                 RUN SetError ("Control A/c: " + {&GL-CLIENTS} + "-" + {&LOAN-POLICY} +
+                                " Branch: " + PRODUCT.Br_Code + " A/c Dst: " + PRODUCT.Acc_Dest + " NOT FOUND").
+                 UNDO TRANSOP-LOOP, RETURN "ERROR-CONTROL-ACC".
+              END. 
+                    
+                              
+               ASSIGN LC_Libelle = TRIM(ULPTRANS.Product) + "/" + TRIM(STRING(ULPTRANS.Policy_no)) +
+                                   (IF iReceipt > 0
+                                       THEN " R/" + TRIM(STRING(iReceipt))
+                                       ELSE "") + 
+                                   " (" + "APS#" + " " +
+                                   TRIM(STRING(ULPTRANS.Trn_refer)) + ") on " +
+                                   string(ULPTRANS.Trn_date,"99/99/9999").
+               RUN CreateDocHdr (LC_Libelle, LI_DocNo, LD_TotLC, LC_docsource).
+               LI_DocSeq = 1.
+               RUN CreateDocDetail (LI_DocNo, LI_DocSeq, 0, 0, LC_Libelle, "01", ULPTRANS.Cur_Code,
+                                              LC_DBAcc, -1, 
+                                              LD_TotLC, LD_TotLC,
+                                              LD_TotCC, LD_TotFC).
+                    
+               IF LD_ChgLC <> 0 THEN DO:
+                    RUN lib\GetGLAcc.p ({&GL-END-MONTH} , {&CHG-ON-LOANS} , "" , OUTPUT LC_CRAcc).
+                    IF RETURN-VALUE = "ERROR" THEN DO:
+                       RUN SetError ("Control A/c: " + {&GL-END-MONTH} + "-" + {&CHG-ON-LOANS} + " NOT FOUND").
+                       UNDO TRANSOP-LOOP, RETURN "ERROR-CONTROL-ACC".
+                    END. 
+                    ELSE DO:
+                       LI_DocSeq = LI_DocSeq + 1.
+                       RUN CreateDocDetail (LI_DocNo, LI_DocSeq, 0, 0, LC_Libelle, "01", ULPTRANS.Cur_Code,
+                                      LC_CRAcc, 1, 
+                                      LD_ChgLC, LD_ChgLC,
+                                      LD_ChgCC, LD_ChgFC).
+                    END.                  
+               END.
+               IF NOT PL_PPAID THEN DO:
+                    RUN lib\GetGLAcc.p ({&GL-END-MONTH} , {&RECEIV-PREMIUM}, 
+                                        (PRODUCT.Br_Code + PRODUCT.Acc_Dest), OUTPUT LC_CRAcc).
+                    IF RETURN-VALUE = "ERROR" THEN DO:
+                       RUN SetError ("Control A/c: " + {&GL-END-MONTH} + "-" + {&RECEIV-PREMIUM} +
+                                      " Branch: " + PRODUCT.Br_Code + " A/c Dst: " + PRODUCT.Acc_Dest + " NOT FOUND").
+                       UNDO TRANSOP-LOOP, RETURN "ERROR-CONTROL-ACC".
+                    END. 
+                    ELSE DO:
+                       LI_DocSeq = LI_DocSeq + 1.
+                       RUN CreateDocDetail (LI_DocNo, LI_DocSeq, 0, 0, LC_Libelle, "01", ULPTRANS.Cur_Code,
+                                      LC_CRAcc, 1, 
+                                      LD_NetLC, LD_NetLC,
+                                      LD_NetCC, LD_NetFC).
+                    END.                  
+               END.
+               ELSE DO:
+                    RUN lib\GetGLAcc.p ({&GL-CLIENTS} , {&SURRENDER-DUE}, 
+                                        ULPTRANS.Cur_Code, OUTPUT LC_CRAcc).
+                    IF RETURN-VALUE = "ERROR" THEN DO:
+                       RUN SetError ("Control A/c: " + {&GL-CLIENTS} + "-" + {&SURRENDER-DUE} +
+                                      " Cur : " + ULPTRANS.Cur_Code + " NOT FOUND").
+                       UNDO TRANSOP-LOOP, RETURN "ERROR-CONTROL-ACC".
+                    END. 
+                    ELSE DO:
+                       LI_DocSeq = LI_DocSeq + 1.
+                       RUN CreateDocDetail (LI_DocNo, LI_DocSeq, 0, 0, LC_Libelle,  ULPTRANS.Cur_Code, ULPTRANS.Cur_Code,
+                                      LC_CRAcc, 1, 
+                                      LD_NetFC, LD_NetLC,
+                                      LD_NetCC, LD_NetFC).
+                    END.                  
+               END.
+        END.
+RETURN "".
+END PROCEDURE.
+
+PROCEDURE CreateDocHdr:
+
+    DEF INPUT PARAMETER PC_Libel  AS CHAR  NO-UNDO.
+    DEF INPUT PARAMETER PI_DocNo  LIKE GLDOCHDR.Doc_No     NO-UNDO.
+    DEF INPUT PARAMETER PD_TotLC  LIKE GLDOCHDR.LC_CREDIT  NO-UNDO.
+    DEF INPUT PARAMETER PC_DocSrc LIKE GLDOCHDR.Doc_Source NO-UNDO.
+    CREATE T-GLDOCHDR.
+    ASSIGN T-GLDOCHDR.Fiscal_Year  = STRING(YEAR(TODAY)) 
+           T-GLDOCHDR.Station_No   = INTEGER(GC_Station) 
+           T-GLDOCHDR.Doc_No       = PI_DocNo
+           T-GLDOCHDR.Doc_Date     = TODAY
+           T-GLDOCHDR.Doc_Source   = PC_DocSrc
+           T-GLDOCHDR.Doc_Desc     = PC_Libel
+           T-GLDOCHDR.LC_Credit    = ABSOLUTE(PD_TotLC) 
+           T-GLDOCHDR.LC_Debit     = ABSOLUTE(PD_TotLC)
+           T-GLDOCHDR.Link_Type    = ""
+           T-GLDOCHDR.Link_Refer   = ""
+           T-GLDOCHDR.Nbr_Details  = 2
+           T-GLDOCHDR.User_No      = 128      
+           T-GLDOCHDR.Balanced     = no
+           T-GLDOCHDR.Posted       = no
+           T-GLDOCHDR.Reversed     = NO
+           LI_AccDoc = LI_AccDoc + 1.
+RETURN "".
+END PROCEDURE.
+
+PROCEDURE CreateDocDetail:
+    DEF INPUT PARAMETER PI_DocNo    AS INT      NO-UNDO.
+    DEF INPUT PARAMETER PI_DocSeq   AS INT      NO-UNDO.
+    DEF INPUT PARAMETER PI_PIN      AS INT      NO-UNDO.
+    DEF INPUT PARAMETER PI_PINSeq   AS INT      NO-UNDO.
+    DEF INPUT PARAMETER PC_Libelle  AS CHAR     NO-UNDO.
+    DEF INPUT PARAMETER PC_AccCur   AS CHAR     NO-UNDO.
+    DEF INPUT PARAMETER PC_OrgCur   AS CHAR     NO-UNDO.
+    DEF INPUT PARAMETER PC_GLNO     AS CHAR     NO-UNDO.
+    DEF INPUT PARAMETER PI_SIGN     AS INT      NO-UNDO.
+    DEF INPUT PARAMETER PD_FCAmt    AS DEC      NO-UNDO.
+    DEF INPUT PARAMETER PD_LCAmt    AS DEC      NO-UNDO.
+    DEF INPUT PARAMETER PD_CCAmt    AS DEC      NO-UNDO.
+    DEF INPUT PARAMETER PD_OCAmt    AS DEC      NO-UNDO.
+    
+    CREATE T-GLDOCDET.
+    ASSIGN T-GLDOCDET.Fiscal_Year = STRING(YEAR(TODAY))
+           T-GLDOCDET.Station_No  = INTEGER(GC_Station)
+           T-GLDOCDET.Doc_No      = PI_DocNo
+           T-GLDOCDET.Doc_Seq     = PI_DocSeq
+           T-GLDOCDET.Doc_Date    = TODAY
+           T-GLDOCDET.Third_Party = (PI_PIN > 0)
+           T-GLDOCDET.PIN         = PI_PIN
+           T-GLDOCDET.PIN_Seq     = PI_PINSeq
+           T-GLDOCDET.GL_No       = PC_GLNO
+           T-GLDOCDET.Cur_Code    = PC_AccCur
+           T-GLDOCDET.Doc_Libelle = PC_Libelle
+           T-GLDOCDET.FC_Amount   = (PD_FCAmt * PI_Sign)
+           T-GLDOCDET.LC_Amount   = (PD_LCAmt * PI_Sign)
+           T-GLDOCDET.CC_Amount   = (PD_CCAmt * PI_Sign)
+           T-GLDOCDET.OC_Amount   = ABSOLUTE(PD_OCAmt)
+           T-GLDOCDET.Org_Cur     = PC_OrgCur
+           T-GLDOCDET.Anl_Status  = ""
+           T-GLDOCDET.Formula_ID  = "".
+
+RETURN "".
+END PROCEDURE.
+
+PROCEDURE SETERROR:
+DEF INPUT PARAMETER cMsg AS CHAR NO-UNDO.
+    MESSAGE cMsg VIEW-AS ALERT-BOX ERROR.
+    RETURN "".
+END PROCEDURE.
+
+PROCEDURE CheckBalance:
+DEF VAR iNotBalanced  AS INT     NO-UNDO.
+    ASSIGN iNotBalanced = 0.
+    FOR EACH T-GLDOCHDR:
+        ASSIGN T-GLDOCHDR.LC_Debit  = 0
+               T-GLDOCHDR.LC_Credit = 0.
+        FOR EACH T-GLDOCDET WHERE T-GLDOCDET.Fiscal_Year = T-GLDOCHDR.Fiscal_Year
+                              AND T-GLDOCDET.Station_No  = T-GLDOCHDR.Station_No
+                              AND T-GLDOCDET.Doc_No = T-GLDOCHDR.Doc_No NO-LOCK:
+            IF T-GLDOCDET.LC_Amount > 0 THEN
+               T-GLDOCHDR.LC_Credit = T-GLDOCHDR.LC_Credit + T-GLDOCDET.LC_Amount.
+            ELSE
+               T-GLDOCHDR.LC_Debit  = T-GLDOCHDR.LC_Debit  - T-GLDOCDET.LC_Amount.
+        END.
+        ASSIGN T-GLDOCHDR.Balanced = (T-GLDOCHDR.LC_Debit = T-GLDOCHDR.LC_Credit).
+        IF NOT T-GLDOCHDR.Balanced THEN
+           iNotBalanced = iNotBalanced + 1.
+    END.
+    IF iNotBalanced > 0 THEN DO:
+       MESSAGE TRIM(STRING(LI_AccDoc,">>>,>>9")) "Accounting Documents will be Generated." SKIP(1)
+               "with" TRIM(STRING(iNotBalanced,">>>,>>9")) + " NOT BALANCED Documents!" SKIP(1)
+          VIEW-AS ALERT-BOX ERROR.
+       RETURN "ERROR".   
+    END.
+    MESSAGE TRIM(STRING(LI_AccDoc,">>>,>>9")) "Accounting Documents will be Generated" SKIP(1)
+    VIEW-AS ALERT-BOX INFORMATION.
+
+RETURN "".
+END PROCEDURE.
+
+PROCEDURE UPDATE_ULPTRANS:
+    ASSIGN ULPTRANS.trn_status = "P"
+           ULPTRANS.trn_rectyp = "3" 
+           ULPTRANS.ReferCode  = T-UNPAID.ReferCode 
+           ULPTRANS.SerialNo   = T-UNPAID.SerialNo.
+RETURN "".
+END.
+
+PROCEDURE GENERATE_ACTG:
+DEF VAR LR_RECID        AS RECID        NO-UNDO.
+DEF VAR LL_Error        AS LOG          NO-UNDO.
+DEF VAR LC_Work         AS CHAR         NO-UNDO.
+    UPDATE-DOCHDR:
+    DO TRANSACTION ON ERROR  UNDO UPDATE-DOCHDR, RETURN "UPDATE-DOCHDR-ERROR"
+                   ON STOP   UNDO UPDATE-DOCHDR, RETURN "UPDATE-DOCHDR-STOP"
+                   ON QUIT   UNDO UPDATE-DOCHDR, RETURN "UPDATE-DOCHDR-QUIT"
+                   ON ENDKEY UNDO UPDATE-DOCHDR, RETURN "UPDATE-DOCHDR-ENDKEY":
+    
+        FOR EACH T-GLDOCHDR NO-LOCK:
+            FIND GLDOCHDR WHERE GLDOCHDR.Fiscal_Year = T-GLDOCHDR.Fiscal_Year
+                            AND GLDOCHDR.Station_No  = T-GLDOCHDR.Station_No 
+                            AND GLDOCHDR.Doc_No      = T-GLDOCHDR.Doc_No NO-LOCK NO-ERROR.
+            IF NOT AVAIL GLDOCHDR THEN DO:
+                CREATE GLDOCHDR.
+                BUFFER-COPY T-GLDOCHDR
+                         TO   GLDOCHDR.
+            END.
+            ASSIGN LR_RECID = RECID(GLDOCHDR).
+            FOR EACH T-GLDOCDET WHERE T-GLDOCDET.Fiscal_Year = T-GLDOCHDR.Fiscal_Year
+                                  AND T-GLDOCDET.Station_No  = T-GLDOCHDR.Station_No
+                                  AND T-GLDOCDET.Doc_No      = T-GLDOCHDR.Doc_No NO-LOCK:
+                FIND GLDOCDET WHERE GLDOCDET.Fiscal_Year = T-GLDOCDET.Fiscal_Year
+                                AND GLDOCDET.Station_No  = T-GLDOCDET.Station_No 
+                                AND GLDOCDET.Doc_No      = T-GLDOCDET.Doc_No 
+                                AND GLDOCDET.Doc_Seq     = T-GLDOCDET.Doc_Seq NO-LOCK NO-ERROR.   
+                IF NOT AVAIL GLDOCDET THEN DO:
+                    CREATE GLDOCDET.
+                    BUFFER-COPY T-GLDOCDET TO GLDOCDET.
+                END.
+            END.
+            /* Post Created Document */
+            LL_Error = no.
+            RUN acc\gl\Doc-Post.p (LR_RECID).
+            IF RETURN-VALUE <> "" THEN DO:
+               MESSAGE "Error [" + RETURN-VALUE + "] Occured while Posting Document!" SKIP(1)
+                      "Please Inform Data Quest Immediately." SKIP(1)
+                  VIEW-AS ALERT-BOX ERROR.
+               ASSIGN LC_Work = GC_Dir + "GLDocErr.txt"
+                      LL_Error = yes.
+               RUN acc\gl\R-AcDoc.p (LR_RECID, OUTPUT LC_WORK).
+               RUN util\ViewFilD.w (LC_WORK).
+            END.
+            IF LL_Error THEN UNDO UPDATE-DOCHDR, RETURN "ERROR-POSTING".
+        END.
+    END.
+RETURN "".
+END PROCEDURE.
+
+

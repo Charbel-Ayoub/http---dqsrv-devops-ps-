@@ -1,0 +1,18 @@
+/* File: acc\cards\OPCFees.vld
+*/
+
+DO WITH FRAME MAIN-UPDATE-FRAME:
+  IF CCOLFEES.FeePct = 0 THEN DO:
+     MESSAGE "Collection Fee Percentage Cannot be Nil!" SKIP(1)
+        VIEW-AS ALERT-BOX ERROR.
+     APPLY "ENTRY" TO CCOLFEES.FeePct.
+     RETURN "ERROR".     
+  END.
+  IF CCOLFEES.MaxFee < CCOLFEES.MinFee THEN DO:
+     MESSAGE "Maximum Fee Amount is < Minimum Amount!" SKIP(1)
+        VIEW-AS ALERT-BOX ERROR.
+     APPLY "ENTRY" TO CCOLFEES.MinFee.
+     RETURN "ERROR".
+  END.
+END.
+RETURN "".

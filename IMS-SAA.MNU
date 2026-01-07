@@ -1,0 +1,37 @@
+Menu_Name=IMS.2 Security Access Administration (SAA)
+Security                    |  |
+-Business &Units            |H |Units
+-System U&sers              |H |Users
+-Access &Administration     |H |Security
+-Copy User Rights           |H |CopyUserRights
+-&Events Viewer             |H |EViewer
+-&Y2K Test Program          |H |Y2KTest
+-                           |R |
+-IMS.2 &Setup...            |  |
+--System &Parameters        |H |SYSINI
+--System &Status            |H |SysEnv
+--System &Modules           |H |Modules
+--System &Reports           |H |Reports
+--System &Tables            |H |Tables
+--&Runtime Messages         |H |Runtime
+--&Import Data Base         |  |Import
+--                          |R |
+--&Anti-Dictionnary         |H |AntiDict
+-                           |R |
+-&View Text/Print Files     |H |ViewText
+-&Open...                   |H |OpenFile
+-                           |R |
+-E&xit                      |  |
+Network                     |  |
+-&Workstations              |H |Stations
+-&Printers                  |H |PrnType
+-                           |R |
+-Paper &Size                |H |PaperSiz
+Help                        |  |
+-&Contents                  |N |IMS2HLP
+-&Search for Help on...     |N |
+-                           |R |
+-&Menu Commands             |N |
+-&How to Use Help           |N |HowToHlp
+-                           |R |
+-About IMS.2                |H |Liscence

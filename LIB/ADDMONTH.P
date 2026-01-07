@@ -1,0 +1,51 @@
+/* =======================================================================
+      FILE: lib\AddMonth.p
+   PURPOSE: Date Input-Output as date,  
+                 Month number Input as Integer.
+    AUTHOR: M. Chammas
+==========================================================================*/
+DEF INPUT        PARAMETER Add_Month AS INTEGER NO-UNDO.
+DEF INPUT-OUTPUT PARAMETER In_Date   AS DATE    NO-UNDO.
+
+DEF VAR  In_Day      AS INTEGER NO-UNDO.
+DEF VAR  In_Month    AS INTEGER NO-UNDO.
+DEF VAR  In_Year     AS INTEGER NO-UNDO.
+DEF VAR  New_Month   AS INTEGER NO-UNDO.
+DEF VAR  If_Add      AS LOG     NO-UNDO.
+DEF VAR  Last_Day    AS INTEGER NO-UNDO.
+
+ASSIGN In_Day    = DAY(in_date)
+       In_Month  = MONTH(in_date)
+       In_Year   = YEAR(in_date)
+       New_Month = In_Month + Add_Month
+       If_Add    = IF Add_Month > 0 THEN True ELSE False.
+
+IF If_Add THEN DO:
+   ASSIGN In_Year    = INTEGER(In_Year + TRUNCATE(New_Month / 12,0))
+          New_Month  = New_Month MODULO 12
+          New_Month  = IF New_Month = 0 THEN 12 ELSE New_Month      
+          In_Date    = DATE(New_Month, 1, In_Year).
+   RUN lib\LastDay.p (In_Date, OUTPUT Last_day).
+   IF Last_Day < in_day THEN DO:
+      ASSIGN In_Day    = In_Day - Last_Day
+             New_Month = New_Month + 1.
+      IF New_Month > 12
+         THEN ASSIGN New_Month = 1
+                     In_Year   = In_Year + 1.
+   END.
+END.
+ELSE DO:
+   In_Year    = In_Year - TRUNCATE(ABSOLUTE(New_Month) / 12, 0).
+   IF New_Month <= 0 
+      THEN ASSIGN In_Year    = In_Year - 1.
+                  New_Month  = 12 - (New_Month MODULO 12).
+   In_Date    = DATE(New_Month, 1, In_Year).
+   RUN lib\LastDay.p (In_Date, OUTPUT Last_Day).
+   IF Last_Day < In_Day 
+      THEN In_Day = Last_Day.
+END.
+ 
+IN_Date = DATE(New_Month, In_Day, In_Year).
+RETURN.
+
+/* eof lib\AddMonth.p */

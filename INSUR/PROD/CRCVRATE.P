@@ -1,0 +1,81 @@
+/* Program: insur\Prod\CRCVRAT.p 
+   Purpose: Create SHARED SMARATES TEMP-TABLE as per Product Strategy
+*/
+
+DEF PARAMETER BUFFER POLCOM      FOR  POLCOM.
+DEF INPUT PARAMETER  PD_RIDate   AS DATE NO-UNDO.
+{incl\sysvar.i}
+
+DEF SHARED TEMP-TABLE SMARATES LIKE SMARATES.
+
+DEF VAR LC_ClassList       AS CHAR NO-UNDO.
+DEF VAR LC_SeqList         AS CHAR NO-UNDO.
+DEF VAR i                  AS INT  NO-UNDO.
+DEF VAR LI_PathSeq         AS INT  NO-UNDO.
+
+DO TRANSACTION:
+  /* Creating R/I Path Records */
+  FOR EACH PRODTMPL WHERE PRODTMPL.Product = POLCOM.Product
+                      AND PRODTMPL.Str_No  = POLCOM.Str_No   NO-LOCK,
+      EACH CLOFBUS  WHERE CLOFBUS.Class_Code = PRODTMPL.Class_Code NO-LOCK
+      BREAK BY PRODTMPL.Class_Code
+            By PRODTMPL.Path_Acc:
+      IF FIRST-OF(PRODTMPL.Path_Acc) THEN DO:
+         ASSIGN LC_ClassList = LC_ClassList + "," + PRODTMPL.Class_Code.
+         RUN insur\GetRISeq.p (PRODTMPL.Class_Code, TODAY, POLCOM.Und_Yr, OUTPUT LI_PathSeq).
+         IF RETURN-VALUE = "" THEN DO:
+            CREATE SMARATES.
+            ASSIGN LC_SeqList = LC_SeqList + "," + STRING(LI_PathSeq,"999")
+                   SMARATES.FieldID = "$RIP"
+                   SMARATES.Cover   = CLOFBUS.Class_Code + STRING(LI_PathSeq,"999") 
+                                                         + STRING(PRODTMPL.Path_Acc,"9")
+                   SMARATES.CvrName = CLOFBUS.Class_Desc
+                   SMARATES.Rate    = 0
+                   SMARATES.Class_Code = PRODTMPL.Class_Code
+                   SMARATES.Path_Seq   = LI_PathSeq
+                   SMARATES.Path_Acc   = PRODTMPL.Path_Acc
+                   SMARATES.DefRate    = no
+                   SMARATES.Premium    = 0
+                   SMARATES.SumIns     = 0
+                   SMARATES.AddToSI    = no.
+         END.
+         ELSE DO:
+            ASSIGN LC_SeqList = LC_SeqList + "," + "000".
+            RUN SysLog IN DQ-LIB1 ("*** NO ACTIVE R/I Path for Class: " + PRODTMPL.Class_Code + " ***").
+            MESSAGE "R/I Path for Class: " + PRODTMPL.Class_Code + " Not Found!"
+               VIEW-AS ALERT-BOX ERROR.
+            IF NOT GL_Develop THEN RETURN "ERROR".
+         END.
+      END.
+  END.
+  ASSIGN LC_ClassList = SUBSTR(LC_ClassList,2)
+         LC_SeqList   = SUBSTR(LC_SeqList,2).
+         
+  /*** Debug 
+  MESSAGE "R/I Created".
+  ***/
+  FOR EACH PRODTMPL WHERE PRODTMPL.Product = POLCOM.Product
+                      AND PRODTMPL.Str_No  = POLCOM.Str_No NO-LOCK,
+      EACH COVERAGE OF PRODTMPL NO-LOCK:
+      ASSIGN i = LOOKUP(PRODTMPL.Class_Code, LC_ClassList).
+      IF i = 0 
+         THEN LI_PathSeq = 0.
+         ELSE LI_PathSeq = INTEGER(ENTRY(i,LC_SeqList)).
+
+      /* Creating Coverages Rates Records */
+      CREATE SMARATES.
+      ASSIGN SMARATES.FieldID = "$CVR"
+             SMARATES.Cover   = PRODTMPL.Cover
+             SMARATES.CvrName = COVERAGE.Eng_Desc
+             SMARATES.Rate    = 0
+             SMARATES.Class_Code = PRODTMPL.Class_Code
+             SMARATES.Path_Seq   = LI_PathSeq
+             SMARATES.Path_Acc   = PRODTMPL.Path_Acc
+             SMARATES.DefRate    = no
+             SMARATES.Premium    = 0
+             SMARATES.SumIns     = 0
+             SMARATES.AddToSI    = (PRODTMPL.SAR_Formula = "0").
+  END.
+END.
+
+/* eof insur\Prod\CRCVRAT.p  */

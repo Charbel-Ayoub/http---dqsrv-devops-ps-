@@ -1,0 +1,96 @@
+/*---------------------------------------------------------------------
+     TEMPLATE: TBLMAINT.W
+       AUTHOR: DATA QUEST - Nabil J. Salloum
+         DATE: October 11, 1995.
+
+         File: insur\re\Uwqst_upd.msc
+      Purpose: MAIN Special Code
+                 
+----------------------------------------------------------------------*/
+
+/*  BEFORE the MAIN ----------------------------------*/
+PROCEDURE MAIN-START-CODE:
+
+END PROCEDURE.
+
+/*  BEFORE Running Enable_UI in the MAIN-BLOCK -------*/
+PROCEDURE BEFORE-ENABLE_UI:
+
+END PROCEDURE.
+
+/*  AFTER Running Enable_UI in the MAIN-BLOCK --------*/
+PROCEDURE AFTER-ENABLE_UI:
+
+END PROCEDURE.
+
+/*  BEFORE DISPLAYING &LIST-1 IN MAIN-FRAME ----------*/
+PROCEDURE PRE-MAIN-DISPLAY:
+   ASSIGN FRAME FRAME-link:VISIBLE = NO.
+END PROCEDURE.
+
+/*  AFTER MOVE IN MAIN-UPDATE-FRAME ------------------*/
+PROCEDURE MAIN-AFTER-MOVE:
+DO WITH FRAME MAIN-UPDATE-FRAME:
+  IF LC_ACTION <> "ADD" THEN DO:
+      FIND B-CODES WHERE B-CODES.TBL_NAME = "_UWREQ-QSTION"
+                     AND B-CODES.CODE     = ENTRY(2,TABLES.TBL_NAME,"-")
+                   NO-LOCK NO-ERROR.
+      IF NOT AVAILABLE B-CODES THEN DO:
+          MESSAGE "Record Is Missing From Sysytem Table".
+          RETURN NO-APPLY.
+      END.
+      ASSIGN RD-TYPE:SCREEN-VALUE = B-CODES.Eng_Short
+             TABLES.TBL_NAME:SCREEN-VALUE = ENTRY(2,TABLES.TBL_NAME,"-").
+  END.
+END.
+END PROCEDURE.
+
+/*  BEFORE ADDING a MAIN -----------------------------*/
+PROCEDURE MAIN-PRE-ADD:
+
+END PROCEDURE.
+
+/*  AFTER  ADDING a MAIN -----------------------------*/
+PROCEDURE MAIN-AFTER-ADD:
+    ASSIGN TABLES.TBL_NAME = "_UWQST-" + TABLES.TBL_NAME
+             TABLES.User_Level = 99
+             TABLES.Users      = "*"
+             TABLES.Units      = "*".
+    RUN CREATE_TBLS.
+END PROCEDURE.
+
+/*  BEFORE EDITING a MAIN ----------------------------*/
+PROCEDURE MAIN-PRE-EDIT:
+
+END PROCEDURE.
+
+/*  AFTER  EDITING a MAIN ----------------------------*/                           
+PROCEDURE MAIN-AFTER-EDIT:
+
+END PROCEDURE.
+
+/*  BEFORE DELETING a MAIN ---------------------------*/
+PROCEDURE MAIN-PRE-DELETE:
+assign ld_del_tbl = ENTRY(2,TABLES.TBL_NAME,"-").
+END PROCEDURE.
+
+/*  AFTER  DELETING a MAIN----------------------------*/
+PROCEDURE MAIN-AFTER-DELETE:
+        FIND B-CODES WHERE B-CODES.TBL_NAME = "_UWREQ-QSTION"
+                    AND B-CODES.CODE        = ld_del_tbl
+                   EXCLUSIVE-LOCK NO-WAIT NO-ERROR.
+        IF NOT AVAILABLE B-CODES THEN DO:
+          MESSAGE "Record Is " + (IF LOCKED B-CODES THEN "Locked " ELSE "Missing ")
+                  + "From Sysytem Table".
+          RETURN "ERROR".
+       END.
+       DELETE B-CODES.
+END PROCEDURE.
+
+
+/*  BEFORE CLOSING THIS-PROCEDURE --------------------*/
+PROCEDURE MAIN-CLOSE-CODE:
+
+END PROCEDURE.
+
+/* EOF */

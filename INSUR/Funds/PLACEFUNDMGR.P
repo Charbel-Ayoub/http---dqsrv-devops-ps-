@@ -1,0 +1,150 @@
+DEF OUTPUT PARAMETER PI_REFNO AS INT NO-UNDO.
+DEF VAR LF AS LOG NO-UNDO.
+DEF VAR LI AS INT NO-UNDO.
+DEF VAR Lj AS INT NO-UNDO.
+DEF VAR LD_BID AS DEC NO-UNDO.
+DEF VAR LD_ASK AS DEC NO-UNDO.
+DEF VAR LD_WRK AS DEC NO-UNDO.
+DEF VAR LD_AMT AS DEC NO-UNDO.
+DEF VAR LC_WORK AS CHAR NO-UNDO.
+
+{insur\funds\placeorder.i NEW}.
+DEFINE SHARED TEMP-TABLE T-ORDPLACE NO-UNDO LIKE ORDPLACE.
+DEFINE SHARED TEMP-TABLE T-ORDDET   NO-UNDO LIKE ORDdet.
+
+FOR EACH Placeorder:
+    DELETE Placeorder.
+END.
+
+for each t-ordplace 
+    BREAK BY t-ordplace.PIN:
+    IF FIRST-OF(t-ordplace.PIN) THEN ASSIGN LF = FALSE.
+    if t-ordplace.PLACED_UNITS = 0 then do:
+       find FIRST t-orddet where t-orddet.fundcode = t-ordplace.fundcode AND T-OrdDet.OrdDet_Status = "P" no-lock no-error.
+       if not available t-orddet then do:
+          delete t-ordplace.
+          next.
+       end.
+    end.
+    Create Placeorder.
+    Assign Placeorder.PLORD_DATE         = today
+           Placeorder.PLORD_ACCKEY       = ""
+           Placeorder.PLORD_ACCCUR       = t-ordplace.curcode
+           Placeorder.PLORD_PIN          = t-ordplace.pin
+           Placeorder.PLORD_PRODUCT      = ""
+           Placeorder.PLORD_PRODSTR      = 0
+           Placeorder.PLORD_TRNSTYP      = "0"
+           Placeorder.PLORD_DETTRNSACT   = t-ordplace.Placed_trns
+           Placeorder.PLORD_LIBELE       = ""
+           Placeorder.PLORD_OPDATE       = T-ORDPLACE.ORDPLACE_DATE
+           Placeorder.PLORD_OPDATEFIX    = "Y"
+           Placeorder.PLORD_AMOUNT       = t-ordplace.PLACED_AMOUNTS
+           Placeorder.PLORD_AMTCUR       = t-ordplace.curcode
+           Placeorder.PLORD_UNITS        = t-ordplace.PLACED_UNITS
+           Placeorder.PLORD_FEESADJ      = 0
+           Placeorder.PLORD_FUNDS        = T-ORDPLACE.FUNDCODE
+           Placeorder.PLORD_FUNDPCT      = "100|"
+           PLACEORDER.PLORD_FISCAL       = (IF LF THEN "SAME" ELSE "").
+    ASSIGN LF = TRUE.
+end.
+
+ORDERING:
+DO TRANSACTION 
+   ON ERROR  UNDO ORDERING, RETURN "ERROR"
+   ON ENDKEY UNDO ORDERING, RETURN "ERROR"
+   ON STOP   UNDO ORDERING, RETURN "ERROR"
+   ON QUIT   UNDO ORDERING, RETURN "ERROR":
+
+   FIND FIRST PLACEORDER NO-LOCK no-error.
+   IF AVAILABLE PLACEORDER THEN DO:
+      run insur\funds\placeorder.p.
+      IF RETURN-VALUE <> "" THEN DO:
+         MESSAGE RETURN-VALUE.
+         UNDO ORDERING, RETURN "ERROR".
+      END.
+   END.
+   else UNDO ORDERING, /*RETURN "No Placement done!"*/ RETURN "".
+
+   FIND LAST ORDPLACE NO-LOCK NO-ERROR.
+   IF NOT AVAILABLE ORDPLACE THEN LI = 1.
+                             ELSE LI = ORDPLACE_NO + 1.
+   assign lj = 1
+          PI_REFNO = LI.
+   FOR EACH T-ORDPLACE NO-LOCK:
+       /*if t-ordplace.placed_units = 0 then next.*/
+       CREATE ORDPLACE.
+       buffer-copy T-ordplace to ordplace NO-ERROR.
+       IF ERROR-STATUS:ERROR THEN do:
+          message "could not place fund manager orders".
+          UNDO ORDERING, RETURN "ERROR".
+       end.
+       assign ordplace.ordplace_no  = li
+              ordplace.ordplace_seq = lj
+              lj = lj + 1
+              ordplace.ordplace_status = "W"
+              ordplace.ordplace_sdate = today.
+   END.
+   FOR EACH T-ORDDET WHERE T-ORDDET.ORDDET_STATUS = "P" NO-LOCK,
+       EACH ORDPLACE WHERE ORDPLACE.ordplace_no = Li and ordplace.fundcode = t-orddet.fundcode 
+                           use-index ordplace no-lock:
+        FIND ORDDET WHERE   ORDDET.Fiscal_Year    = T-ORDDET.Fiscal_Year and
+                            ORDDET.Station_No     = T-ORDDET.Station_No  and
+                            ORDDET.Order_No       = T-ORDDET.Order_No    and
+                            ORDDET.Order_Seq      = T-ORDDET.Order_Seq 
+                            exclusive NO-WAIT no-error.
+        IF NOT AVAILABLE ORDDET THEN NEXT.
+        find ordhdr where   ORDHDR.Fiscal_Year    = ORDDET.Fiscal_Year and
+                            ORDHDR.Station_No     = ORDDET.Station_No  and
+                            ORDHDR.Order_No       = ORDDET.Order_No
+                            NO-LOCK no-error.
+        IF NOT AVAILABLE ORDHDR THEN NEXT.
+        ASSIGN ORDDET.ORDDET_STATUS = "L"
+               ORDDET.ORDDET_SDATE  = TODAY
+               ORDDET.ORDPLACE_NO   = LI.
+        
+        if orddet.orddet_type = "S" and ORDHDR.PRODUCT <> "" AND
+           orddet.ordorg_unit > 0 and orddet.orddet_unit = 0 and ORDDET.Orddet_Amount > 0 then do:
+           
+           FIND FUNDS WHERE FUNDS.FUNDCODE = ORDDET.FUNDCODE NO-LOCK NO-ERROR.
+           IF NOT AVAILABLE FUNDS THEN NEXT.
+           RUN INSUR\FUNDS\GETFDRATE.P (BUFFER FUNDS,TODAY,OUTPUT LD_BID,OUTPUT LD_ASK).
+           IF RETURN-VALUE <> "" AND SUBSTR(RETURN-VALUE,1,1) = "1" THEN NEXT.
+           assign lc_work = "".
+           if ORDHDR.PRODUCT <> "" then do:
+              RUN INSUR\PROD\ALPGETSTR.P (ORDHDR.PRODUCT,ORDHDR.PRODstr,"SwitchMarge","",output lc_work).
+              if return-value <> "" then assign lc_work = "".
+           end.
+           assign Ld_wrk = 1 + (decimal(Lc_work) / 100)
+                  ld_amt = round(ORDDET.ORDDET_Amount / LD_BID,10)
+                  Ld_amt = round(ld_amt * ld_wrk,6).
+           if ld_amt <> ORDDET.ORDORG_UNIT then do:       
+              RUN INSUR\FUNDS\SETFUNDHOLD.P ("R",ORDHDR.PIN,ORDHDR.Acc_Key,ORDDET.FUNDCODE,ORDDET.ORG_CurCode,
+                                             TODAY,ORDDET.ORDORG_UNIT).
+              IF RETURN-VALUE <> "" THEN NEXT.
+              FIND FUNDBAL WHERE FUNDBAL.Fiscal_Year = STRING(YEAR(TODAY),"9999")
+                       AND FUNDBAL.PIN         = ORDHDR.PIN
+                       AND FUNDBAL.Acc_Key     = ORDHDR.Acc_Key
+                       AND FUNDBAL.FundCode    = ORDDET.FUNDCODE    
+                       NO-LOCK NO-ERROR.
+              IF AVAILABLE FUNDBAL THEN DO:
+                 IF (FUNDBAL.FD_PURUNIT[14] - FUNDBAL.Fd_SALUNIT[14] - FD_HoldUNIT[14]) < LD_AMT 
+                    THEN ASSIGN LD_AMT = (FUNDBAL.FD_PURUNIT[14] - FUNDBAL.Fd_SALUNIT[14] - FD_HoldUNIT[14]).
+              END.
+              RUN INSUR\FUNDS\SETFUNDHOLD.P ("F",ORDHDR.PIN,ORDHDR.Acc_Key,ORDDET.FUNDCODE,ORDDET.ORG_CurCode,
+                                             TODAY,LD_AMT).
+              IF RETURN-VALUE <> "" THEN NEXT.
+              ASSIGN ORDDET.ORDORG_UNIT = ld_amt.
+           END.
+        end.
+   END.
+   FOR  EACH PLACEORDER NO-LOCK,
+        each orddet WHERE ORDDET.Fiscal_Year    = placeorder.plord_fiscal  and
+                          ORDDET.Station_No     = placeorder.plord_Station and
+                          ORDDET.Order_No       = placeorder.plord_OrdNo    
+                          exclusive-lock:
+         ASSIGN ORDDET.ORDDET_STATUS = "L"
+                ORDDET.ORDDET_SDATE  = TODAY
+                ORDDET.ORDPLACE_NO   = LI.
+   END.
+end.
+return "".

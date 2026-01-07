@@ -1,0 +1,27 @@
+/*   File: insur\prod\PACopy.p
+  Purpose: Copy Personal Accident SMA Record
+*/
+
+DEF INPUT PARAMETER PI_FromSerNo AS INT  NO-UNDO.
+DEF INPUT PARAMETER PI_ToSerNo   AS INT  NO-UNDO.
+DEF INPUT PARAMETER PL_Policy    AS LOG  NO-UNDO.
+
+DEF BUFFER B-SMAPA FOR SMAPA.
+
+DO TRANSACTION
+   ON ERROR UNDO, RETURN "ERROR"
+   ON QUIT  UNDO, RETURN "ERROR"
+   ON STOP  UNDO, RETURN "ERROR":
+   FIND SMAPA WHERE SMAPA.Pol_SerNo = PI_FromSerNo NO-LOCK NO-ERROR.
+   IF NOT AVAILABLE SMAPA THEN RETURN "NOT-FOUND".
+   CREATE B-SMAPA.
+   BUFFER-COPY   SMAPA
+            TO B-SMAPA
+        ASSIGN B-SMAPA.Pol_SerNo = PI_ToSerNo.
+   /* If we're creating a New Bus. Proposal then we set DOB to Unknown */
+   IF NOT PL_Policy THEN               
+      ASSIGN B-SMAPA.InsDOB    = ?.
+END.
+RETURN "".
+
+/* eof insur\prod\PACopy.p */

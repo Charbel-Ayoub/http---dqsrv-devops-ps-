@@ -1,0 +1,41 @@
+/* =======================================================================
+      FILE: lib\GetposProd.p
+   PURPOSE: Get pos Product
+    AUTHOR: A. El-Khoury
+==========================================================================*/
+DEF INPUT  PARAMETER p_agency   AS INT   NO-UNDO.
+DEF INPUT  PARAMETER P_Code     AS CHAR NO-UNDO.
+DEF INPUT  PARAMETER P_lang     AS CHAR  NO-UNDO.
+DEF OUTPUT PARAMETER P_Desc     AS CHAR NO-UNDO.
+DEF VAR li_posno    AS INT NO-UNDO.
+{INCL\SYSVAR.I}
+IF P_lang = "" THEN P_lang = gc_language.
+FIND pofsale WHERE pofsale.agencyno = p_agency.
+IF AVAILABLE pofsale THEN ASSIGN li_posno = pofsale.posno.
+find POSprod where POSPROD.PosType = "B"
+               and POSPROD.POSNo   = LI_POSNO
+               and POSPROD.Product = P_CODE no-lock no-error.
+if available posprod then do:
+    case P_lang:
+        when "1" then P_Desc = (if POSPROD.FrnProdName <> "" then POSPROD.FrnProdName else POSPROD.EngProdName).
+        when "2" then P_Desc = (if POSPROD.ArbProdName <> "" then POSPROD.ArbProdName else POSPROD.EngProdName).
+        otherwise P_Desc = POSPROD.EngProdName.
+    end.
+end.
+else do:
+    FIND PRODUCT WHERE PRODUCT.Product = P_Code NO-LOCK NO-ERROR.
+    IF NOT AVAILABLE PRODUCT THEN DO:
+       P_Desc = "*** ERROR ***".
+       RETURN "ERROR".
+    END.
+    
+    case P_lang:
+        when "1" then P_Desc = (if PRODUCT.Frn_Desc  <> "" then PRODUCT.Frn_Desc  else PRODUCT.Prod_Desc).
+        when "2" then P_Desc = (if PRODUCT.Arab_Desc <> "" then PRODUCT.Arab_Desc else PRODUCT.Prod_Desc).
+        otherwise P_Desc = PRODUCT.Prod_Desc.
+    end.
+END.
+  
+RETURN "".
+
+/* EOF lib\GetposProd.p */

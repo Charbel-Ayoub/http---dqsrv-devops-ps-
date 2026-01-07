@@ -1,0 +1,345 @@
+DEF INPUT PARAMETER LI_SERNO AS INT NO-UNDO.
+DEF INPUT PARAMETER LI_SRCPIN AS INT NO-UNDO.
+DEF INPUT PARAMETER LC_TYPE   AS CHAR NO-UNDO.
+
+&SCOPED-DEFINE PRODUCT-TABLE    SMAPA
+&SCOPED-DEFINE TEMPLATE-KEY     "_$PA"
+&SCOPED-DEFINE CVR-ACC-DEATH    "ADR"
+&SCOPED-DEFINE CVR-ACC-PTD      "PTD"
+&SCOPED-DEFINE CVR-ACC-PPD      "PPD" /*ONLY FOR CAPITAL */
+&SCOPED-DEFINE CVR-WEEKLY-INC   "WIR"
+&SCOPED-DEFINE CVR-MEDICAL-EXP  "MXR"
+&SCOPED-DEFINE CVR-WAR-DEATH    "WDR"
+&SCOPED-DEFINE CVR-WAR-PTD      "WPR"
+&SCOPED-DEFINE GET-BENEFICIARY  yes
+&SCOPED-DEFINE MAX-CHAR-SIZE    800
+&SCOPED-DEFINE MAX-NBR-LINES    20
+&SCOPED-DEFINE TO-LIMITS-RATE   (XLD_PolCurRate / XLD_LimCurRate)
+&SCOPED-DEFINE TO-POLICY-RATE   (XLD_LimCurRate / XLD_PolCurRate)
+
+DEF VAR LC_WORK         AS CHAR     NO-UNDO.
+DEF VAR LI_WORK         AS INT      NO-UNDO.
+DEF VAR P_Action        AS CHAR     INIT "Edit" NO-UNDO.
+DEF VAR LC_PINNAME      AS CHAR     NO-UNDO.
+DEF VAR LI_NBRERR       AS INT      NO-UNDO.
+DEF VAR LI_RISKNO       AS INT      NO-UNDO INIT 1.
+DEF VAR LC_MESSAGE      AS CHAR     NO-UNDO.
+DEF VAR CRLF            AS CHAR     NO-UNDO.
+DEF VAR LC_PRODUCT      AS CHAR     NO-UNDO.
+DEF VAR LI_PIN          AS INT      NO-UNDO.
+DEF VAR LD_Value        AS DEC      NO-UNDO.
+DEF VAR LD_FRate        AS DEC      NO-UNDO.
+DEF VAR LD_WarSI        AS DEC      NO-UNDO.
+DEF VAR LC_WIncome      AS CHAR     NO-UNDO.
+DEF VAR LD_SI           AS DEC      NO-UNDO.
+DEF VAR LL_AccumPIN     AS LOG      NO-UNDO.
+DEF VAR LC_AccumList    AS CHAR     NO-UNDO.
+DEF VAR LD_AccumSAR     AS DEC      NO-UNDO.
+DEF VAR LD_CYConvRate   AS DEC      NO-UNDO.
+DEF VAR LD_DthPrem      AS DEC      NO-UNDO. /*Celine*/
+DEF VAR LD_TotAccPrem   AS DEC      NO-UNDO. /*Celine*/
+DEF VAR ll_CreatePTDCvr AS LOG      NO-UNDO.
+DEF VAR nI              AS INT      NO-UNDO.
+DEF VAR nD              AS DEC      NO-UNDO.
+DEF VAR nC              AS CHAR     NO-UNDO.
+
+DEF SHARED VAR LC_OriginalStatus  AS CHAR NO-UNDO.
+
+{INCL\SYSVAR.I}
+
+FIND SYSENV WHERE SYSENV.Co_No = GC_CoNo NO-LOCK NO-ERROR.
+IF NOT AVAILABLE SYSENV THEN RETURN "SMAPA -  SYSENV NOT AVAILABLE-POLICY SERIAL NUMBER " +  STRING(LI_SERNO).
+
+FIND POLCOM WHERE POLCOM.POL_SERNO = LI_SERNO NO-ERROR.
+IF NOT AVAILABLE POLCOM  THEN RETURN "SMAPA - POLCOM RECORD NOT FOUND :SERIAL NUMBER" + STRING(LI_SERNO).
+
+FIND PRODUCT WHERE PRODUCT.PRODUCT = POLCOM.PRODUCT NO-LOCK NO-ERROR.
+IF NOT AVAILABLE PRODUCT  THEN RETURN  "SMAPA - PRODUCT " + POLCOM.PRODUCT  + "DOES NOT EXIST. POLICY SERIAL NUMBER " + 
+    POLCOM.PRODUCT  + "\" + STRING(POLCOM.POLICY_NO).
+
+FIND PRODSTR WHERE PRODSTR.PRODUCT = POLCOM.PRODUCT 
+               AND PRODSTR.STR_NO  = POLCOM.STR_NO NO-LOCK NO-ERROR.
+IF NOT AVAIL PRODSTR  THEN RETURN "SMAPA -  PRODUCT STRATEGY NOT AVAILABLE " + POLCOM.PRODUCT + "\" + STRING(POLCOM.POLICY_NO).
+
+{TheCompanyName.i}
+{incl\IsCompany.i "Capital"} 
+    {INSUR\PROD\{&TheCompanyName}\Pa-VAR.i NEW} 
+&ELSE
+    {INSUR\PROD\Pa-VAR.i NEW} 
+&ENDIF
+{insur\prod\SMADef.i}    /* Definitions for SMA Programs */ /*contains the fleet vars*/
+{insur\prod\SMAMain.i}
+{insur\prod\SMALIB.i}                     /* SMA Common Library         */
+{incl\GetProg.i}
+/* ACCIDENT DEATH Cover */
+RUN ValidateData.
+IF RETURN-VALUE <> "" THEN RETURN RETURN-VALUE.
+
+ASSIGN LD_FRate = ROUND(SMAPA.DthRate * (1 + (SMAPA.SBDthRate / 100)), 3)
+       LD_Value = (IF lookup(Gc_Codir,"Capital") > 0 THEN Smapa.AccPrem ELSE ROUND(SMAPA.SumInsured * LD_FRate / 1000,0)).
+       LC_Work  = "0,0,0," +
+                  (IF SMAPA.SBDthRate > 0 
+                      THEN (" - Substandard " + STRING(SMAPA.SBDthRate, ">>9.99%") + chr(13) + chr(10))
+                      ELSE "").
+IF {&TRAVEL-POLICY} = "Y" THEN
+   ASSIGN LC_Work = LC_Work + REPLACE(SMAPA.VoyageDesc, ",", " ").
+
+RUN SetCover ({&CVR-ACC-DEATH}, SMAPA.SumInsured, LD_FRate, LD_Value, LC_Work).
+ASSIGN LD_DthPrem = LD_Value. /*Celine*/
+
+/* PTD ACCIDENT Cover */
+
+ASSIGN ll_CreatePTDCvr = (IF LOOKUP(Gc_Codir,"Capital") > 0  THEN Smapa.PTDCover ELSE ( SMAPA.PTDRate > 0 )).
+IF ll_CreatePTDCvr THEN
+   ASSIGN LD_FRate = ROUND(SMAPA.PTDRate * (1 + (SMAPA.SBPTDRate / 100)), 3)
+          LD_Value = ROUND(SMAPA.SumInsured * LD_FRate / 1000,0)
+          LD_SI    = SMAPA.SumInsured
+          LC_Work  = "0,0,0," +
+                     (IF SMAPA.SBPTDRate > 0 
+                         THEN (" - Substandard " + STRING(SMAPA.SBPTDRate, ">>9.99%"))
+                         ELSE "").
+ELSE
+   ASSIGN LD_FRate = 0
+          LD_Value = 0
+          LD_SI    = 0
+          LC_Work = "0,0,0,".
+
+ASSIGN LD_TotAccPrem = LD_DthPrem + LD_Value.
+IF ABS((LD_TotAccPrem) - Smapa.AccPrem) <= 2 THEN
+    ASSIGN LD_Value = Smapa.AccPrem - LD_DthPrem.
+   
+RUN SetCover ({&CVR-ACC-PTD}, LD_SI, LD_FRate, LD_Value, LC_Work).
+
+/*PPD cover*/
+&IF "{&TheCompanyName}" = "Capital" &THEN 
+
+    IF SMAPA.PPDCover  THEN
+       ASSIGN LD_FRate = ROUND(SMAPA.PPDRate * (1 + (SMAPA.SBPPDRate / 100)), 3)
+              LD_Value = ROUND(SMAPA.SumInsured * LD_FRate / 1000,0)
+              LD_SI    = ROUND(SMAPA.SumInsured * 50 / 100,0) /*check later if parameter should be added  */ 
+              LC_Work  = "0,0,0," +
+                         (IF SMAPA.SBPPDRate > 0 
+                             THEN (" - Substandard " + STRING(SMAPA.SBPPDRate, ">>9.99%"))
+                             ELSE "").
+    ELSE
+       ASSIGN LD_FRate = 0
+              LD_Value = 0
+              LD_SI    = 0
+              LC_Work = "0,0,0,".
+    RUN SetCover ({&CVR-ACC-PPD}, LD_SI, LD_FRate, LD_Value, LC_Work).
+&Endif
+/**/
+
+
+/* WAR Death Rider */
+ASSIGN LD_DthPrem = 0.    
+IF SMAPA.WarCover THEN
+   ASSIGN LD_WarSI = ROUND(SMAPA.SumInsured * SMAPA.WarPctSI   / 100 ,0)
+          LD_FRate = ROUND(SMAPA.WarDthRate * (1 + (SMAPA.SBWarDthRate / 100)), 3)
+          LD_Value = ROUND(LD_WarSI         * LD_FRate / 1000,0)
+          LD_SI    = LD_WarSI
+          LC_Work  = "0,0,0," +
+                     (IF SMAPA.SBWarDthRate > 0 
+                         THEN (" - Substandard " + STRING(SMAPA.SBWarDthRate, ">>9.99%"))
+                         ELSE "").
+ELSE
+   ASSIGN LD_FRate = 0
+          LD_Value = 0
+          LD_SI    = 0
+          LC_Work = "0,0,0,".
+
+RUN SetCover ({&CVR-WAR-DEATH}, LD_SI, LD_FRate, LD_Value, LC_Work).
+/*RUN SetCover ({&CVR-WAR-DEATH}, LD_SI, LD_FRate, SMAPA.WarPrem, LC_Work).*/
+ASSIGN LD_DthPrem = LD_Value.
+/* WAR PTD Rider */
+IF SMAPA.WarCover AND 
+   SMAPA.WarPTDRate > 0 THEN 
+   ASSIGN LD_FRate = ROUND(SMAPA.WarPTDRate * (1 + (SMAPA.SBWarPTDRate / 100)), 3)
+          LD_Value = ROUND(LD_WarSI      * LD_FRate / 1000,0)
+          LD_SI    = LD_WarSI
+          LC_Work  = "0,0,0," +
+                     (IF SMAPA.SBWarPTDRate > 0 
+                         THEN (" - Substandard " + STRING(SMAPA.SBWarPTDRate, ">>9.99%"))
+                         ELSE "").
+ELSE
+   ASSIGN LD_FRate = 0
+          LD_Value = 0
+          LD_SI    = 0
+          LC_Work = "0,0,0,".
+
+ASSIGN LD_TotAccPrem = LD_DthPrem + LD_Value.
+IF ABS((LD_TotAccPrem) - Smapa.WARPrem) <= 2 THEN
+    ASSIGN LD_Value = Smapa.WarPrem - LD_DthPrem.
+
+RUN SetCover ({&CVR-WAR-PTD}, LD_SI, LD_FRate, LD_Value, LC_Work).
+
+/* TPD - Weekly Income Cover */
+IF SMAPA.WeeklyIncome THEN DO:
+   ASSIGN LD_Value   = SMAPA.WIncome * 52
+          LD_FRate   = ROUND(SMAPA.WIRate * (1 + (SMAPA.SBWIRate / 100)), 2)
+          LC_Work    = (IF SMAPA.SBWIRate > 0 
+                           THEN (" - Substandard " + STRING(SMAPA.SBWIRate, ">>9.99%") + chr(13) + chr(10))
+                           ELSE "").
+   IF SMAPA.WIDeduct = 0 THEN
+      ASSIGN LC_WIncome = "0,0,0," + LC_Work.
+   ELSE DO:
+      ASSIGN LC_WIncome = "1,0," + 
+                 TRIM(STRING(SMAPA.WIDeduct * SMAPA.WIncome,">>>>>>>>9")) +
+                 "," + LC_Work +
+                 "- Deductible First " + TRIM(STRING(SMAPA.WIDeduct,">9")) +
+                 " Week(s) for a Weekly Income of " +  XLC_PolCurDesc + " " +
+                 TRIM(STRING(SMAPA.WIncome,">>>>>>>>9")) + ".".
+   END.
+   RUN SetCover ({&CVR-WEEKLY-INC}, LD_Value, (LD_FRate * 10), SMAPA.WIPrem, LC_WIncome).
+END.
+ELSE
+   RUN SetCover ({&CVR-WEEKLY-INC}, 0, 0, 0, "0,0,0,"). 
+
+/* Medical Expenses Cover */
+IF SMAPA.MedExp THEN DO:
+   ASSIGN LD_FRate = ROUND(SMAPA.MXRate * (1 + (SMAPA.SBMXRate / 100)), 2)
+          LD_Value = DECIMAL(SMAPA.MXLimit)
+          LC_Work  = (IF SMAPA.SBMXRate > 0 
+                         THEN (" - Substandard " + STRING(SMAPA.SBMXRate, ">>9.99%"))
+                         ELSE "").
+   IF SMAPA.MXDeduct = 0 THEN
+      ASSIGN LC_Work = "0,0,0," + LC_Work.
+   ELSE
+      ASSIGN LC_Work = "1,0," + 
+                       TRIM(STRING(SMAPA.MXDeduct,">>>>>>>>9")) + "," + LC_Work.
+   RUN SetCover ({&CVR-MEDICAL-EXP}, LD_Value, (LD_FRate * 10), SMAPA.MXPrem, LC_Work).
+END.
+ELSE
+   RUN SetCover ({&CVR-MEDICAL-EXP}, 0, 0, 0, "0,0,0,").
+
+RUN CreateCovers (SMAPA.OccupClass).
+FOR EACH polatm WHERE polatm.pol_serno = polcom.pol_serno:
+    IF entry(1,POLATM.RiskData) = "0"  THEN DO:
+        FIND FIRST RICOBRSK WHERE RICOBRSK.Class_Code = POLATM.Class_Code 
+                              AND RICOBRSK.Path_Seq   = POLATM.Path_Seq  NO-LOCK NO-ERROR.
+        IF AVAILABLE RICOBRSK THEN                      
+            ASSIGN entry(1,POLATM.RiskData) = STRING(RICOBRSK.Risk_No,">>>9").
+
+    END.
+END.
+
+FIND POLSPCL WHERE POLSPCL.Pol_SerNo   = SMAPA.Pol_SerNo
+               AND POLSPCL.RecType     = "8"
+               AND POLSPCL.RecNo       = 1
+               AND POLSPCL.USERDEFINED NO-ERROR.
+IF NOT AVAIL POLSPCL  THEN DO:
+    /*MESSAGE "Polspcl record is not available  " SMAPA.POL_SERNO .*/
+    RETURN "Polspcl record is not available".
+END.
+
+/*IF NOT AVAIL POLSPCL THEN RETURN "ERROR".
+ASSIGN POLSPCL.Details     = SMAPA.UWNOTES*/
+ASSIGN  XLC_Beneficiary    = polspcl.details
+       SMAPA.UWNOTES       = "".
+
+/* Update: a) Errors Record      in POLSPCL and
+           b) Beneficiary Clause in POLSPCL */
+RUN UpdateError.
+IF RETURN-VALUE = "ERROR" THEN RETURN "ERROR UPDATE ERROR".
+RUN VALUE(GETPROGRAM("INSUR\validprp.P",gl_develop)) (BUFFER polcom, BUFFER product, BUFFER prodstr, BUFFER sysenv,
+                 3, TRUE, OUTPUT nI, OUTPUT nD, OUTPUT nC) .
+
+ASSIGN POLCOM.Status_Code = nC.
+IF nC >= "5" THEN DO:
+  RUN DistributeRisk.
+  /*****/
+  IF RETURN-VALUE = "" THEN DO:
+     RUN CheckCessions.
+     ASSIGN POLCOM.UW_Eval = 5.    /* Very Good */
+     RUN UpdateError.
+  END.
+
+END.
+
+/* IF POLCOM.Status_Code = "9" AND LC_Type = "New" THEN DO:
+    RUN VALUE(GETPROGRAM("insur\prod\pos\ISSUEPROPOSAL.P",gl_develop)) (POLCOM.POL_SERNO) .
+    IF RETURN-VALUE <> "" THEN RETURN RETURN-VALUE.
+    IF LC_OriginalStatus = "B" THEN DO: /*born dead */
+        RUN VALUE(GetProgram("Insur\Prod\Pos\IssueBornDead.p",GL_Develop))(BUFFER Polcom).
+        IF RETURN-VALUE <> "" THEN RETURN RETURN-VALUE.
+    END.
+END.
+ELSE DO :
+    FIND codes WHERE codes.tbl_name = "_pol-status"
+                 AND codes.CODE     = polcom.STATUS_code NO-LOCK NO-ERROR.
+
+    RETURN "Proposal was not issued: " + codes.eng_Full.
+
+END. */
+IF POLCOM.Status_Code = "9" AND LC_Type = "New" AND LOOKUP("POS-NOISSUE",Product.ProductScope) = 0 THEN DO:
+    RUN VALUE(GETPROGRAM("insur\prod\pos\ISSUEPROPOSAL.P",gl_develop)) (POLCOM.POL_SERNO) .
+    IF RETURN-VALUE <> "" THEN RETURN RETURN-VALUE.
+    IF LC_OriginalStatus = "B" THEN DO: /*born dead */
+        RUN VALUE(GetProgram("Insur\Prod\Pos\IssueBornDead.p",GL_Develop))(BUFFER Polcom).
+        IF RETURN-VALUE <> "" THEN RETURN RETURN-VALUE.
+    END.
+END.
+ELSE DO:
+    IF LOOKUP("POS-NOISSUE",Product.ProductScope) > 0 AND LOOKUP(Polcom.STATUS_Code,"5,6,9") > 0 THEN
+        RETURN "".    
+    FIND Codes WHERE Codes.Tbl_Name = "_Pol-Status"
+                 AND Codes.CODE     = Polcom.Status_Code NO-LOCK NO-ERROR.
+    RETURN "Proposal was not issued: " + Codes.Eng_Full.
+END. 
+
+RETURN "".
+
+
+
+
+PROCEDURE initialisevariables:
+/* -----------------------------------------------------------
+     Purpose:  Initialise Strategy Variables
+  Parameters:  <none>   
+-------------------------------------------------------------*/
+    RUN GetParChar ("ADTRV", OUTPUT {&TRAVEL-POLICY} ).
+    RUN GetParChar ("ATPD",  OUTPUT {&TPD-RISK}      ).  
+    RUN GetParChar ("AMXP",  OUTPUT {&MXP-RISK}      ).  
+    RUN GetParDec  ("CXPA",  OUTPUT {&MAX-PTD-AGE}   ).  
+    RUN GetParDec  ("MINSI", OUTPUT {&MIN-DEATH-SI}  ).  
+    RUN GetParDec  ("MINWI", OUTPUT {&MIN-WINCOME}   ).  
+    RUN GetParDec  ("MINXP", OUTPUT {&MIN-MED-EXP}   ).  
+    RUN GetParChar ("WAR",   OUTPUT {&WAR-RISK}      ).  
+    RUN GetParDec  ("WARDR", OUTPUT {&WAR-DEATH-RATE}).
+    RUN GetParDec  ("WARPR", OUTPUT {&WAR-PTD-RATE}  ).
+    RUN GetParDec  ("WRMSI", OUTPUT {&WAR-MIN-SI}    ).
+    RUN GetParDec  ("WRXSI", OUTPUT {&WAR-MAX-SI}    ).
+    ASSIGN {&MIN-DEATH-SI} = ROUND({&MIN-DEATH-SI} * {&TO-POLICY-RATE}, 0)
+           {&MIN-WINCOME}  = ROUND({&MIN-WINCOME}  * {&TO-POLICY-RATE}, 0)
+           {&MIN-MED-EXP}  = ROUND({&MIN-MED-EXP}  * {&TO-POLICY-RATE}, 0)
+           {&WAR-MIN-SI}   = ROUND({&WAR-MIN-SI}   * {&TO-POLICY-RATE}, 0)
+           {&WAR-MAX-SI}   = ROUND({&WAR-MAX-SI}   * {&TO-POLICY-RATE}, 0).
+END PROCEDURE.
+
+
+PROCEDURE ValidateData:
+/* -----------------------------------------------------------
+     Purpose:  Validate the Data Sent
+  Parameters:  <none>   
+-------------------------------------------------------------*/
+IF NOT SMAPA.WarCover AND (SMAPA.WarPctSI > 0 OR SMAPA.WarDthRate > 0 
+                           OR SMAPA.WarPTDRate > 0 OR SMAPA.WarPrem > 0) THEN DO:
+    RETURN "Error in War Cover Premiums or Rate".
+END.
+IF NOT SMAPA.WeeklyIncome AND (/*SMAPA.AnnIncome > 0 OR SMAPA.WIncome > 0
+                               OR */ SMAPA.WIRate > 0 OR SMAPA.WIPrem > 0) THEN DO:
+    RETURN "Error in weekly Income Premiums or Rate".
+END.
+IF NOT SMAPA.MedExp AND (SMAPA.MXLimit > 0 OR SMAPA.MXRate > 0
+                         OR SMAPA.MXPrem > 0 ) THEN DO:
+    RETURN "Error in Medical Expenses premiums or Rate".
+END.
+RETURN "".
+END PROCEDURE.
+
+/*Reinsurance*/
+{insur\DistributeRisk.i}
+{insur\DistributePath.i}
+{insur\DistPINAccum.i}
+{insur\CheckCessions.i}
+/**************************************************************************/

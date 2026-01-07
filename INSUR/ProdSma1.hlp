@@ -1,0 +1,13 @@
+[ Insert  ]   Ajouter une nouvelle
+                     Couverture
+[ Enter   ]  Modifier une Coverture
+[ Delete ]  Annuler une couverture
+[ Help    ]  F1 ou Presser [Help] pour 
+                     avoir l'Aide
+
+NB: Double-Click est pareille à [Enter]
+
+Rate/mil = 0 pour Determiner au moment
+                           de la souscription
+Rate/mil > 0 pour Forcer le Taux ou
+                           la Prime.

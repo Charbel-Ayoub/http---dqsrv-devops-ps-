@@ -1,0 +1,152 @@
+/* Program: insur\tech\CheckStr.p
+   Purpose: Check Integrity of  Product Strategy Empty Structure
+     Given: INPUT PC_ProdKey    Strategy Structure in CODES
+            INPUT PC_ProdStr    Product+ Strategy No Key
+*/
+
+DEF INPUT PARAMETER PC_Mode    AS CHAR NO-UNDO.
+DEF INPUT PARAMETER PC_ProdKey AS CHAR NO-UNDO.
+DEF INPUT PARAMETER PC_ProdStr AS CHAR NO-UNDO.
+
+/****** DEBUGING Routine 
+DEF VAR PC_ProdKey AS CHAR INIT "_MVI-UW"  NO-UNDO.
+DEF VAR PC_ProdStr AS CHAR INIT "_MV-0001" NO-UNDO.
+DEF VAR PC_Mode    AS CHAR INIT "C"        NO-UNDO.
+*******/
+
+DEF BUFFER B-CODES FOR CODES.
+DEF BUFFER S-CODES FOR CODES.
+
+DEF VAR LC_Work    AS CHAR NO-UNDO.
+DEF VAR LI_Work    AS INT  NO-UNDO.
+DEF VAR LC_Value   AS CHAR NO-UNDO.
+DEF VAR LC_NewList AS CHAR NO-UNDO.
+DEF VAR LC_Key     AS CHAR NO-UNDO.
+DEF VAR i          AS INT  NO-UNDO.
+DEF VAR LL_New     AS LOG  NO-UNDO.
+DEF VAR LL_Update  AS LOG  NO-UNDO.
+DEF VAR LC_Section       AS CHAR NO-UNDO.
+DEF VAR LC_SectionName   AS CHAR NO-UNDO.
+DEF VAR LC_AddedItems    AS CHAR NO-UNDO.
+DEF VAR LC_DeletedItems  AS CHAR NO-UNDO.
+
+FOR EACH CODES WHERE CODES.Tbl_Name BEGINS PC_ProdKey
+                 AND CODES.Code_Status:
+    ASSIGN LC_Section     = SUBSTR(CODES.Code,1,3)
+           LC_SectionName = CODES.Eng_Full.
+
+    FIND S-CODES WHERE S-CODES.Tbl_Name = PC_ProdStr
+                   AND S-CODES.Code = LC_Section 
+                   EXCLUSIVE-LOCK NO-WAIT NO-ERROR.
+    IF NOT AVAILABLE S-CODES THEN DO:
+       IF PC_Mode = "C" THEN RETURN "ERROR".
+       CREATE S-CODES.
+       ASSIGN S-CODES.Tbl_Name    = PC_ProdStr
+              S-CODES.Code        = LC_Section
+              S-CODES.Eng_Full    = ""
+              S-CODES.Eng_Short   = PC_ProdKey
+              S-CODES.Code_Status = yes
+              S-CODES.Protected   = yes
+              LL_New              = yes.
+       MESSAGE "Section: " + PC_ProdKey + " - " + LC_Section SKIP
+               LC_SectionName + " was Added to" SKIP
+               "Strategy: " + PC_ProdStr
+          VIEW-AS ALERT-BOX INFORMATION.
+    END.
+    ELSE DO:
+       LL_New = no.
+    END.
+    
+    ASSIGN LC_AddedItems = "".
+    FOR EACH B-CODES WHERE B-CODES.Tbl_Name  = CODES.Tbl_Name
+                       AND B-CODES.code BEGINS CODES.Code 
+                       AND NOT B-CODES.Code_Status NO-LOCK:
+        ASSIGN LC_Work = "\" + SUBSTR(B-CODES.Code,5)
+               LI_Work = LOOKUP(LC_Work, S-CODES.Eng_Full).
+        /* Check if Item is Found in Product Strategy? */
+        IF LI_Work > 0 THEN NEXT.
+
+        IF PC_Mode = "C" THEN RETURN "ERROR".
+
+        /* Not Found - Then Add it */
+        ASSIGN LC_AddedItems = LC_AddedItems + "," + SUBSTR(B-CODES.Code,5).
+        CASE CODES.Repl_With:
+             WHEN "Loading"    THEN LC_Value = "0".
+             WHEN "Premium"    THEN LC_Value = "0".
+             WHEN "Rate%"      THEN LC_Value = "0".
+             WHEN "Rate/mil"   THEN LC_Value = "0".
+             WHEN "Amount/Nbr" THEN LC_Value = "0".
+             OTHERWISE DO:
+                  CASE B-CODES.Repl_With:
+                       WHEN "D"  THEN LC_Value = "0".
+                       WHEN "C"  THEN LC_Value = "".
+                       WHEN "CB" THEN LC_Value = ENTRY(1,B-CODES.Arb_Short).
+                  END CASE.
+             END.
+        END CASE.
+        ASSIGN S-CODES.Eng_Full = S-CODES.Eng_Full + "," +
+                                  LC_WORK + "," + LC_Value.
+    END.
+    IF SUBSTR(S-CODES.Eng_Full,1,1) = "," THEN DO:
+       ASSIGN S-CODES.Eng_Full = SUBSTR(S-CODES.Eng_Full,2).
+    END.
+    IF LC_AddedItems <> "" THEN DO:
+       MESSAGE "Added Items to Section: " + PC_ProdKey + " - " + LC_Section SKIP
+               LC_SectionName + " of Strategy: " + PC_ProdStr SKIP(1)
+               SUBSTR(LC_AddedItems,2)
+          VIEW-AS ALERT-BOX INFORMATION.
+    END.
+
+    /* Check if All Existing Items in Product Strategy are Still Valid in
+             Product Template Strategy */
+    IF LL_New THEN NEXT.
+
+    ASSIGN LC_DeletedItems = ""
+           LI_Work    = NUM-ENTRIES(S-CODES.Eng_Full)
+           LL_Update  = no
+           LC_NewList = "".
+    DO i = 1 TO LI_WORK BY 2:
+       ASSIGN LC_Work    = ENTRY(i,S-CODES.Eng_Full)
+              LC_Key     = SUBSTR(LC_Work,2)
+              LC_Value   = ENTRY(i + 1,S-CODES.Eng_Full).
+       FIND B-CODES WHERE B-CODES.Tbl_Name = PC_ProdKey
+                      AND B-CODES.Code     = S-CODES.Code + "-" + LC_Key
+                      AND NOT B-CODES.Code_Status NO-LOCK NO-ERROR.
+       IF NOT AVAILABLE B-CODES THEN DO:
+          IF PC_Mode = "C" THEN RETURN "ERROR".
+          /* Item Exists No More in Template - Delete it */
+          ASSIGN LL_Update = yes
+                 LC_DeletedItems = LC_DeletedItems + "," + LC_Key.
+       END.
+       ELSE DO:
+          /* Construct New List anyway just in case we need to Update */
+          ASSIGN LC_NewList = LC_NewList + "," + LC_Work + "," + LC_Value.
+       END.
+    END.
+    /* Any Deleted Items? */
+    IF LL_Update THEN DO:
+       ASSIGN S-CODES.Eng_Full = SUBSTR(LC_NewList, 2).
+       MESSAGE "Deleted Items From Section: " + PC_ProdKey + " - " + LC_Section SKIP
+               LC_SectionName + " of Strategy: " + PC_ProdStr SKIP(1)
+               SUBSTR(LC_DeletedItems,2)
+          VIEW-AS ALERT-BOX INFORMATION.       
+    END.
+END.
+
+/* Check if All Existing Sections in Product Strategy are Still Valid
+         in Product Template Strategy */
+FOR EACH S-CODES WHERE S-CODES.Tbl_Name = PC_ProdStr:
+    FIND CODES WHERE CODES.Tbl_Name = PC_ProdKey
+                 AND CODES.Code     = S-CODES.Code NO-LOCK NO-ERROR.
+    IF NOT AVAILABLE CODES THEN DO:
+       IF PC_Mode = "C" THEN RETURN "ERROR".
+       MESSAGE "Section: " + PC_ProdKey + " - " + S-CODES.Code SKIP
+               "Exists No More in Template Strategy, and" SKIP
+               "was Deleted from: " + PC_ProdStr
+          VIEW-AS ALERT-BOX INFORMATION.       
+       DELETE S-CODES.
+    END.
+END.
+RETURN "".
+
+/* eof insur\tech\CheckStr.p */

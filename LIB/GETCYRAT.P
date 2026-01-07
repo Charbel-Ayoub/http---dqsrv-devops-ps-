@@ -1,0 +1,44 @@
+/* =======================================================================
+      FILE: lib\GetCYRat.p
+   PURPOSE: Get C/Y Central Bank Rate given the Date and the C/Y Code.
+    AUTHOR: N. Salloum
+==========================================================================*/
+DEF INPUT  PARAMETER P_Date       AS DATE NO-UNDO.
+DEF INPUT  PARAMETER P_Cur_Code   LIKE CURRENCY.Cur_Code NO-UNDO.
+DEF OUTPUT PARAMETER P_Rate       AS DECIMAL NO-UNDO.
+
+DEF SHARED VAR DQ-LIB1    AS HANDLE NO-UNDO.
+DEF SHARED VAR GL_Develop AS LOG    NO-UNDO.
+DEF        VAR LC_WORK    AS CHAR   NO-UNDO.
+   
+IF P_Cur_Code = "01" THEN DO:
+   P_Rate = 1.
+   RETURN "".
+END.
+   
+FIND CURRENCY WHERE CURRENCY.Cur_Code = P_Cur_Code NO-LOCK NO-ERROR.
+IF NOT AVAILABLE CURRENCY THEN
+   {\dqprog\incl\MsgErr.i "CY0001"}     /* C/Y Not Found */
+         
+FIND CYRATES WHERE CYRATES.Fiscal_Year = string(YEAR(P_Date),"9999")
+               AND CYRATES.Cur_Code    = P_Cur_Code 
+               AND CYRATES.Cur_Month   = Month(P_Date) NO-LOCK NO-ERROR.
+IF NOT AVAILABLE CYRATES THEN DO:
+   MESSAGE "No C/Y Rates found for:" P_Cur_Code "at:" P_Date
+      VIEW-AS ALERT-BOX ERROR.
+   RETURN "ERROR".
+END.
+ASSIGN P_Rate = CYRATES.Cur_Rate[Day(P_Date)].
+IF P_Rate < 0 THEN DO:
+   MESSAGE "Invalid C/Y Rate for:" P_Cur_Code "at:" P_Date
+      VIEW-AS ALERT-BOX ERROR.
+   RETURN "ERROR".
+END.
+IF CURRENCY.Last_Update < P_Date THEN DO:
+   IF NOT GL_Develop THEN 
+      {\dqprog\incl\MsgErr.i "CY0002"}    /* C/Y Rate needs update */
+END.
+
+RETURN "".
+
+/* EOF lib\GetCYRat.p */

@@ -1,0 +1,100 @@
+/*---------------------------------------------------------------------
+     TEMPLATE: TBLMAINT.W
+         DATE: NOVEMBER 13,  1996.
+         File: HCProviders.MSC
+----------------------------------------------------------------------*/
+
+/*  BEFORE the MAIN ----------------------------------*/
+PROCEDURE MAIN-START-CODE:
+
+END PROCEDURE.
+
+/*  BEFORE Running Enable_UI in the MAIN-BLOCK -------*/
+PROCEDURE BEFORE-ENABLE_UI:
+
+END PROCEDURE.
+
+/*  AFTER Running Enable_UI in the MAIN-BLOCK --------*/
+PROCEDURE AFTER-ENABLE_UI:
+
+END PROCEDURE.
+
+/*  BEFORE DISPLAYING &LIST-1 IN MAIN-FRAME ----------*/
+PROCEDURE PRE-MAIN-DISPLAY:
+    IF AVAILABLE HOSPITAL THEN DO:
+       RUN lib\GetPName.p (HOSPITAL.PIN,YES,OUTPUT HOSP-NAME).
+       ASSIGN LL_Hospital = (SUBSTR(PERSONS.BA_Code,1,3) = "622")
+              LL_Doctor   = INDEX("MF", PERSONS.Gender) > 0 AND
+                     (PERSONS.Prof_Code >= 245000 AND PERSONS.Prof_Code <= 245999)
+              LL_Other    = NOT LL_Hospital AND NOT LL_Doctor.
+       IF HOSPITAL.DoctorPIN = 0 THEN
+          Doctor-Name = "".
+       ELSE 
+          RUN lib\GetPName.p (HOSPITAL.DoctorPIN, no, OUTPUT Doctor-Name).
+       LC_Doctor = Doctor-Name.
+       IF HOSPITAL.Loc_Code = "" THEN
+          ASSIGN LC_LOCATION = "( Unknown )".
+       ELSE DO:
+          RUN lib\GetLoc.p (HOSPITAL.Loc_Code, no, OUTPUT LC_WORK).
+          IF RETURN-VALUE = "ERROR"
+          THEN ASSIGN LC_LOCATION = "*** Error ***".
+          ELSE ASSIGN LC_LOCATION = LC_WORK.
+       END.
+    END.
+END PROCEDURE.
+
+/*  AFTER MOVE IN MAIN-UPDATE-FRAME ------------------*/
+PROCEDURE MAIN-AFTER-MOVE:
+    RUN  PRE-MAIN-DISPLAY.
+END PROCEDURE.
+
+/*  BEFORE ADDING a MAIN -----------------------------*/
+PROCEDURE MAIN-PRE-ADD:
+    hosp-name = "".
+END PROCEDURE.
+
+/*  AFTER  ADDING a MAIN -----------------------------*/
+PROCEDURE MAIN-AFTER-ADD:
+
+END PROCEDURE.
+
+/*  BEFORE EDITING a MAIN ----------------------------*/
+PROCEDURE MAIN-PRE-EDIT:
+    RUN  PRE-MAIN-DISPLAY.
+END PROCEDURE.
+
+/*  AFTER  EDITING a MAIN ----------------------------*/
+PROCEDURE MAIN-AFTER-EDIT:
+
+END PROCEDURE.
+
+/*  BEFORE DELETING a MAIN ---------------------------*/
+PROCEDURE MAIN-PRE-DELETE:
+DEF VAR cString  AS CHAR NO-UNDO.
+DEF VAR lFound   AS LOG  NO-UNDO.
+lFound = no.
+cString = "HC$" + TRIM(STRING(HOSPITAL.PIN,">>>>>>>9")).
+FOR EACH CLAIMS WHERE CLAIMS.MedIndex CONTAINS cString NO-LOCK:
+    lFound = yes.
+    LEAVE.
+END.
+IF lFound THEN DO:
+   MESSAGE Hosp-Name + " Has Related Medical Claims!" SKIP(1)
+           "       Cannot be Deleted!" SKIP(1)
+      VIEW-AS ALERT-BOX ERROR.
+   RETURN "ERROR".
+END.
+RETURN "".
+END PROCEDURE.
+
+/*  AFTER  DELETING a MAIN----------------------------*/
+PROCEDURE MAIN-AFTER-DELETE:
+
+END PROCEDURE.
+
+/*  BEFORE CLOSING THIS-PROCEDURE --------------------*/
+PROCEDURE MAIN-CLOSE-CODE:
+
+END PROCEDURE.
+
+/* EOF */

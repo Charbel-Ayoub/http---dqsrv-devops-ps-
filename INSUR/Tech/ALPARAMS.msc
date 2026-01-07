@@ -1,0 +1,103 @@
+/*---------------------------------------------------------------------
+  File: Util\ALPARAMS.msc
+----------------------------------------------------------------------*/
+
+/*  BEFORE the MAIN ----------------------------------*/
+PROCEDURE MAIN-START-CODE:
+
+END PROCEDURE.
+
+/*  BEFORE Running Enable_UI in the MAIN-BLOCK -------*/
+PROCEDURE BEFORE-ENABLE_UI:
+
+END PROCEDURE.
+
+/*  AFTER Running Enable_UI in the MAIN-BLOCK --------*/
+PROCEDURE AFTER-ENABLE_UI:
+
+END PROCEDURE.
+
+/*  BEFORE DISPLAYING &LIST-1 IN MAIN-FRAME ----------*/
+PROCEDURE PRE-MAIN-DISPLAY:
+DO WITH FRAME MAIN-UPDATE-FRAME:
+   assign LC_Type = ALPARAMS.VarType
+          LC_WORK = ALPARAMS.VarInitial.
+
+   CASE LC_Type:
+        WHEN "Chr" THEN DO:
+             ASSIGN LC_Value  = LC_WORK.
+         END.
+        WHEN "Int" THEN DO:
+             ASSIGN LI_Value  = INTEGER(LC_WORK).
+         END.
+        WHEN "Dec" THEN DO:
+             ASSIGN LD_Value  = DECIMAL(LC_WORK).
+         END.
+        WHEN "Dat" THEN DO:
+             ASSIGN LD_Date   = DATE(LC_WORK).
+         END.
+        WHEN "Log" THEN DO:
+             ASSIGN LL_Value  = (LC_WORK = "yes").
+         END.
+   END CASE.
+END.
+END PROCEDURE.
+
+/*  AFTER MOVE IN MAIN-UPDATE-FRAME ------------------*/
+PROCEDURE MAIN-AFTER-MOVE:
+    RUN PRE-MAIN-DISPLAY.
+END PROCEDURE.
+
+/*  BEFORE ADDING a MAIN -----------------------------*/
+PROCEDURE MAIN-PRE-ADD:
+   ASSIGN LC_Type   = "Chr"
+          LC_Value = ""
+          LI_Value = 0
+          LD_Value = 0
+          LD_Date  = TODAY
+          LL_Value = no.
+END PROCEDURE.
+
+/*  AFTER  ADDING a MAIN -----------------------------*/
+PROCEDURE MAIN-AFTER-ADD:
+  find last b-alparams WHERE b-alparams.ParamKey > 0 NO-LOCK NO-ERROR.
+  IF NOT AVAILABLE B-ALPARAMS THEN ASSIGN ALPARAMS.PARAMKEY = 1.
+                              ELSE ASSIGN ALPARAMS.PARAMKEY = B-ALPARAMS.PARAMKEY + 1.
+  RUN MAIN-AFTER-EDIT.
+END PROCEDURE.
+
+/*  BEFORE EDITING a MAIN ----------------------------*/
+PROCEDURE MAIN-PRE-EDIT:
+
+END PROCEDURE.
+
+/*  AFTER  EDITING a MAIN ----------------------------*/
+PROCEDURE MAIN-AFTER-EDIT:
+   CASE LC_Type:
+        WHEN "Chr" THEN LC_WORK = LC_Value.
+        WHEN "Int" THEN LC_WORK = TRIM(STRING(LI_Value,">>>>>9")).
+        WHEN "Dec" THEN LC_WORK = TRIM(STRING(LD_Value,">>>>>9.99")).
+        WHEN "Dat" THEN LC_WORK = IF LD_Date <> ? THEN STRING(LD_Date, "99/99/9999") ELSE "".
+        WHEN "Log" THEN LC_WORK = (IF LL_Value THEN "yes" ELSE "no").
+   END CASE.
+   assign ALPARAMS.VarType    = LC_Type
+          ALPARAMS.VarInitial = LC_WORK.
+END PROCEDURE.
+
+/*  BEFORE DELETING a MAIN ---------------------------*/
+PROCEDURE MAIN-PRE-DELETE:
+
+END PROCEDURE.
+
+/*  AFTER  DELETING a MAIN----------------------------*/
+PROCEDURE MAIN-AFTER-DELETE:
+
+END PROCEDURE.
+
+
+/*  BEFORE CLOSING THIS-PROCEDURE --------------------*/
+PROCEDURE MAIN-CLOSE-CODE:
+
+END PROCEDURE.
+
+/* EOF */

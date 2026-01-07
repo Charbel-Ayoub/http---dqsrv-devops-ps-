@@ -1,0 +1,2 @@
+FUNCTION GetProgram RETURNS CHARACTER
+  ( PC_Program AS CHAR, GL_Develop AS LOG) IN DQ-LIB1.

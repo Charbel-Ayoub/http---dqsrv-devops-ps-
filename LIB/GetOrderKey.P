@@ -1,0 +1,17 @@
+/* =======================================================================
+      FILE: lib\GetOrderKey.p
+   PURPOSE: Get System Code Description
+    AUTHOR: A. El-Khoury
+==========================================================================*/
+DEF INPUT-OUTPUT PARAMETER P_acckey    AS CHAR NO-UNDO.
+DEF OUTPUT       PARAMETER P_RETURN    AS CHAR NO-UNDO. 
+   
+P_RETURN = "Not Found|".
+FIND CODES WHERE CODES.Tbl_Name    = "ORDER_ACCKEY"
+             AND CODES.CODE        = P_acckey NO-LOCK NO-ERROR.
+IF AVAILABLE CODES THEN DO:
+   P_acckey = CODES.Eng_Full.
+   P_RETURN = CODES.FRN_Full + "|" + codes.Eng_short.
+END.
+
+RETURN "".

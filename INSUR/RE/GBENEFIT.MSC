@@ -1,0 +1,87 @@
+/*---------------------------------------------------------------------
+     TEMPLATE: TBLMAINT.W
+       AUTHOR: DATA QUEST - Nabil J. Salloum
+         DATE: October 11, 1995.
+
+         File: insur\re\gbenefit.msc
+      Purpose: insur\re\gbenefit.w MAIN Special Code
+                 
+----------------------------------------------------------------------*/
+
+/*  BEFORE the MAIN ----------------------------------*/
+PROCEDURE MAIN-START-CODE:
+
+END PROCEDURE.
+
+/*  BEFORE Running Enable_UI in the MAIN-BLOCK -------*/
+PROCEDURE BEFORE-ENABLE_UI:
+
+END PROCEDURE.
+
+/*  AFTER Running Enable_UI in the MAIN-BLOCK --------*/
+PROCEDURE AFTER-ENABLE_UI:
+
+END PROCEDURE.
+
+/*  BEFORE DISPLAYING &LIST-1 IN MAIN-FRAME ----------*/
+PROCEDURE PRE-MAIN-DISPLAY:
+   IF GBENEFIT.GB_Rider <> "" THEN DO:
+      FIND MAIN-BUFFER WHERE MAIN-BUFFER.GB_Minor = GBENEFIT.GB_Rider
+                          NO-LOCK NO-ERROR.
+      IF AVAILABLE MAIN-BUFFER 
+      THEN ASSIGN LC_Rider  = MAIN-BUFFER.GB_EngDesc
+                  LC_Rider0 = LC_Rider.
+      ELSE ASSIGN LC_Rider  = "*** Error ***"
+                  LC_Rider0 = LC_Rider.
+   END.
+   ELSE ASSIGN LC_Rider  = ""
+               LC_Rider0 = "".
+   ASSIGN LI_WORK    = LOOKUP(GBENEFIT.GB_VolDisc, LC_VolCodes)
+          CB_VolDisc = ENTRY(LI_WORK, LC_VolList)
+          LI_WORK    = LOOKUP(GBENEFIT.GB_GeoCode, LC_GeoCodes)
+          CB_GeoCode = ENTRY(LI_WORK, LC_GeoList).
+
+END PROCEDURE.
+
+/*  AFTER MOVE IN MAIN-UPDATE-FRAME ------------------*/
+PROCEDURE MAIN-AFTER-MOVE:
+   RUN PRE-MAIN-DISPLAY.
+END PROCEDURE.
+
+/*  BEFORE ADDING a MAIN -----------------------------*/
+PROCEDURE MAIN-PRE-ADD:
+   ASSIGN GBENEFIT.GB_VolDisc = ""
+          CB_VolDisc = ENTRY(1, LC_VolList).
+END PROCEDURE.
+
+/*  AFTER  ADDING a MAIN -----------------------------*/
+PROCEDURE MAIN-AFTER-ADD:
+END PROCEDURE.
+
+/*  BEFORE EDITING a MAIN ----------------------------*/
+PROCEDURE MAIN-PRE-EDIT:
+
+END PROCEDURE.
+
+/*  AFTER  EDITING a MAIN ----------------------------*/
+PROCEDURE MAIN-AFTER-EDIT:
+
+END PROCEDURE.
+
+/*  BEFORE DELETING a MAIN ---------------------------*/
+PROCEDURE MAIN-PRE-DELETE:
+
+END PROCEDURE.
+
+/*  AFTER  DELETING a MAIN----------------------------*/
+PROCEDURE MAIN-AFTER-DELETE:
+
+END PROCEDURE.
+
+
+/*  BEFORE CLOSING THIS-PROCEDURE --------------------*/
+PROCEDURE MAIN-CLOSE-CODE:
+
+END PROCEDURE.
+
+/* EOF */

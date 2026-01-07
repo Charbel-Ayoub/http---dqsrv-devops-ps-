@@ -1,0 +1,159 @@
+PROCEDURE PrintDomFrm:
+
+&SCOPED-DEFINE L-MARGIN       10
+&SCOPED-DEFINE R-MARGIN       125
+
+DEF INPUT PARAM iPolSerNo   AS INT      NO-UNDO.
+
+DEF VAR LC_PRODDESC         AS  CHAR    NO-UNDO.
+DEF VAR LI_SERNO            AS INT      NO-UNDO.
+DEF VAR LD_ENDORS           AS DEC      NO-UNDO.
+
+DEF VAR LI_PINHOLD          AS  INT     NO-UNDO.
+DEF VAR LC_AGTCODE          AS  CHAR    NO-UNDO.
+DEF VAR LC_AGTDESC          AS  CHAR    NO-UNDO.
+DEF VAR LC_AGTCOD           AS  CHAR    NO-UNDO.
+DEF VAR LI_NPrinted         AS INT      NO-UNDO.
+DEF VAR LC_PRODCOD          AS CHAR     NO-UNDO.    
+DEF VAR LI_WORK             AS INT      NO-UNDO.
+DEF VAR LC_PaidBy           AS CHAR     NO-UNDO.
+DEF VAR LC_PrintFormat      AS CHAR     NO-UNDO.
+DEF VAR P-PIN               AS INT      NO-UNDO.
+DEF VAR LC_Payer            AS CHAR NO-UNDO.
+
+IF iPolSerNo > 0 THEN DO:
+   FIND PERSONS  WHERE PERSONS.PIN = POLCOM.PIN NO-LOCK NO-ERROR.
+     IF NOT AVAILABLE  PERSONS  THEN RETURN "ERROR".
+/*   FIND CURRENCY WHERE CURRENCY.Cur_Code = POLCOM.Cur_Code NO-LOCK NO-ERROR.
+     IF NOT AVAILABLE  CURRENCY THEN RETURN "ERROR".*/
+   FIND USERS    WHERE USERS.USER_NO = POLCOM.USER_NO NO-LOCK NO-ERROR.
+     IF NOT  AVAILABLE USERS    THEN RETURN "ERROR".
+   FIND PRODUCT  WHERE PRODUCT.PRODUCT = POLCOM.PRODUCT NO-LOCK NO-ERROR.
+     IF NOT  AVAILABLE PRODUCT  THEN RETURN "ERROR".
+END.
+
+ASSIGN LI_NPrinted = LI_NPrinted + 1
+       LI_PageNo = 0.
+
+ RUN lib\GetPName.P (POLCOM.PIN,    no, OUTPUT LC_HOLDDESC).
+ RUN lib\GetPName.p (POLCOM.Acc_PIN, NO, OUTPUT LC_Payer).
+ RUN lib\GetAName.p (POLCOM.AGT_COD,NO,OUTPUT LC_AGTDESC).
+
+ RUN GET-CCNO.
+
+ LC_PRODDESC    = CAPS(POLCOM.PRODUCT + " - " + TRIM(PRODUCT.PROD_DESC)) +
+                         " S#" + TRIM(STRING(POLCOM.Str_No,">>>9")). 
+ 
+ /*ASSIGN
+        LC_PRODCOD     = POLCOM.PRODUCT
+        LI_SERNO       = POLCOM.POL_SERNO
+        LD_ENDORS      = POLCOM.ENDORS_NO.
+   */
+
+ RUN NEW-PAGE.
+ DISPLAY STREAM R-STREAM 
+         "AGENT         : "              AT {&L-MARGIN}
+                LC_AGTDESC               FORMAT "X(60)"
+
+         "PRODUCT       : "              AT {&L-MARGIN}
+            LC_PRODDESC                  FORMAT "X(60)"
+/*         "PROPOSAL NO   : "              AT {&L-MARGIN}
+            POLCOM.PROPOSAL    FORMAT ">>>>>>>>"*/
+
+         "PAYER         : "        AT {&L-MARGIN}
+            TRIM(STRING(POLCOM.ACC_PIN))         
+            LC_PAYER               FORMAT "X(60)"
+
+         SKIP(1)
+
+        "POLICY HOLDER : "                     AT {&L-MARGIN}
+            TRIM(STRING(POLCOM.PIN))
+        LC_HOLDDESC                         FORMAT "X(60)"
+
+        "U/Year:" TO 105  
+            POLCOM.Und_Yr FORMAT "9999"
+
+        /*" - TO PRINT AS: "                     AT {&L-MARGIN} POLCOM.POLICYNAME                   FORMAT "X(80)"*/
+
+        "CARD #        : "                  AT {&L-MARGIN}
+            LC_CCNO
+         SKIP(1)
+    WITH FRAME REP-DD1 WIDTH 245 NO-LABELS NO-BOX STREAM-IO.
+ DOWN STREAM R-STREAM WITH FRAME REP-DD1.
+
+ /*RUN LAST-LINE.                              */
+RETURN "VIEW".
+END PROCEDURE.
+
+/**************************** MISC. PROCEDURES ********************************/
+
+PROCEDURE AGENT-PIN:
+   DEF OUTPUT PARAMETER    PI-PIN AS INT   NO-UNDO.
+
+   FIND AGENTS WHERE AGENTS.AGT_CODE = POLCOM.AGT_CODE NO-LOCK NO-ERROR.
+   IF AVAILABLE AGENT THEN DO:
+      ASSIGN PI-PIN = AGENTS.PIN.
+   END.
+RETURN "".
+END PROCEDURE.
+
+PROCEDURE GET-CCNO:
+    DEF VAR LI_AGTPIN       AS INT  NO-UNDO.
+    DEF VAR LC_CCID         AS CHAR NO-UNDO.
+    DEF VAR LC_FORMAT       AS CHAR NO-UNDO.
+
+    /*RUN AGENT-PIN (OUTPUT LI_AGTPIN).*/
+    /*FIND FIRST CCARDSP WHERE CCARDSP.PIN = LI_AGTPIN NO-LOCK NO-ERROR.*/
+
+    FIND CRCARDS WHERE CRCARDS.PIN = POLCOM.PIN  AND CRCARDS.CC_SEQ = POLCOM.CC_SEQ NO-LOCK NO-ERROR.
+    IF AVAIL CRCARDS THEN DO:
+
+        FIND CCARDSP WHERE CCARDSP.CC_ID = CRCARDS.CC_ID NO-LOCK NO-ERROR.
+        IF AVAIL CCARDSP THEN LC_FORMAT = CCARDSP.CC_FORMAT.
+    
+        LC_CCNO = (STRING (CRCARDS.CC_NO, LC_Format)).
+    END.
+END PROCEDURE.
+
+PROCEDURE NEW-PAGE:
+
+ PAGE STREAM R-STREAM.
+ LI_PageNo = LI_PageNo + 1.
+
+ DISPLAY STREAM R-STREAM 
+         CAPS(GC_CoName)            AT {&L-MARGIN}  FORMAT "X(45)"
+         "Domiciliation Form"       AT  61 FORMAT "X(30)"
+
+         "Date:"                    TO 105
+         TODAY                      FORMAT "99/99/9999" 
+
+         FILL ('-',19)              AT  61 FORMAT "X(30)"
+
+         "User:"                    TO 105  TRIM(STRING(POLCOM.USER_NO,">>>>>9")) FORMAT "X(6)" 
+
+         "Page:"                    TO 105 TRIM(STRING(LI_PageNo,">>9")) FORMAT "X(3)" 
+
+        SKIP(2)
+         "POLICY        :" + " " +       
+         POLCOM.PRODUCT + "/" + TRIM(STRING(POLCOM.POLICY_NO)) +
+          (IF POLCOM.Endors_No = 0 THEN "" 
+              ELSE ("/" + TRIM(STRING(POLCOM.Endors_No,">>>>>>>>"))))
+              AT {&L-MARGIN}  FORMAT "X(31)" 
+         "   S/N:"  TRIM(STRING(POLCOM.POL_SERNO)) FORMAT "X(9)" 
+        
+         SKIP(1)
+    WITH FRAME DUMMY-FRAME1 WIDTH 245 NO-LABELS NO-BOX STREAM-IO.
+ DOWN STREAM R-STREAM WITH FRAME  DUMMY-FRAME1.
+RETURN "".
+END PROCEDURE.
+
+PROCEDURE LAST-LINE:
+  DISPLAY STREAM R-STREAM 
+          SKIP(2)
+          "#PRINTED PAGES:" AT 1 
+          TRIM(STRING(LI_PageNo,">>9")) FORMAT "X(3)"
+     WITH FRAME DUMMY-FRAME6 WIDTH 245 NO-LABELS NO-BOX STREAM-IO.
+  DOWN STREAM R-STREAM WITH FRAME DUMMY-FRAME6.
+RETURN "".
+END PROCEDURE.
+

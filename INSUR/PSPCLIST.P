@@ -1,0 +1,38 @@
+/*    File: insur\PSpcList.p 
+   Purpose: Return Policy Special Conditions List
+*/
+DEF INPUT  PARAMETER P_PolSerNo LIKE POLCOM.Pol_SerNo NO-UNDO.
+DEF OUTPUT PARAMETER P_List     AS CHAR               NO-UNDO.
+DEF VAR i            AS INT           NO-UNDO.
+DEF VAR LC_Codes     AS CHAR INIT "," NO-UNDO.
+DEF VAR LC_Desc      AS CHAR INIT 
+"Special Condition,Special Clause,Exclusion,Payment Note,Medical Note,U/w Note,Special Notes,Beneficiary,Errors,Other Notes"
+                                      NO-UNDO.
+ASSIGN P_List = "".
+FOR EACH POLSPCL WHERE POLSPCL.Pol_SerNo = P_PolSerNo NO-LOCK:
+    IF POLSPCL.RecType = "E" THEN DO:
+       P_List   = P_List   + ",Amendment".
+       NEXT.
+    END.
+    IF POLSPCL.RecType = "6" AND
+       POLSPCL.RecNo = 0 THEN DO:
+       P_List   = P_List   + ",Reminder".
+       NEXT.
+    END.
+    IF POLSPCL.RecType < "0" OR
+       POLSPCL.RecType > "9" THEN NEXT.
+    IF LOOKUP(POLSPCL.RecType, LC_Codes) = 0 THEN DO:
+       ASSIGN i        = INTEGER(POLSPCL.RecType)
+              LC_Codes = LC_Codes + "," + POLSPCL.RecType
+              P_List   = P_List   + "," + 
+                         (IF POLSPCL.RecType = "9" AND
+                             POLSPCL.RecNo = 9 
+                             THEN "Warnings"
+                             ELSE ENTRY(i, LC_Desc)).
+    END.    
+END.
+IF P_List <> "" THEN
+   P_List = SUBSTR(P_List,2).
+ELSE
+   P_List = "None".
+RETURN "".

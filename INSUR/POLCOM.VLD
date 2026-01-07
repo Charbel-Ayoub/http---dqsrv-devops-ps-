@@ -1,0 +1,22 @@
+/* File: insur\Polcom.vld */
+
+{incl\wait.i}
+RUN lib\Message.p (MAIN-WIN, "Updating Policy Record - Please wait...",
+                   {&MSG-FONT}, {&MSG-COLOR}, yes, yes, INPUT-OUTPUT WH_WORK).
+ASSIGN LC_PolStatus = POLCOM.Status_Code.
+RUN insur\ValidPrp.p (BUFFER POLCOM,
+                      LI_UWLevel,
+                      no,               /* DO NOT CREATE R/I CESSIONS */ 
+                      OUTPUT LI_Work,
+                      OUTPUT LD_Work,
+                      OUTPUT LC_PolStatus).
+RUN lib\Message.p (MAIN-WIN, "",
+                   {&MSG-FONT}, {&MSG-COLOR}, yes, yes, INPUT-OUTPUT WH_WORK).
+IF RETURN-VALUE <> "" THEN DO:
+   MESSAGE "ERROR: " + RETURN-VALUE SKIP(1)
+           "Call System Administrator.".
+   RETURN "ERROR".
+END.
+ASSIGN POLCOM.Status_Code = LC_PolStatus
+       POLCOM.Status_Date = TODAY.
+/* eof insur\PolCom.vld */

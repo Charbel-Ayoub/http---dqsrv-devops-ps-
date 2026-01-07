@@ -1,0 +1,291 @@
+&ANALYZE-SUSPEND _VERSION-NUMBER UIB_v8r12 GUI
+&ANALYZE-RESUME
+&Scoped-define WINDOW-NAME CURRENT-WINDOW
+&Scoped-define FRAME-NAME Main-Dlg
+&ANALYZE-SUSPEND _UIB-CODE-BLOCK _CUSTOM _DEFINITIONS Main-Dlg 
+/*------------------------------------------------------------------------
+       File: util\InpEdit.w
+Description: Input String in Editor
+     Author: Nabil J. Salloum
+    Created: 01/03/98 -  1:22 pm
+*/
+
+{incl\sysvar.i}
+
+/* Parameters Definitions ---                                           */
+
+&IF DEFINED(UIB_is_Running) EQ 0 &THEN
+DEF INPUT        PARAMETER PC_Title  AS CHAR NO-UNDO.
+DEF INPUT        PARAMETER PC_Assist AS CHAR NO-UNDO.
+DEF INPUT        PARAMETER PC_Value  AS CHAR NO-UNDO.
+&ELSE
+DEF VAR PC_Title  AS CHAR NO-UNDO.
+DEF VAR PC_Assist AS CHAR NO-UNDO.
+DEF VAR PC_Value  AS CHAR NO-UNDO.
+ASSIGN PC_Title  = "Enter Sum Insured"
+       PC_Assist = "User Assistance..."
+       PC_Value  = "Any Text Goes Here".
+&ENDIF
+/* Local Variable Definitions ---                                       */
+
+DEF VAR LC_OldValue AS CHAR NO-UNDO.
+
+/* _UIB-CODE-BLOCK-END */
+&ANALYZE-RESUME
+
+
+&ANALYZE-SUSPEND _UIB-PREPROCESSOR-BLOCK 
+
+/* ********************  Preprocessor Definitions  ******************** */
+
+&Scoped-define PROCEDURE-TYPE DIALOG-BOX
+
+/* Name of first Frame and/or Browse and/or first Query                 */
+&Scoped-define FRAME-NAME Main-Dlg
+
+/* Standard List Definitions                                            */
+&Scoped-Define ENABLED-OBJECTS LC_Value Btn_OK LC_Assist 
+&Scoped-Define DISPLAYED-OBJECTS LC_Value LC_Assist 
+
+/* Custom List Definitions                                              */
+/* List-1,List-2,List-3,List-4,List-5,List-6                            */
+
+/* _UIB-PREPROCESSOR-BLOCK-END */
+&ANALYZE-RESUME
+
+
+
+/* ***********************  Control Definitions  ********************** */
+
+/* Define a dialog box                                                  */
+
+/* Menu Definitions                                                     */
+DEFINE MENU POPUP-MENU-LC_Value 
+       MENU-ITEM m_Print        LABEL "Print"         .
+
+
+/* Definitions of the field level widgets                               */
+DEFINE BUTTON Btn_OK AUTO-GO DEFAULT 
+     LABEL "Next >>":L 
+     SIZE 14 BY 1.14
+     BGCOLOR 8 FONT 4.
+
+DEFINE VARIABLE LC_Assist AS CHARACTER 
+     VIEW-AS EDITOR
+     SIZE 52.6 BY 7.1 NO-BOX 
+     FONT 4 NO-UNDO.
+
+DEFINE VARIABLE LC_Value AS CHARACTER 
+     VIEW-AS EDITOR SCROLLBAR-VERTICAL
+     SIZE 82.6 BY 7.81
+     BGCOLOR 15 FGCOLOR 1 FONT 4 NO-UNDO.
+
+DEFINE IMAGE IMAGE-1
+     FILENAME "gui\advisor":U
+     SIZE 30.8 BY 7.1.
+
+DEFINE RECTANGLE RECT-1
+     EDGE-PIXELS 2 GRAPHIC-EDGE  NO-FILL 
+     SIZE 85.2 BY 8.43.
+
+
+/* ************************  Frame Definitions  *********************** */
+
+DEFINE FRAME Main-Dlg
+     LC_Value AT ROW 8.95 COL 3.2 NO-LABEL
+     Btn_OK AT ROW 17.24 COL 73
+     LC_Assist AT ROW 1.33 COL 34.6 NO-LABEL
+     IMAGE-1 AT ROW 1.33 COL 1.8
+     RECT-1 AT ROW 8.67 COL 2
+     SPACE(0.59) SKIP(1.41)
+    WITH VIEW-AS DIALOG-BOX KEEP-TAB-ORDER 
+         SIDE-LABELS NO-UNDERLINE THREE-D  SCROLLABLE 
+         FONT 8
+         TITLE "Dialog Box 1":L.
+
+
+/* *********************** Procedure Settings ************************ */
+
+&ANALYZE-SUSPEND _PROCEDURE-SETTINGS
+/* Settings for THIS-PROCEDURE
+   Type: DIALOG-BOX
+ */
+&ANALYZE-RESUME _END-PROCEDURE-SETTINGS
+
+
+/* ***************  Runtime Attributes and UIB Settings  ************** */
+
+&ANALYZE-SUSPEND _RUN-TIME-ATTRIBUTES
+/* SETTINGS FOR DIALOG-BOX Main-Dlg
+   Custom                                                               */
+ASSIGN 
+       FRAME Main-Dlg:SCROLLABLE       = FALSE.
+
+/* SETTINGS FOR IMAGE IMAGE-1 IN FRAME Main-Dlg
+   NO-ENABLE                                                            */
+ASSIGN 
+       LC_Assist:AUTO-INDENT IN FRAME Main-Dlg      = TRUE
+       LC_Assist:READ-ONLY IN FRAME Main-Dlg        = TRUE.
+
+ASSIGN 
+       LC_Value:AUTO-INDENT IN FRAME Main-Dlg      = TRUE
+       LC_Value:RETURN-INSERTED IN FRAME Main-Dlg  = TRUE
+       LC_Value:POPUP-MENU IN FRAME Main-Dlg       = MENU POPUP-MENU-LC_Value:HANDLE
+       LC_Value:READ-ONLY IN FRAME Main-Dlg        = TRUE.
+
+/* SETTINGS FOR RECTANGLE RECT-1 IN FRAME Main-Dlg
+   NO-ENABLE                                                            */
+/* _RUN-TIME-ATTRIBUTES-END */
+&ANALYZE-RESUME
+
+
+/* Setting information for Queries and Browse Widgets fields            */
+
+&ANALYZE-SUSPEND _QUERY-BLOCK DIALOG-BOX Main-Dlg
+/* Query rebuild information for DIALOG-BOX Main-Dlg
+     _Options          = "SHARE-LOCK"
+     _Query            is NOT OPENED
+*/  /* DIALOG-BOX Main-Dlg */
+&ANALYZE-RESUME
+
+ 
+
+
+
+
+/* ************************  Control Triggers  ************************ */
+
+&Scoped-define SELF-NAME Main-Dlg
+&ANALYZE-SUSPEND _UIB-CODE-BLOCK _CONTROL Main-Dlg Main-Dlg
+ON END-ERROR OF FRAME Main-Dlg /* Dialog Box 1 */
+DO:
+  APPLY "CHOOSE" TO Btn_OK.
+END.
+
+/* _UIB-CODE-BLOCK-END */
+&ANALYZE-RESUME
+
+
+&Scoped-define SELF-NAME Btn_OK
+&Scoped-define SELF-NAME LC_Assist
+&ANALYZE-SUSPEND _UIB-CODE-BLOCK _CONTROL LC_Assist Main-Dlg
+ON RETURN OF LC_Assist IN FRAME Main-Dlg
+DO:
+   APPLY "TAB" TO SELF.
+END.
+
+/* _UIB-CODE-BLOCK-END */
+&ANALYZE-RESUME
+
+
+&Scoped-define SELF-NAME LC_Value
+&ANALYZE-SUSPEND _UIB-CODE-BLOCK _CONTROL LC_Value Main-Dlg
+ON LEAVE OF LC_Value IN FRAME Main-Dlg
+DO:
+   ASSIGN {&SELF-NAME}.
+END.
+
+/* _UIB-CODE-BLOCK-END */
+&ANALYZE-RESUME
+
+
+&Scoped-define SELF-NAME m_Print
+&ANALYZE-SUSPEND _UIB-CODE-BLOCK _CONTROL m_Print Main-Dlg
+ON CHOOSE OF MENU-ITEM m_Print /* Print */
+DO:
+   RUN PrintText.
+END.
+
+/* _UIB-CODE-BLOCK-END */
+&ANALYZE-RESUME
+
+
+&UNDEFINE SELF-NAME
+
+&ANALYZE-SUSPEND _UIB-CODE-BLOCK _CUSTOM _MAIN-BLOCK Main-Dlg 
+
+
+/* ***************************  Main Block  *************************** */
+
+/* Parent the dialog-box to the ACTIVE-WINDOW, if there is no parent.   */
+IF VALID-HANDLE(ACTIVE-WINDOW) AND FRAME {&FRAME-NAME}:PARENT eq ?
+THEN FRAME {&FRAME-NAME}:PARENT = ACTIVE-WINDOW.
+
+/* Add Trigger to equate WINDOW-CLOSE to END-ERROR                      */
+ON WINDOW-CLOSE OF FRAME {&FRAME-NAME} APPLY "END-ERROR":U TO SELF.
+
+/* Now enable the interface and wait for the exit condition.            */
+/* (NOTE: handle ERROR and END-KEY so cleanup code will always fire.    */
+MAIN-BLOCK:
+DO ON ERROR   UNDO MAIN-BLOCK, LEAVE MAIN-BLOCK
+   ON END-KEY UNDO MAIN-BLOCK, LEAVE MAIN-BLOCK:
+   ASSIGN LC_OldValue          = PC_Value
+          FRAME Main-Dlg:TITLE = PC_Title
+          LC_Assist            = PC_Assist
+          LC_Value             = PC_Value.          
+   RUN enable_UI.
+   WAIT-FOR CHOOSE OF Btn_OK.
+END.
+RUN disable_UI.
+
+/* _UIB-CODE-BLOCK-END */
+&ANALYZE-RESUME
+
+
+/* **********************  Internal Procedures  *********************** */
+
+&ANALYZE-SUSPEND _UIB-CODE-BLOCK _PROCEDURE disable_UI Main-Dlg _DEFAULT-DISABLE
+PROCEDURE disable_UI :
+/*------------------------------------------------------------------------------
+  Purpose:     DISABLE the User Interface
+  Parameters:  <none>
+  Notes:       Here we clean-up the user-interface by deleting
+               dynamic widgets we have created and/or hide 
+               frames.  This procedure is usually called when
+               we are ready to "clean-up" after running.
+------------------------------------------------------------------------------*/
+  /* Hide all frames. */
+  HIDE FRAME Main-Dlg.
+END PROCEDURE.
+
+/* _UIB-CODE-BLOCK-END */
+&ANALYZE-RESUME
+
+
+&ANALYZE-SUSPEND _UIB-CODE-BLOCK _PROCEDURE enable_UI Main-Dlg _DEFAULT-ENABLE
+PROCEDURE enable_UI :
+/*------------------------------------------------------------------------------
+  Purpose:     ENABLE the User Interface
+  Parameters:  <none>
+  Notes:       Here we display/view/enable the widgets in the
+               user-interface.  In addition, OPEN all queries
+               associated with each FRAME and BROWSE.
+               These statements here are based on the "Other 
+               Settings" section of the widget Property Sheets.
+------------------------------------------------------------------------------*/
+  DISPLAY LC_Value LC_Assist 
+      WITH FRAME Main-Dlg.
+  ENABLE LC_Value Btn_OK LC_Assist 
+      WITH FRAME Main-Dlg.
+  {&OPEN-BROWSERS-IN-QUERY-Main-Dlg}
+END PROCEDURE.
+
+/* _UIB-CODE-BLOCK-END */
+&ANALYZE-RESUME
+
+
+&ANALYZE-SUSPEND _UIB-CODE-BLOCK _PROCEDURE PrintText Main-Dlg 
+PROCEDURE PrintText :
+/*------------------------------------------------------------------------------
+  Purpose:     
+------------------------------------------------------------------------------*/
+DO WITH FRAME Main-Dlg:
+   {incl\PrintEditor.i LC_Value}
+END.
+RETURN "".
+END PROCEDURE.
+
+/* _UIB-CODE-BLOCK-END */
+&ANALYZE-RESUME
+
+

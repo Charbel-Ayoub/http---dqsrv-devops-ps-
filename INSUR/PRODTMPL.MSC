@@ -1,0 +1,123 @@
+/*---------------------------------------------------------------------
+     TEMPLATE: TBLMAINT.W
+       AUTHOR: DATA QUEST - Nabil J. Salloum
+         DATE: October 11, 1995.
+
+         File: insur\ProdTmpl.msc
+      Purpose: insur\ProdTmpl.w MAIN Special Code
+                 
+----------------------------------------------------------------------*/
+
+/*  BEFORE the MAIN ----------------------------------*/
+PROCEDURE MAIN-START-CODE:
+
+END PROCEDURE.
+
+/*  BEFORE Running Enable_UI in the MAIN-BLOCK -------*/
+PROCEDURE BEFORE-ENABLE_UI:
+
+END PROCEDURE.
+
+/*  AFTER Running Enable_UI in the MAIN-BLOCK --------*/
+PROCEDURE AFTER-ENABLE_UI:
+
+END PROCEDURE.
+
+/*  BEFORE DISPLAYING &LIST-1 IN MAIN-FRAME ----------*/
+PROCEDURE PRE-MAIN-DISPLAY:
+   ASSIGN LC_Cover-1 = PRODTMPL.Cover
+          LC_SILIST:LIST-ITEMS IN FRAME MAIN-UPDATE-FRAME = PRODTMPL.SI_LIST
+          LL_Notes = (TRIM(PRODTMPL.NotesEng) + 
+                      TRIM(PRODTMPL.NotesFrn) + 
+                      TRIM(PRODTMPL.NotesArb) <> "" ).
+   FIND COVERAGE WHERE COVERAGE.Cover = PRODTMPL.Cover NO-LOCK NO-ERROR.
+   IF AVAILABLE COVERAGE
+   THEN ASSIGN LC_Cover = COVERAGE.Eng_Desc
+               LC_CovrDes1 = COVERAGE.Eng_Desc
+               LC_Type  = COVERAGE.Ins_Type.
+   ELSE ASSIGN LC_Cover = "*** ERROR ***"
+               LC_Type  = "1".
+   /* RUN lib\GetJornl.p (PRODTMPL.Sub_Journal, no, OUTPUT LC_Journal_Desc). */
+   /* RUN lib\GetADest.p (PRODTMPL.Acc_Dest, no, OUTPUT LC_AcDesc). */
+   RUN lib\GetClass.p (PRODTMPL.Class_Code, no, OUTPUT LC_COB).
+   RETURN "".   
+END PROCEDURE.
+
+/*  AFTER MOVE IN MAIN-UPDATE-FRAME ------------------*/
+PROCEDURE MAIN-AFTER-MOVE:
+    RUN PRE-MAIN-DISPLAY.
+END PROCEDURE.
+
+/*  BEFORE ADDING a MAIN -----------------------------*/
+PROCEDURE MAIN-PRE-ADD:
+   /*
+   FIND LAST MAIN-BUFFER WHERE MAIN-BUFFER.Product = LC_Product
+                            USE-INDEX PRODORDER NO-LOCK NO-ERROR.
+   IF AVAILABLE MAIN-BUFFER
+      THEN PRODTMPL.Order = (ROUND(MAIN-BUFFER.Order / 10, 0) + 1) * 10.
+      ELSE PRODTMPL.Order = 10.
+   */
+   ASSIGN PRODTMPL.Product     = LC_Product
+          PRODTMPL.Str_No      = LI_StrNo
+          PRODTMPL.Order       = "ZZZ"
+          PRODTMPL.Sub_Journal = LC_Journal
+          PRODTMPL.Acc_Dest    = PRODUCT.Acc_Dest
+          PRODTMPL.Stamp_RegNo = PRODSTR.Stamp_RegNo
+          PRODTMPL.Tax_RegNo   = PRODSTR.Tax_RegNo.
+   DISPLAY PRODTMPL.Order
+      WITH FRAME MAIN-UPDATE-FRAME.
+END PROCEDURE.
+
+/*  AFTER  ADDING a MAIN -----------------------------*/
+PROCEDURE MAIN-AFTER-ADD:
+   RUN MAIN-AFTER-EDIT.
+END PROCEDURE.
+
+/*  BEFORE EDITING a MAIN ----------------------------*/
+PROCEDURE MAIN-PRE-EDIT:
+
+END PROCEDURE.
+
+/*  AFTER  EDITING a MAIN ----------------------------*/
+PROCEDURE MAIN-AFTER-EDIT:
+   IF NOT PRODTMPL.SI_Related THEN PRODTMPL.SI_List = "".
+END PROCEDURE.
+
+/*  BEFORE DELETING a MAIN ---------------------------*/
+PROCEDURE MAIN-PRE-DELETE:
+   FOR EACH MAIN-BUFFER WHERE MAIN-BUFFER.Product = LC_Product 
+                          AND MAIN-BUFFER.Str_No  = LI_StrNo NO-LOCK:
+       IF LOOKUP(PRODTMPL.Cover, MAIN-BUFFER.SI_List) > 0 THEN DO:
+          MESSAGE "Cover: " + PRODTMPL.Cover + " is Referenced in" SKIP
+                  "Cover: " + MAIN-BUFFER.Cover SKIP(1)
+                  "Cannot Delete - Delete Reference and Retry"
+             VIEW-AS ALERT-BOX ERROR.
+          RETURN "ERROR".
+       END.
+   END.
+
+   FOR EACH PRODSMA WHERE PRODSMA.Product = LC_Product
+                      AND PRODSMA.Str_No  = LI_StrNo NO-LOCK.
+       IF LOOKUP(PRODTMPL.Cover, PRODSMA.CoversList) > 0 THEN DO:
+          MESSAGE "Cover: " + PRODTMPL.Cover + " is Referenced" SKIP
+                  "in Product Design Cannot Delete." SKIP(1) 
+                  "   Delete Reference and Retry."
+             VIEW-AS ALERT-BOX ERROR.
+          RETURN "ERROR".
+       END.
+   END.
+RETURN "".
+END PROCEDURE.
+
+/*  AFTER  DELETING a MAIN----------------------------*/
+PROCEDURE MAIN-AFTER-DELETE:
+
+END PROCEDURE.
+
+
+/*  BEFORE CLOSING THIS-PROCEDURE --------------------*/
+PROCEDURE MAIN-CLOSE-CODE:
+
+END PROCEDURE.
+
+/* EOF */

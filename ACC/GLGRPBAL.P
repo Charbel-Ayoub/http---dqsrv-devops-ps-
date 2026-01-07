@@ -1,0 +1,28 @@
+/*    File: acc\GLGrpBal.p 
+   Purpose: Compute G/L Group A/c Balance */
+
+DEF INPUT  PARAMETER P_Fiscal  LIKE LEDGER.Fiscal_Year NO-UNDO.
+DEF INPUT  PARAMETER P_GLNO    LIKE LEDGER.GL_No       NO-UNDO.
+DEF INPUT  PARAMETER P_CY      AS CHAR                 NO-UNDO.
+DEF OUTPUT PARAMETER P_Balance AS DEC                  NO-UNDO.
+
+DEF VAR LD_DetailBal AS DEC    NO-UNDO.
+
+ASSIGN P_Balance = 0.
+FOR EACH CHART WHERE CHART.GL_Parent = P_GLNO NO-LOCK:
+    IF CHART.GL_Detail OR 
+       CHART.GL_3rdParty THEN DO:
+       RUN acc\GetGLBal.p (P_Fiscal, CHART.GL_NO, P_CY, OUTPUT LD_DetailBal).
+       IF RETURN-VALUE = "ERROR" THEN NEXT.
+    END.
+    ELSE DO:
+       ASSIGN LD_DetailBal = 0.
+       RUN acc\GLGrpBal.p (P_Fiscal, CHART.GL_NO, P_CY, OUTPUT LD_DetailBal).
+       IF RETURN-VALUE = "ERROR" THEN NEXT.
+    END.
+    ASSIGN P_Balance = P_Balance + LD_DetailBal.
+END.
+
+RETURN "".
+              
+/* EOF acc\GetGLPBl.p */

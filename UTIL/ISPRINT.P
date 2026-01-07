@@ -1,0 +1,108 @@
+/******************************************************************************* 
+*
+*   PROGRAM:  util\isprint.p
+*
+*   PROGRAM SUMMARY:
+*       Called by util\ppreview.w  Sends print job to the spooler
+*
+*   PARAMETERS/ARGUMENTS LIST:
+*       p-filename:char         Filename to print
+*       p-title:char            Title of print job in spooler
+*       p-printer:char          Name of printer to print report
+*              Looks for the first printer that begins with this value.
+*              'Default' may also be specified to sent the request to the
+*              PSs windows default printer.
+*       p-font:integer          Size of the printer font
+*              Not the point size. This value works in an inverse manner to
+*              point size.  ie: The smaller the value the smaller the font.
+*       p-portrait:logical      Indicates orientation of report
+*       p-showdialog:logical    If true, the shows print dialog box
+*              NOTE: This feature has not yet been implemented
+*
+    P-font   #Columns    #Lines
+      36         80        66
+      22        132       132
+      18        160       150
+*******************************************************************************/
+
+def input parameter p-filename      as char no-undo.
+def input parameter p-title         as char no-undo.
+def input parameter p-printer       as char no-undo.
+def input parameter p-font          as integer no-undo.
+def input parameter p-portrait      as logical no-undo.
+def input parameter p-showdialog    as logical no-undo.  
+
+def var v-prtstat as integer no-undo.
+
+run SubmitPrintJob (p-filename, p-title, p-printer, p-font,
+                    p-portrait, p-showdialog, output v-prtstat).
+case v-prtstat:
+   when 0 then 
+      RETURN "".
+   when 1 then 
+      message "Printing Error(1): File" p-filename "Not Found"
+              view-as alert-box error.
+   when 2 then
+      message "Printing Error(2): Font (Courier New) Not Installed"
+              view-as alert-box error.
+   when 3 then
+      message "Printing Error(3): Could not open printer for output"
+              view-as alert-box error.
+   when 4 then
+      message "Printing Error(4): Could not close printer stream"
+              view-as alert-box error.
+   when 5 then
+      message "Printing Error(5): Could not open file" p-filename
+              view-as alert-box error.
+end case.                    
+
+RETURN "ERROR".
+
+procedure SubmitPrintJob:
+    def input parameter p-rptfile       as char no-undo.
+    def input parameter p-pmtitle       as char no-undo.
+    def input parameter p-printername   as char no-undo.
+    def input parameter p-fontsize      as integer no-undo.
+    def input parameter p-isportrait    as logical no-undo.
+    def input parameter p-showdialog    as logical no-undo.
+    def output parameter p-prtstat      as integer no-undo.
+    
+    def var v-rptfile       as memptr no-undo.      
+    def var v-pmtitle       as memptr no-undo.
+    def var v-printername   as memptr no-undo.
+    def var v-isportrait    as integer no-undo.
+    def var v-showdialog    as integer no-undo.      
+
+    def rectangle rect-ok BGC 8 FGC 1 SIZE 60 BY 4 EDGE-PIXELS 2.
+    form rect-ok at x 1 y 1
+         "Submitting Print Job:" at x 35 y 40 bgcolor 8
+         p-pmtitle at x 190 y 40 format "x(30)" bgcolor 8 no-label
+         with frame f-printing view-as dialog-box 
+         title "Report Printing".
+
+    display p-pmtitle with frame f-printing.
+
+    set-size(v-rptfile) = 50.       
+    set-size(v-pmtitle) = 50.
+    set-size(v-printername) = 50.
+
+    put-string(v-rptfile,1) = p-rptfile.
+    put-string(v-pmtitle,1) = p-pmtitle.
+    put-string(v-printername,1) = p-printername.
+    v-isportrait = if p-isportrait then 1 else 0.
+    v-showdialog = if p-showdialog then 1 else 0.
+
+    run SpoolJob (v-rptfile, v-pmtitle, v-printername, p-fontsize,
+                  v-isportrait, v-showdialog, output p-prtstat).
+
+end procedure. /* SubmitPrintJob */
+
+procedure SpoolJob external "prtspool.dll":
+   def input parameter p-rptfile        as memptr.
+   def input parameter p-pmtitle        as memptr.
+   def input parameter p-printername    as memptr.
+   def input parameter p-fontsize       as short.
+   def input parameter p-isportrait     as short.
+   def input parameter p-showdialog     as short.
+   def return parameter p-return        as short.
+end. /* SpoolJob */

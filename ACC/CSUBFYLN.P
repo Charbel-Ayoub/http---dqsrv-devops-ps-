@@ -1,0 +1,13 @@
+/*  Program: acc\CSubFylN.p
+    Purpose: Call acc\SubFylN.w
+*/
+
+{incl\sysvar.i}
+{incl\VoidWin.i}
+
+RUN acc\SubFylN.w (?, VOID-WIN).
+
+APPLY "CLOSE" TO THIS-PROCEDURE.
+RETURN "".
+
+/* eof acc\CSubFylN.p */

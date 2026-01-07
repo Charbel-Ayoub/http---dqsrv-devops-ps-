@@ -1,0 +1,56 @@
+Dear %1%,
+
+This utility has been devised to promote a better communication process between you, the user and us, the developers.  This does not mean that you cannot call us or send us an e-mail any more.  Just consider this form as a stick-it paper that will better help you in:
+
+        a) Formulating the issue and linking it to the process (Window) in question,
+        b) Doing so while you are working on it and not afterwards,
+        c) Creating a standard format of communication instead of notes taken on paper, and
+        d) Formalizing the communication Process in both ways.
+
+
+A- WHEN TO USE THIS FORM
+
+Use this form in any of the following cases:
+
+        A1) to inform us of an error that occured in a specific program,
+        A2) to suggest an enhancement (or idea) to better use %2%, or
+        A3) if you have any question regarding the %2% application in general.
+
+
+
+B- HOW TO USE THIS FORM
+
+Fill this form using the following Steps:
+
+        B1) Select the window where the problem occured, or to which the issue is related,
+        B2) Describe in details the problem, enhancement or state your question,
+        B3) Select the type of issue: Bug/Error, Enhancement or Question, and
+        B4) Press OK in order to save your message for later dispatching to Data Quest.
+
+
+C- HOW TO SEND THIS FORM
+
+Pressing the button [ Show >> ] will display all your messages that are still waiting to be sent to DQ.  There, you will have several options:
+
+        C1) Modify the details/type of a message by pressing the button [ Edit Message ],
+        C2) Delete a message by pressing the button [ Delete Message ],
+        C3) Go back and create a new message by pressing the button [ << Hide ], or
+        C4) Send messages to Data Quest by pressing the button [ >>>>>> DQ ].
+
+
+Notes:
+a) Step (C4) above will create a file named (c:\ims\SendToDQ.XLS) which you may send us either on a floppy disc or as e-mail attachement to:  dqteam@dq.com.lb
+b) Each time you send your messages to DQ, a new file will be created to receive your new messages,
+c) In case you are the System Administrator, you can dispatch ALL the users messages in one time, but you cannot modify or delete their messages.
+d) Submitting an Enhancement/Idea Suggestion using this form, does not constitute any committment from Data Quest to implement this enhancement in %2%,
+e) Any Enhancement, Idea or Suggestion made using this form, becomes the sole property of Data Quest, whether implemented in %2% or not,  with no rights to you as a user.
+
+
+____
+HELP US TO BETTER SUPPORT YOU
+
+In order to better helping you solve your problems, and more importantly, making %2% a more performant application, we need your help by describing as objectively as possible the issues you are submitting using this Support Form.
+
+
+Thank you %1%,
+Data Quest Team

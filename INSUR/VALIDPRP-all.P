@@ -1,0 +1,1459 @@
+/* File: insur\ValidPrp.p
+  Purpose: Validate a Proposal
+    Notes: POLCOM Record is Passed with a SHARE-LOCK Status (we can update),
+           Record in POLSPCL with RecType = "9"
+           Record#  1 Policy/Proposal Data Errors
+                    2 Coverages Errors
+                    3 R/I Errors
+
+           *** If we are processing a MARINE Open Cover then we must limit
+           the POLATM processing to the:
+            - either Record 1 which represents the Header Coverages,
+            -     or Record n which represents a Certificate no.
+*/
+
+DEF PARAMETER BUFFER POLCOM      FOR  POLCOM.
+DEF PARAMETER BUFFER PRODUCT     FOR  PRODUCT.
+DEF PARAMETER BUFFER PRODSTR     FOR  PRODSTR.
+DEF PARAMETER BUFFER SYSENV      FOR  SYSENV.
+DEF INPUT  PARAMETER PI_UwLevel  AS   INT   NO-UNDO.
+DEF INPUT  PARAMETER PL_CreateRI AS   LOG   NO-UNDO.
+DEF OUTPUT PARAMETER PI_NCovers  AS   INT   NO-UNDO.
+DEF OUTPUT PARAMETER PD_TotPrem  AS   DEC   NO-UNDO.
+DEF OUTPUT PARAMETER PC_Status   AS   CHAR  NO-UNDO.
+
+{\dqprog\incl\sysvar.i}
+{incl\GetProg.i}
+
+DEF BUFFER B-POLATM   FOR        POLATM.
+DEF BUFFER B-POLCOM   FOR        POLCOM.
+DEF BUFFER T-POLCOM   FOR        POLCOM.
+
+&SCOPED-DEFINE  CUR-ACCOUNTS     "_GL-ACCOUNTS"
+&SCOPED-DEFINE  FAC-CUR-ACC-LOC   LC_LocalFacAcc
+&SCOPED-DEFINE  FAC-CUR-ACC-INTL  LC_IntlFacAcc
+DEF VAR LC_LocalFacAcc  AS CHAR NO-UNDO.
+DEF VAR LC_IntlFacAcc   AS CHAR NO-UNDO.
+
+DEF VAR i             AS INT     NO-UNDO.
+DEF VAR j             AS INT     NO-UNDO.
+DEF VAR k             AS INT     NO-UNDO.
+DEF VAR LC_Errors     AS CHAR    NO-UNDO.
+DEF VAR LA_Errors     AS CHAR    EXTENT 3   NO-UNDO.
+DEF VAR CRLF          AS CHAR    NO-UNDO.
+DEF VAR LI_Errors     AS INT     NO-UNDO.
+DEF VAR LD_WDate      AS DATE    NO-UNDO.
+DEF VAR LL_Work       AS LOG     NO-UNDO.
+DEF VAR LC_Work       AS CHAR    NO-UNDO.
+DEF VAR LD_Work       AS DEC     NO-UNDO.
+DEF VAR LI_Work       AS INT     NO-UNDO.
+DEF VAR LI_NDays      AS INT     NO-UNDO.
+DEF VAR LD_CYDate     AS DATE    NO-UNDO.
+DEF VAR LC_PolCurCode AS CHAR    NO-UNDO.
+DEF VAR LD_PolCurRate AS DEC     NO-UNDO.
+DEF VAR LC_LimCurCode AS CHAR    NO-UNDO.
+DEF VAR LD_LimCurRate AS DECIMAL NO-UNDO.
+DEF VAR LC_CCurCode   AS CHAR    NO-UNDO.
+DEF VAR LD_CCurRate   AS DECIMAL NO-UNDO.
+DEF VAR LD_TotPrem    AS DEC     NO-UNDO.
+DEF VAR LI_NCovers    AS INT     NO-UNDO.
+DEF VAR LL_Amendment  AS LOG     NO-UNDO.
+DEF VAR LL_Proposal   AS LOG     NO-UNDO.
+DEF VAR LL_Renewal    AS LOG     NO-UNDO.
+DEF VAR LL_SinglePrem AS LOG     NO-UNDO.
+DEF VAR LD_LimSIAmt   AS DEC     NO-UNDO.
+DEF VAR LD_TSI        AS DEC     NO-UNDO.
+DEF VAR LD_TSIOC      AS DEC     NO-UNDO.
+DEF VAR LD_CCTSI      AS DEC     NO-UNDO.
+DEF VAR LD_MinTSI     AS DEC     NO-UNDO.
+DEF VAR LD_MaxTSI     AS DEC     NO-UNDO.
+DEF VAR LD_LimPrem    AS DEC     NO-UNDO.
+DEF VAR LL_RIOK       AS LOG     NO-UNDO.
+DEF VAR LD_Placed     AS DEC     NO-UNDO.
+
+DEF VAR LI_Age       AS INT  NO-UNDO.
+DEF VAR LD_DOB       AS DATE NO-UNDO.
+DEF VAR LC_Class     AS CHAR NO-UNDO.
+DEF VAR LC_ClassSeq  AS CHAR NO-UNDO.
+DEF VAR LI_PathSeq   AS INT  NO-UNDO.
+DEF VAR LD_Premium   AS DEC  NO-UNDO.
+DEF VAR LD_Amount    AS DEC  NO-UNDO.
+DEF VAR LC_ClassList AS CHAR NO-UNDO.
+DEF VAR LC_GrillList AS CHAR NO-UNDO.
+DEF VAR LC_UWGrill   AS CHAR NO-UNDO.
+DEF VAR LC_ClassSI   AS CHAR NO-UNDO.
+DEF VAR LC_ClassSIOC AS CHAR NO-UNDO.
+DEF VAR LC_MinSI     AS CHAR NO-UNDO.
+DEF VAR LC_MaxSI     AS CHAR NO-UNDO.
+DEF VAR LC_TTYSI     AS CHAR NO-UNDO.
+DEF VAR LD_MinSI     AS DEC  NO-UNDO.
+DEF VAR LD_MaxSI     AS DEC  NO-UNDO.
+DEF VAR LD_TTYSI     AS DEC  NO-UNDO.
+DEF VAR LC_RisksList AS CHAR NO-UNDO.
+DEF VAR LC_Risks     AS CHAR NO-UNDO.
+DEF VAR LC_ClassPrem AS CHAR NO-UNDO.
+DEF VAR LC_UWReq     AS CHAR NO-UNDO.
+DEF VAR LC_UWReqReceived  AS CHAR NO-UNDO.
+DEF VAR LL_UWReqOK        AS LOG  NO-UNDO.
+DEF VAR LC_PolReq         AS CHAR NO-UNDO.
+DEF VAR LC_PolReceived    AS CHAR NO-UNDO.
+DEF VAR LC_QSPctList      AS CHAR NO-UNDO.
+DEF VAR LC_PolRisks       AS CHAR NO-UNDO.
+DEF VAR LI_QSPct          AS INT  NO-UNDO.
+DEF VAR LI_RiskNo         AS INT  NO-UNDO.
+DEF VAR LD_PeriodRatio    AS DEC  NO-UNDO.
+DEF VAR LD_AllPeriodRatio AS DEC  NO-UNDO.
+DEF VAR LD_IncDate        AS DATE NO-UNDO.
+DEF VAR LL_NoRIRecords    AS LOG  NO-UNDO.
+DEF VAR LL_TemplateError  AS LOG  NO-UNDO.
+DEF VAR LC_SavedStatus    AS CHAR NO-UNDO.
+DEF VAR LL_NormalRI       AS LOG  NO-UNDO.
+DEF VAR LL_Marine         AS LOG  NO-UNDO.
+DEF VAR LL_OpenCover      AS LOG  NO-UNDO.
+DEF VAR LI_OCPolSerNo     AS INT  NO-UNDO.   /* O/Cover Header Pol_SerNo */
+DEF VAR LC_CList          AS CHAR NO-UNDO.
+DEF VAR LC_AddList        AS CHAR NO-UNDO.
+DEF VAR LL_IsMedical      AS LOG  NO-UNDO.
+DEF VAR LD_Date           AS DATE NO-UNDO.
+DEF VAR LL_FirstYear      AS LOG  NO-UNDO.
+DEF VAR LD_Expiry         AS DATE NO-UNDO.
+DEF VAR LI_Day            AS INT  NO-UNDO.
+DEF VAR LI_Month          AS INT  NO-UNDO.
+DEF VAR LD_ComAmt         AS DEC  NO-UNDO.
+DEF VAR LD_RIExpiry       AS DATE NO-UNDO.
+DEF VAR LD_AccumSAR       AS DEC  NO-UNDO.
+DEF VAR LC_AccumList      AS CHAR NO-UNDO.
+DEF VAR LC_Program        AS CHAR NO-UNDO.
+DEF VAR LD_CInception     AS DATE NO-UNDO.
+DEF VAR LI_CurDec         AS INT  NO-UNDO. 
+DEF VAR LL_OneYearRI      AS LOG  NO-UNDO.
+DEF VAR LC_FacAccLoc      AS CHAR NO-UNDO.
+DEF VAR LC_FacAccIntl     AS CHAR NO-UNDO.
+DEF VAR LL_ProductSMA     AS LOG  NO-UNDO.
+DEF VAR dDiff             AS DEC  NO-UNDO.
+DEF VAR dWork             AS DEC  NO-UNDO.
+DEF VAR LC_LNLCFLow       AS CHAR  NO-UNDO.
+{incl\OfferPIN.i}
+
+IF POLCOM.REC_TYPE <> "0" THEN RETURN "".
+ASSIGN PC_Status     = "9"                   /* Assume READY TO ISSUE */
+       CRLF          = chr(13) + chr(10)
+       LC_Errors     = ""
+       LA_Errors     = ""
+       LI_Errors     = 0
+       LI_OCPolSerNo = 0
+       LL_UWReqOK    = no
+       LL_Marine     = (PRODUCT.Category = "M")
+       LL_Offer      = (POLCOM.InsPIN = LI_OfferPIN)
+       LL_SinglePrem = no
+       LL_OpenCover  = PRODUCT.Open_Cover
+       LL_OneYearRI  = no
+       POLCOM.User_No = GI_UserNo
+       LL_IsMedical   = CAN-FIND(FIRST MSMADEP WHERE MSMADEP.Product   = POLCOM.Product
+                                                AND MSMADEP.Policy_No = POLCOM.Pol_SerNo NO-LOCK)
+       LL_ProductSMA  = (CAN-FIND(FIRST PRODSMA WHERE PRODSMA.Product = POLCOM.Product
+                                                  AND PRODSMA.STR_NO  = POLCOM.STR_NO) 
+                         OR (PRODUCT.Template <> "") 
+                         OR (PRODUCT.Tech_Program <> "")) 
+                         AND(POLCOM.Src_of_Bus = "0") 
+                         AND NOT PRODUCT.Group_Pol 
+                         AND (PRODUCT.Prod_Scod <> "X").
+
+RUN lib\GetCYDes.p (POLCOM.Cur_Code, no, OUTPUT LC_Work).
+  IF RETURN-VALUE = "ERROR" THEN RETURN "NO-POL-C/Y".
+  ASSIGN LC_PolCurCode = ENTRY(2,LC_Work)
+         LI_CurDec     = INTEGER(ENTRY(3,LC_Work))
+         LI_Work       = (POLCOM.Policy_Seq MODULO 100)
+         LL_Renewal    = (POLCOM.Policy_Seq > 0) AND (LI_WORK = 0)
+         LL_FirstYear  = (SUBSTR(STRING(POLCOM.Policy_Seq,"9999"),1,2) = "00")
+         LL_Proposal   = (POLCOM.Rec_Type = "0")
+         LL_Amendment  = (POLCOM.Rec_Type <> "1") AND (LI_Work > 0)
+         LD_CYDate     = (IF LL_Proposal
+                                THEN (IF POLCOM.OldSystem THEN POLCOM.Issued ELSE TODAY)
+                                ELSE POLCOM.Issued).
+RUN lib\ProdExt.p ("OneYear-RI", POLCOM.Product, OUTPUT LL_OneYearRI).
+/* LL_OneYearRI = no.    Neutralized for now */
+
+/* Compute LD_PeriodRatio which is the R/I Premium to Cede for each Coverage
+           Premium: - For Marine and WholePeriod Policies it's allways 1
+                    - For Long Term it's 1 for New Business and Proportional
+                               to 1 year from Nearest Inception
+                    - Else it's Proportional to Policy or Amendment Period */
+IF POLCOM.Src_of_Bus = "0" THEN DO:
+   IF LL_Marine OR 
+      (PRODUCT.WholePeriod AND
+       NOT LL_OneYearRI) THEN DO:
+      ASSIGN LD_PeriodRatio = 1
+             LD_Expiry      = POLCOM.Expiry.
+      IF LL_Amendment AND PRODUCT.WholePeriod AND NOT LL_Marine AND
+         NOT POLCOM.OldSystem THEN DO:
+         LD_PeriodRatio = (POLCOM.Expiry - POLCOM.EndInception) / (POLCOM.Expiry - POLCOM.Inception).
+      END.
+      /* MESSAGE "R/I Period Ratio:" LD_PeriodRatio. */
+   END.
+   ELSE DO:
+      LL_SinglePrem = (POLCOM.Pay_Frq = "S").
+      IF (PRODUCT.Long_Term AND 
+          NOT LL_SinglePrem) OR
+          LL_OneYearRI THEN DO:
+         IF LL_Amendment OR (LL_Renewal AND PRODUCT.Long_Term) THEN DO: 
+            LD_Date = POLCOM.Expiry.
+            REPEAT:
+               RUN lib\SubMth.p (INPUT-OUTPUT LD_Date, 12).
+               IF LD_Date <= POLCOM.EndInception THEN DO:
+                  RUN lib\AddMth.p (INPUT-OUTPUT LD_Date, 12).
+                  LEAVE.
+               END.
+            END.
+            IF NOT LL_OneYearRI THEN DO:
+               LD_Date = MAXIMUM(LD_Date, POLCOM.Next_Premium).
+            END.
+            ELSE DO:
+               LD_Date = MAXIMUM(LD_Date, POLCOM.NextRIPrem).
+            END.
+            RUN lib\DatRatio.p (POLCOM.EndInception, LD_Date, OUTPUT LD_PeriodRatio).
+            ASSIGN LD_Expiry = LD_Date.
+            /* MESSAGE "A- Date:" LD_Date " - Next Premium:" POLCOM.Next_Premium SKIP
+                    "R/I Period Ratio:" LD_PeriodRatio SKIP
+                    "Amendment?" LL_Amendment " Renewal?" LL_Renewal. */
+         END.
+         ELSE DO:
+            IF NOT LL_Renewal THEN DO:
+               ASSIGN LD_PeriodRatio = 1
+                      LD_Expiry      = POLCOM.Inception.
+               RUN lib\AddMth.p (INPUT-OUTPUT LD_Expiry, 12).
+               IF DAY(POLCOM.Inception) <> DAY(POLCOM.Expiry) OR
+                  MONTH(POLCOM.Inception) <> MONTH(POLCOM.Expiry) THEN
+                  IF MONTH(POLCOM.Inception) = MONTH(POLCOM.Expiry) AND MONTH(POLCOM.Inception) = 2 AND
+                     DAY(POLCOM.Inception) = 29 AND DAY(POLCOM.Expiry) = 28 THEN DO:
+                  END.
+                  ELSE DO:
+                     RUN GetNextPrem (INPUT-OUTPUT LD_Expiry).
+                  END.
+               RUN lib\DatRatio.p (POLCOM.Inception, LD_Expiry, OUTPUT LD_PeriodRatio).
+               /* MESSAGE "B- Date:" LD_Expiry " - Next Premium:" POLCOM.Next_Premium SKIP
+                       "R/I Period Ratio:" LD_PeriodRatio SKIP
+                       "Amendment?" LL_Amendment " Renewal?" LL_Renewal. */
+            END.
+            ELSE DO:  /* Renewal */
+               ASSIGN LD_PeriodRatio = 1
+                      LD_Expiry      = POLCOM.Next_Premium.
+               /* MESSAGE "C- Date:" LD_Date " - Next Premium:" POLCOM.Next_Premium SKIP
+                       "R/I Period Ratio:" LD_PeriodRatio SKIP
+                       "Amendment?" LL_Amendment " Renewal?" LL_Renewal. */
+            END.
+         END.
+      END.
+      ELSE DO:
+         ASSIGN LD_IncDate = (IF LL_Amendment THEN POLCOM.EndInception
+                                              ELSE POLCOM.Inception)
+                LD_Expiry  = POLCOM.Expiry.
+         RUN lib\DatRatio.p (LD_IncDate, POLCOM.Expiry, OUTPUT LD_PeriodRatio).
+         /* MESSAGE LD_PeriodRatio. */
+      END.
+      ASSIGN LI_Work  = POLCOM.Expiry - POLCOM.Inception
+             LI_NDays = LI_Work.
+      /* MESSAGE LI_Work. */
+      IF LI_Work < 365 AND
+         NOT LL_Amendment AND
+         INDEX("YS",POLCOM.Pay_Frq) > 0 THEN DO:
+/*         RUN lib\ShortPer.p (POLCOM.Product, INPUT-OUTPUT LI_NDays).*/
+ RUN lib\ShortPer.p (POLCOM.Product,prodstr.str_no,no,INPUT-OUTPUT LI_NDays). /*marie*/
+
+         /* IF LI_Work <> LI_NDays THEN */
+            LD_PeriodRatio = LI_NDays / 365.
+      END.
+   END.
+END.
+ELSE DO:
+   ASSIGN LD_Expiry = POLCOM.Expiry.
+   IF LL_Marine OR 
+      (PRODUCT.WholePeriod AND
+       NOT LL_OneYearRI) THEN DO:
+      ASSIGN LD_PeriodRatio = 1.
+   END.
+   ELSE DO:
+      IF LL_Amendment THEN DO:
+         RUN lib\DatRatio.p (POLCOM.EndInception, LD_Expiry, OUTPUT LD_PeriodRatio).
+      END.
+      ELSE DO:
+         RUN lib\DatRatio.p (POLCOM.Inception, LD_Expiry, OUTPUT LD_PeriodRatio).
+      END.
+   END.   
+   /* MESSAGE "Period Ratio:" LD_PeriodRatio. */
+   {insur\FacultAcc.i}
+   RUN lib\GetGLAcc.p ({&CUR-ACCOUNTS}, {&FAC-CUR-ACC-LOC}, 
+                       POLCOM.Cur_Code, OUTPUT LC_FacAccLoc).
+    IF RETURN-VALUE = "ERROR" THEN RETURN "FAC-CUR-LOCAL".
+   RUN lib\GetGLAcc.p ({&CUR-ACCOUNTS}, {&FAC-CUR-ACC-INTL}, 
+                       POLCOM.Cur_Code, OUTPUT LC_FacAccIntl).
+   IF RETURN-VALUE = "ERROR" THEN RETURN "FAC-CUR-INTL".
+
+   FIND ACCOUNTS WHERE ACCOUNTS.PIN = POLCOM.Acc_PIN
+                   AND ACCOUNTS.PIN_Seq = POLCOM.Acc_PIN_Seq NO-LOCK NO-ERROR.
+   IF NOT AVAILABLE ACCOUNTS THEN DO:
+      {insur\ValidErr.vli "Missing Reinsurer Current a/c."}
+   END.
+   ELSE DO:
+      IF ACCOUNTS.GL_No <> LC_FacAccLoc AND
+         ACCOUNTS.GL_No <> LC_FacAccIntl THEN
+         {insur\ValidErr.vli "Reinsurer Current a/c has an Invalid G/L."}
+      IF ACCOUNTS.Cur_Code <> POLCOM.Cur_Code THEN 
+         {insur\ValidErr.vli "Reinsurer Current a/c Invalid Currency."}
+      IF ACCOUNTS.Acc_Status THEN
+         {insur\ValidErr.vli "Reinsurer Current a/c is Stopped."}
+   END.
+END.
+/* MESSAGE "Period Ratio:" LD_PeriodRatio. */
+
+IF LL_OpenCover THEN DO:
+   ASSIGN LL_Amendment = no
+          LL_Renewal   = no
+          LL_FirstYear = yes
+          LI_OCPolSerNo = POLCOM.Proposal.  /* s/n of O/Cover Policy */
+END.
+
+/* OLD SYSTEM POLICY? */
+IF POLCOM.OldSystem THEN DO:
+   FIND CYRATES WHERE CYRATES.Fiscal_Year = STRING(YEAR(LD_CYDate),"9999")
+                  AND CYRATES.Cur_Code    = POLCOM.Cur_Code 
+                  AND CYRATES.Cur_Month   = Month(LD_CYDate) NO-LOCK NO-ERROR.
+   IF NOT AVAILABLE CYRATES THEN DO:
+      ASSIGN LD_CYDate = TODAY.
+   END.
+END.
+
+  RUN lib\GetCYRat.p (LD_CYDate, POLCOM.Cur_Code, OUTPUT LD_PolCurRate).
+
+/* SYSENV */
+  RUN lib\GetCYDes.p (SYSENV.Budget_Cur, no, OUTPUT LC_Work).
+  IF RETURN-VALUE = "ERROR" THEN RETURN "NO-SYSENV-C/Y".
+  ASSIGN LC_CCurCode = ENTRY(2,LC_Work).
+  RUN lib\GetCYRat.p (LD_CYDate, SYSENV.Budget_Cur, OUTPUT LD_CCurRate).
+
+/* PRODUCT */
+  RUN lib\GetCYDes.p (PRODUCT.Cur_Code, no, OUTPUT LC_Work).
+  IF RETURN-VALUE = "ERROR" THEN RETURN "NO-PRODUCT-C/Y".
+  ASSIGN LC_LimCurCode = ENTRY(2,LC_Work).
+  RUN lib\GetCYRat.p (LD_CYDate, PRODUCT.Cur_Code, OUTPUT LD_LimCurRate).
+
+/***
+MESSAGE "Limits:" LC_LimCurCode LD_LimCurRate SKIP
+        "Policy:" LC_PolCurCode LD_PolCurRate SKIP
+        "Budget:" LC_CCurCode   LD_CCurRate.
+***/
+
+/************ Policy/Proposal Errors *********************************/
+
+IF PRODUCT.Ins_Person THEN DO:
+   IF POLCOM.InsPIN = 0 THEN DO:
+      IF POLCOM.Src_of_Bus = "0" THEN
+         {insur\ValidErr.vli "Missing Insured PIN."}
+   END.
+   ELSE DO:
+      FIND PERSONS WHERE PERSONS.PIN = POLCOM.InsPIN NO-LOCK NO-ERROR.
+      IF NOT AVAILABLE PERSONS THEN DO:
+         {insur\ValidErr.vli "Insured PIN Not Found!."}
+      END.
+      ELSE DO:
+         IF PERSONS.DOB_Year = 0 AND
+            NOT LL_Offer THEN
+            {insur\ValidErr.vli "Missing Insured's Date of Birth."}
+         ELSE DO:
+            ASSIGN LI_Day   = (IF PERSONS.DOB_Day   = 0 THEN 1 ELSE PERSONS.DOB_Day)
+                   LI_Month = (IF PERSONS.DOB_Month = 0 THEN 1 ELSE PERSONS.DOB_Month).
+            ASSIGN LD_WDate = DATE(LI_Month, LI_Day,PERSONS.DOB_Year)
+                              NO-ERROR.
+            IF ERROR-STATUS:ERROR AND
+               NOT LL_Offer THEN
+               {insur\ValidErr.vli "Invalid Insured's Date of Birth."}
+            ELSE DO:
+               RUN lib\Get-Age.p (LD_WDate, POLCOM.Inception, PRODUCT.AgeMode, OUTPUT LI_Work).
+               IF (LI_Work < PRODUCT.MinEntryAge OR
+                   LI_Work > PRODUCT.MaxEntryAge) AND
+                  NOT LL_Amendment AND
+                  NOT LL_Renewal AND
+                  POLCOM.Src_of_Bus = "0" AND
+                  NOT LL_Offer AND
+                  PI_UWLevel < 3 THEN DO:
+                  LC_Work = "Invalid Insured's Age = " + STRING(LI_WORK,">9").
+                  {insur\ValidErr.var LC_Work}
+               END.
+            END.
+         END.
+      END.
+   END.
+END.
+
+IF NOT POLCOM.PropSigned AND 
+   POLCOM.Src_of_Bus =  "0" THEN
+   {insur\ValidErr.vli "Proposal Still Not Signed!"}
+
+IF POLCOM.Src_of_Bus =  "1" THEN DO:  /* Accepted Business */
+   IF POLCOM.AB_Ref = "" THEN
+      {insur\ValidErr.vli "Missing Accepted Business Reference"}
+   IF POLCOM.AB_Share <= 0 THEN
+      {insur\ValidErr.vli "Invalid Accepted Business Share %"}
+END.
+
+IF PRODUCT.Category <> "M" AND
+   POLCOM.Inception >= POLCOM.Expiry THEN
+      {insur\ValidErr.vli "Error in Inception/Expiry dates."}
+
+/*
+IF PRODUCT.Long_Term THEN DO:
+   RUN lib\DateMDif.p (POLCOM.Inception, POLCOM.Expiry, OUTPUT LI_Work).
+   IF (LI_Work MODULO 12) > 0 THEN
+      {insur\ValidErr.vli "Inception and Expiry must be distanced by Full Years"}
+END. */
+
+IF POLCOM.Agt_Code = "" THEN
+      {insur\ValidErr.vli "Missing Agent Code."}
+IF POLCOM.Agt_Code = POLCOM.IntrodAgt THEN
+      {insur\ValidErr.vli "Agent and Introducer are identical."}
+
+/* IF POLCOM.Col_Code = "" THEN
+      {insur\ValidErr.vli "Missing Collector Code."} */
+
+IF POLCOM.Pay_Mode = "A" THEN DO:
+   IF (POLCOM.Acc_PIN = 0 OR POLCOM.Acc_PIN_Seq = 0) THEN 
+      {insur\ValidErr.vli "Payment Mode is Missing A/c No."}
+   ELSE DO:
+      FIND ACCOUNTS WHERE ACCOUNTS.PIN = POLCOM.Acc_PIN
+                      AND ACCOUNTS.PIN_Seq = POLCOM.Acc_PIN_Seq NO-LOCK NO-ERROR.
+      IF NOT AVAILABLE ACCOUNTS THEN DO:
+         LC_Work = "Payment Mode has an Invalid A/c# " + 
+                   TRIM(STRING(POLCOM.Acc_PIN,">>>>>>>9")) + "-" +
+                   TRIM(STRING(POLCOM.Acc_PIN_Seq,"99")).
+         {insur\ValidErr.var LC_Work}
+      END.
+      ELSE DO:
+         IF ACCOUNTS.Acc_Status = yes THEN DO:     /* Stopped Account? */
+            LC_Work = "Payment A/c# " +
+                      TRIM(STRING(POLCOM.Acc_PIN,">>>>>>>9")) + "-" +
+                      TRIM(STRING(POLCOM.Acc_PIN_Seq,"99")) + " is STOPPED!".
+            {insur\ValidErr.var LC_Work}
+         END.
+         IF ACCOUNTS.Cur_Code <> POLCOM.Cur_Code THEN DO:
+            LC_Work = "Payment A/c# " +
+                      TRIM(STRING(POLCOM.Acc_PIN,">>>>>>>9")) + "-" +
+                      TRIM(STRING(POLCOM.Acc_PIN_Seq,"99")) +
+                      " must be is " + LC_PolCurCode.
+            {insur\ValidErr.var LC_Work}
+         END.
+         /*check vaild in acc pay. acc no L/NL*/
+         RUN lib\SysParam.p ("_SYSTEM.INI", "LNLCFLOW", OUTPUT LC_LNLCFLow).
+         IF RETURN-VALUE <> "" THEN LC_LNLCFLow = "NO".
+         IF LC_LNLCFLow = "YES" THEN DO: 
+            FIND Codes WHERE Codes.tbl_name   = "_LNLPINACC" 
+                         AND Codes.CODE       = String (POLCOM.Acc_PIN) + "-" + STRING (POLCOM.Acc_PIN_Seq,"99") NO-LOCK NO-ERROR .
+            IF NOT AVAIL Codes THEN DO:
+               LC_Work =  "Account must be a defined " + (IF product.product = "L" THEN "life" ELSE "Non life") + " Account No." .
+               {insur\ValidErr.var LC_Work}
+            END.
+            ELSE DO:
+               IF Product.Br_code = "L" AND TRIM (Codes.Eng_Short) <> "L" THEN DO:
+                  LC_Work = "Account should be Life type same as the product branch" .
+                  {insur\ValidErr.var LC_Work}
+               END.
+               IF Product.Br_code <> "L" AND TRIM (Codes.Eng_Short) = "L" THEN DO:
+                  LC_Work = "Account should be Non Life type same as the product branch" .
+                  {insur\ValidErr.var LC_Work}
+               END.
+            END.
+         END.
+         /*end check vaild in acc pay. acc no*/
+      END.
+   END.
+END.
+ELSE IF POLCOM.Pay_Mode = "K" THEN DO:
+     FIND CRCARDS WHERE CRCARDS.PIN = POLCOM.ACC_PIN
+                    AND CRCARDS.CC_Seq  = POLCOM.CC_Seq NO-LOCK NO-ERROR.
+     IF NOT AVAILABLE CRCARDS THEN DO:
+        LC_WORK = "Credit Card: " +
+                  TRIM(STRING(POLCOM.Acc_PIN,">>>>>>>9")) + "-" +
+                  TRIM(STRING(POLCOM.CC_Seq,"99")) + " Not Found!".
+        {insur\ValidErr.var LC_Work}
+     END.
+     ELSE DO:
+        IF CRCARDS.CC_Expiry <= TODAY THEN DO:
+           LC_Work = "Credit Card: " + 
+                      TRIM(STRING(POLCOM.Acc_PIN,">>>>>>>9")) + "-" +
+                      TRIM(STRING(POLCOM.CC_Seq,"99")) + 
+                     " Expired on " + STRING(CRCARDS.CC_Expiry ,"99/99/9999").
+           {insur\ValidErr.var LC_Work}
+        END.             
+        IF CRCARDS.CC_Stopped THEN DO:
+           LC_Work = "Credit Card: " + 
+                      TRIM(STRING(POLCOM.Acc_PIN,">>>>>>>9")) + "-" +
+                      TRIM(STRING(POLCOM.CC_Seq,"99")) + " is Stopped.".
+           {insur\ValidErr.var LC_Work}
+        END.
+     END.
+END.
+ELSE IF POLCOM.Pay_Mode = "B" THEN DO:
+     FIND PERSONS WHERE PERSONS.PIN = POLCOM.Acc_PIN NO-LOCK NO-ERROR.
+     IF NOT AVAILABLE PERSONS THEN DO:
+        {insur\ValidErr.vli "Bank Order PIN Not Found!."}
+     END.
+     ELSE DO:
+        IF PERSONS.Gender <> "B" THEN DO:
+           LC_Work = "Bank Order PIN (" + TRIM(STRING(POLCOM.Acc_PIN,">>>>>>>9")) +
+                     ") is Not a Bank PIN.".
+           {insur\ValidErr.var LC_Work}
+        END.
+        FIND BANKS WHERE BANKS.PIN = PERSONS.PIN NO-LOCK NO-ERROR.
+        IF NOT AVAILABLE BANKS THEN DO:
+           LC_Work = "Bank: " + PERSONS.Maiden + " (PIN: " + TRIM(STRING(POLCOM.Acc_PIN,">>>>>>>9")) +
+                     ") is Not on BDL List.".
+           {insur\ValidErr.var LC_Work}
+        END.
+        ELSE DO:
+           FIND BANKBR WHERE BANKBR.BankNo   = BANKS.BankNo
+                         AND BANKBR.BranchNo = POLCOM.Acc_PIN_Seq NO-LOCK NO-ERROR.
+           IF NOT AVAILABLE BANKBR THEN DO:
+           LC_Work = "Branch no: " + Trim(String(POLCOM.Acc_PIN_Seq,">>9")) +
+                     " of Bank: " + PERSONS.Maiden + " (PIN: " + TRIM(STRING(POLCOM.Acc_PIN,">>>>>>>9")) +
+                     ") is Not Found.".
+           {insur\ValidErr.var LC_Work}
+           END.
+        END.
+     END.
+END.
+IF /* POLCOM.Pay_Mode <> "K" AND */
+   POLCOM.Acc_PIN = 0 THEN DO:
+   {insur\ValidErr.vli "Payer PIN is Undefined."}
+END.
+
+IF GC_CoDir = "SNA" THEN DO:
+   IF POLCOM.Pay_Frq = "M" AND
+      INDEX("BKA",POLCOM.Pay_Mode) = 0 THEN DO:
+      FIND CODES WHERE CODES.Tbl_Name = "_DEFAULTS" and CODES.Code = "MONTHLY-CASH" no-lock no-error.
+      IF NOT AVAILABLE CODES AND LOOKUP(POLCOM.PRODUCT,CODES.Eng_Full) > 0 THEN DO:
+         LC_Work = "Invalid Payment Mode for Monthly Premium!".
+         {insur\ValidErr.var LC_Work}
+      END.   
+   END.
+END.
+IF PRODUCT.Beneficiary AND
+   POLCOM.Src_of_Bus = "0" AND
+   PRODUCT.Ins_Person THEN DO:
+   FIND POLSPCL WHERE POLSPCL.Pol_SerNo = POLCOM.Pol_SerNo
+                  AND POLSPCL.RecType = "8" 
+                  AND POLSPCL.RecNo = 1 NO-LOCK NO-ERROR.
+   IF NOT AVAILABLE POLSPCL THEN
+      {insur\ValidErr.vli "Missing Beneficiary Clause."}
+   ELSE
+      IF POLSPCL.Details = "" THEN
+         {insur\ValidErr.vli "Missing Beneficiary Clause."}
+END.
+
+IF PI_UWLevel < 3 THEN DO:
+   IF PRODUCT.Category <> "L" THEN DO:
+      IF PRODSTR.Check_Chg AND
+         POLCOM.DiscAmt > POLCOM.Charges THEN DO:
+         LC_Work = "Discount: " + 
+                   TRIM(STRING(POLCOM.DiscAmt,">>>,>>>,>>>,>>9.99")) + " is > Charges: " +
+                   TRIM(STRING(POLCOM.Charges,">>>,>>>,>>>,>>9.99")).
+         {insur\ValidErr.var LC_Work}
+      END.
+      LD_ComAmt = (POLCOM.Net_Premium * POLCOM.Com1_Rate / 100).
+      IF (PRODSTR.Check_Com OR PRODSTR.Check_Chg) AND
+         LD_ComAmt > POLCOM.Charges THEN DO:
+            LC_Work = "Commission: " + 
+                      TRIM(STRING(LD_ComAmt,">>>,>>>,>>>,>>9.99")) + " is > Charges: " +
+                      TRIM(STRING(POLCOM.Charges,">>>,>>>,>>>,>>9.99")).
+            {insur\ValidErr.var LC_Work}
+      END.
+      IF POLCOM.Com1_Rate > 0 AND
+         PRODSTR.Check_Discount AND
+         LD_ComAmt < POLCOM.DiscAmt THEN DO:
+            LC_Work = "Commission: " + 
+                      TRIM(STRING(LD_ComAmt,">>>,>>>,>>>,>>9.99")) + " is < Discount: " +
+                      TRIM(STRING(POLCOM.DiscAmt,">>>,>>>,>>>,>>9.99")).
+            {insur\ValidErr.var LC_Work}
+      END.
+   END.
+END.
+
+IF PRODUCT.Category = "L" THEN DO:
+   LD_ComAmt = (POLCOM.Net_Premium * POLCOM.Com1_Rate / 100).
+   IF POLCOM.Com1_Rate > 0 AND
+      POLCOM.DiscAmt > LD_ComAmt AND
+      PRODSTR.Check_Discount THEN DO:
+      LC_Work = "Discount: " + 
+                TRIM(STRING(POLCOM.DiscAmt,">>>,>>>,>>>,>>9.99")) + " is > Commission: " +
+                TRIM(STRING(LD_ComAmt,">>>,>>>,>>>,>>9.99")).
+      {insur\ValidErr.var LC_Work}
+   END.
+END.
+
+RUN lib\GetGCond.p (POLCOM.Product, POLCOM.Inception, OUTPUT LC_Work).
+IF LC_Work = "None Found" THEN DO:
+   {insur\ValidErr.vli "Missing Product General Conditions Reference!"}
+END.
+
+
+IF NOT CAN-FIND(FIRST POLATM WHERE POLATM.Pol_SerNo = POLCOM.Pol_SerNo) THEN DO:
+   {insur\ValidErr.vli "No Coverage is Defined."}
+END.
+ELSE DO:
+   IF POLCOM.Net_Premium = 0 AND
+      NOT PRODUCT.Group_Pol THEN DO:
+      {insur\ValidErr.vli "Net Premium is Nil."}
+   END.
+END.
+
+IF LC_Errors <> "" THEN DO:
+   ASSIGN LA_Errors[1] = LC_Errors.
+END.
+
+/************ End of Policy Proposal Errors **************************/
+
+/****************** Check Coverages **********************************/  
+ASSIGN LD_TotPrem = 0.
+/* Consider All Subject Matter Assureds */
+FOR EACH POLATM   WHERE POLATM.Pol_SerNo = POLCOM.Pol_SerNo NO-LOCK,
+                 /* AND POLATM.SMA_No    = 1 NO-LOCK, */
+    EACH PRODTMPL WHERE PRODTMPL.Product = POLCOM.Product 
+                    AND PRODTMPL.Str_No  = POLCOM.Str_No 
+                    AND PRODTMPL.Cover   = POLATM.Cover NO-LOCK,
+    EACH COVERAGE WHERE COVERAGE.Cover   = POLATM.Cover NO-LOCK:
+    /******** Validate Cover ***************/
+    ASSIGN LC_Errors = ""
+           LD_TotPrem  = LD_TotPrem + POLATM.AnnCvrPrem
+           LI_NCovers  = LI_NCovers + (IF POLATM.SMA_NO = 1 THEN 1 ELSE 0)
+           LD_LimSIAmt = ROUND((POLATM.SI_Amt * LD_PolCurRate / LD_LimCurRate) + .49,0).
+
+    IF POLATM.Path_Seq = 0 THEN DO:
+       LC_Work = "Cover: " + POLATM.Cover + " - " + COVERAGE.Eng_Desc +
+                 " has an Invalid R/I Path: " + POLATM.Class_Code + "-" +
+                 STRING(POLATM.Path_Seq,"999").
+       {insur\ValidErr.var LC_Work}
+    END.
+    
+    IF NOT PRODUCT.Open_Cover AND 
+       PRODUCT.TemplateCode = "" THEN DO: /* Product with NO TEMPLATE */
+       IF POLATM.SI_Amt = 0 AND 
+          PRODTMPL.Prem_Type <> "2" THEN         /* Not a Flat Premium */
+          {insur\ValidErr.vli "Invalid Sum Insured"}
+       IF PI_UWLevel < 3 THEN DO:   /* Only if 1st or 2nd U/w */
+          IF POLATM.AnnCvrPrem = 0 THEN 
+             {insur\ValidErr.vli "Invalid Annual Premium (W)"}
+          IF PRODTMPL.Prem_Type <> "2" AND 
+             POLATM.Prm_Rate = 0 THEN 
+             {insur\ValidErr.vli "Invalid Premium Rate (W)"}
+       END.
+    END.
+
+    IF PI_UWLevel < 3 THEN DO:   /* Only if 1st or 2nd U/w */
+       /* Check Minimum Sum Insured if Any */
+       IF PRODTMPL.MinSI_Amt > 0 THEN DO:
+          IF LD_LimSIAmt < PRODTMPL.MinSI_Amt THEN DO:
+             LC_Work = "SI/" + LC_LimCurCode + " " +
+                       TRIM(STRING(LD_LimSIAmt,">>>,>>>,>>>,>>9")) +
+                       " is < Minimum SI: " + 
+                       TRIM(STRING(PRODTMPL.MinSI_Amt, ">>>,>>>,>>>,>>9"))
+                       + " (W)".
+             {insur\ValidErr.var LC_Work}
+          END.
+       END.
+       /* Check Maximum Sum Insured per u/w level if Any */
+       LD_Work = (IF PI_UWLevel < 2 
+                     THEN PRODTMPL.MaxSI_Amt
+                     ELSE PRODTMPL.MaxSI_Amt2).
+       IF LD_Work > 0 THEN DO:
+          IF LD_LimSIAmt > LD_Work THEN DO:
+             LC_Work = "SI/" + LC_LimCurCode + " " +
+                       TRIM(STRING(LD_LimSIAmt, ">>>,>>>,>>>,>>9")) +
+                       " is > Maximum SI:" + 
+                       TRIM(STRING(LD_Work, ">>>,>>>,>>>,>>9"))
+                       + " (W)".
+             {insur\ValidErr.var LC_Work}
+          END.
+       END.
+       
+       LD_LimPrem  = ROUND((POLATM.AnnCvrPrem * LD_PolCurRate / LD_LimCurRate),0).
+       IF PRODTMPL.Prem_Type = "2" THEN DO:  /* Flat Premium */
+          /* Check Minimum and Maximum Flat Premium if Any */
+          LD_Work = (IF PI_UWLevel < 2 
+                        THEN PRODTMPL.FlatPremMax
+                        ELSE PRODTMPL.FlatPremMax2).
+          IF LD_LimPrem < PRODTMPL.FlatPrem OR
+             (LD_Work > 0 AND
+              LD_LimPrem > LD_Work) THEN DO:
+              LC_Work = "Flat Premium/" + LC_PolCurCode + " " + TRIM(STRING(POLATM.AnnCvrPrem, ">>>,>>>,>>9.99<")) +
+                        " (" + LC_LimCurCode + " " + TRIM(STRING(LD_LimPrem, ">>>,>>>,>>9")) +
+                        " is Out of Range: " + LC_LimCurCode + " " + TRIM(STRING(PRODTMPL.FlatPrem, ">>>,>>>,>>9")) +
+                        " - " + TRIM(STRING(LD_Work, ">>>,>>>,>>9"))
+                        + " (W)".
+                {insur\ValidErr.var LC_Work}
+          END.
+       END.
+       ELSE DO:                              /* Rate/mil */
+          /* Check Minimum and Maximum Rate/mil if Any */
+          LD_Work = (IF PI_UWLevel < 2 
+                        THEN PRODTMPL.MaxRate
+                        ELSE PRODTMPL.MaxRate2).
+          IF POLATM.Prm_Rate < PRODTMPL.MinRate OR
+             (LD_Work > 0 AND
+              POLATM.Prm_Rate > LD_Work) THEN DO:
+             LC_Work = "Premium Rate: " + TRIM(STRING(POLATM.Prm_Rate, ">,>>9.999")) +
+                       " is Out of Range: " + TRIM(STRING(PRODTMPL.MinRate, ">,>>9.999")) +
+                       " - " + TRIM(STRING(LD_Work, ">,>>9.999"))
+                       + " (W)".
+             {insur\ValidErr.var LC_Work}
+          END.
+       END.
+    END.
+
+    /******** End Validate Cover ***********/
+
+    /******** Check Cross-Reference between Coverages 
+              ONLY IF 1st U/W                         ********/
+    IF PRODTMPL.SI_Related AND
+       PI_UWLevel < 3 THEN DO:   /* Only if 1st or 2nd U/w */
+       LD_TSI = 0.
+       DO i = 1 TO NUM-ENTRIES(PRODTMPL.SI_List):
+          FIND B-POLATM WHERE B-POLATM.Pol_SerNo = POLATM.Pol_SerNo
+                             AND B-POLATM.SMA_No = POLATM.SMA_No
+                             AND B-POLATM.Cover = ENTRY(i, PRODTMPL.SI_List)
+                              NO-LOCK NO-ERROR.
+               IF AVAILABLE B-POLATM THEN DO:
+                  ASSIGN LD_TSI = LD_TSI + B-POLATM.SI_Amt.
+               END.
+       END.
+       IF LD_TSI = 0 THEN DO:
+          LC_Work = "Cover SI is based on Existence of Cover(s): [" + PRODTMPL.SI_List +
+                    "] which is/were Not Found!".
+          {insur\ValidErr.var LC_Work}
+       END.
+       ASSIGN LD_MinTSI = ROUND((LD_TSI * PRODTMPL.MinSI_Pct / 100) + .49,0)
+              LD_Work   = (IF PI_UWLevel < 2 
+                              THEN PRODTMPL.MaxSI_Pct
+                              ELSE PRODTMPL.MaxSI_Pct2)
+              LD_MaxTSI = ROUND((LD_TSI * LD_Work           / 100) + .49,0).
+       IF (LD_MinTSI > 0 AND POLATM.SI_Amt < LD_MinTSI) OR
+          (LD_MaxTSI > 0 AND POLATM.SI_Amt > LD_MaxTSI) THEN DO:
+          LC_Work = "Cover SI is based on " +
+                       (IF LD_MinTSI > 0 THEN "Min. " + TRIM(STRING(PRODTMPL.MinSI_Pct,">>9%")) + " " ELSE "") +
+                       (IF LD_MaxTSI > 0 THEN "Max. " + TRIM(STRING(LD_Work,">>9%"))            + " " ELSE "") +
+                       " of Sum(" + PRODTMPL.SI_List + ")= " + LC_PolCurCode + " " +
+                       TRIM(STRING(LD_TSI,">>>,>>>,>>>,>>9")) + 
+                       " and SI/" + LC_PolCurCode + " " + TRIM(STRING(POLATM.SI_amt, ">>>,>>>,>>>,>>9")) +
+                       " violates above Rule(s)  (W)".
+          {insur\ValidErr.var LC_Work}
+       END.
+    END.
+    /******** End of Cross-Reference between Coverages ********/
+
+    IF LC_Errors <> "" THEN DO:
+       ASSIGN LC_Work = CRLF + PRODTMPL.ORDER + " - " +
+                        COVERAGE.Eng_Desc + " (" + POLATM.Cover + ")"
+              LA_Errors[2] = LA_Errors[2] + CRLF +
+                             LC_Work + LC_Errors.
+    END.
+END.
+DO i = 1 TO POLCOM.Nbr_Risks:
+   FIND FIRST POLATM WHERE POLATM.Pol_SerNo = POLCOM.Pol_SerNo
+                       AND POLATM.SMA_No    = i NO-LOCK NO-ERROR.
+   IF NOT AVAILABLE POLATM THEN DO:
+       ASSIGN LA_Errors[2] = LA_Errors[2] + CRLF +
+                             "- Risk# " + TRIM(STRING(i,">>9")) + " has No Defined Coverage!".
+   END.
+END.
+IF NOT PRODUCT.Group_Pol THEN DO:
+    IF LOOKUP("POS-ONLY", PRODUCT.ProductScope) > 0 THEN DO:
+        ASSIGN dDiff = 1
+               dWork = POLCOM.Net_Premium - LD_TotPrem.
+        IF ABSOLUTE(dWork) > dDiff THEN DO:
+            ASSIGN LA_Errors[2] = LA_Errors[2] + CRLF + "Annual Net Premium Differs with Covers Net Premium - Diff: "
+                                               + TRIM(STRING(dWork,"->>>,>>>,>>9.99<")).
+        END.
+    END.
+END.
+/************ End of Check Coverages *********************************/
+
+/* Update POLSPCL with Cover Based  PRODSPCL.IncludeRef = "2" */
+IF POLCOM.Src_of_Bus = "0" THEN DO:
+   RUN insur\UPolSpcl.p (POLCOM.Pol_SerNo, POLCOM.Product).
+END.
+
+ASSIGN PI_NCovers = LI_NCovers
+       PD_TotPrem = LD_TotPrem
+       LD_LimPrem = ROUND(LD_TotPrem * LD_PolCurRate / LD_LimCurRate,0).
+
+IF POLCOM.Src_of_Bus = "0" AND
+   PRODSTR.MinPremium > 0  AND
+   PI_UWLevel < 3 THEN DO:      /* Only if 1st or 2nd U/w */
+   IF LD_LimPrem < PRODSTR.MinPremium THEN DO:
+      ASSIGN LI_Errors = LI_Errors + 1
+             LC_Work = "*** Total Annual Premium: " +
+                LC_PolCurCode + " " + TRIM(STRING(LD_TotPrem, ">>>,>>>,>>9")) +
+                " (" + LC_LimCurCode + " " + TRIM(STRING(LD_LimPrem, ">>>,>>>,>>9")) + 
+                ") is < Min.Premium/" + LC_LimCurCode + " " + TRIM(STRING(PRODSTR.MinPremium, ">>>,>>>,>>9"))
+                + " (W)"
+             LA_Errors[2] = LC_Work + CRLF + LA_Errors[2].
+   END.
+END.
+
+/************ Check Product Strategy and R/I Structure ****************/
+RI-CHECKING:
+DO:
+   ASSIGN LL_NoRIRecords = NOT CAN-FIND(FIRST CESSION WHERE CESSION.Product   = POLCOM.Product 
+                                                  AND CESSION.Policy_No = POLCOM.Policy_No
+                                                  AND CESSION.Pol_SerNo = POLCOM.Pol_SerNo)
+          LC_ClassPrem   = ""
+          LC_ClassList   = ""
+          LC_GrillList   = ""
+          LC_ClassSI     = ""
+          LC_ClassSIOC   = ""
+          LC_MinSI       = ""
+          LC_MaxSI       = ""
+          LC_TTYSI       = ""
+          LC_ClassSeq    = ""
+          LC_RisksList   = ""
+          LC_Errors      = ""
+          LC_UWReq       = "".
+
+   FOR EACH PRODRI WHERE PRODRI.Product = POLCOM.Product NO-LOCK:
+       IF POLCOM.OldSystem THEN 
+          RUN insur\GetRISeq.p (PRODRI.Class_Code, ?, POLCOM.Und_Yr, OUTPUT LI_PathSeq).
+       ELSE DO:
+          LI_Work = POLCOM.Und_Yr.
+          IF LL_OpenCover AND
+             POLCOM.Policy_Seq > 0 THEN DO:
+             /*FIND B-POLCOM WHERE B-POLCOM.Pol_SerNo = LI_OCPolSerNo NO-LOCK NO-ERROR.*/
+             FIND B-POLCOM WHERE B-POLCOM.Rec_Type   = "1"
+                             AND B-POLCOM.Product    = POLCOM.Product
+                             AND B-POLCOM.Policy_No  = POLCOM.Policy_No
+                             AND B-POLCOM.Policy_Seq = 0 NO-LOCK NO-ERROR.  /* Viviane: Request# 3816 07-Aug-2006 */
+             IF AVAILABLE B-POLCOM THEN LI_Work = B-POLCOM.Und_Yr.
+          END.
+          RUN insur\GetRISeq.p (PRODRI.Class_Code, TODAY, LI_Work, OUTPUT LI_PathSeq).
+       END.
+       IF RETURN-VALUE <> "" THEN DO:
+          LI_PathSeq = 0.
+          /*
+          LC_Work = "Class of Business (" + PRODRI.Class_Code + 
+                    ") has NO Active R/I Path - Check with Product Administrator!".
+          {insur\ValidErr.var LC_Work}
+          LEAVE RI-CHECKING.
+          */
+       END.
+       ASSIGN LC_ClassList = LC_ClassList + "," + PRODRI.Class_Code
+              LC_ClassSI   = LC_ClassSI   + ",0"
+              LC_ClassSIOC = LC_ClassSIOC + ",0"
+              LC_ClassPrem = LC_ClassPrem + ",0"
+              LC_ClassSeq  = LC_ClassSeq  + "," + STRING(LI_PathSeq,"999")
+              LC_RisksList = LC_RisksList + "," + 
+                                REPLACE(PRODRI.RiskList,",","|")
+              LC_GrillList = LC_GrillList + "," + PRODRI.UWGrill
+              LC_MinSI     = LC_MinSI     + "," + TRIM(STRING(PRODRI.MinSIAmt,">>>>>>>>>>>9"))
+              LC_MaxSI     = LC_MaxSI     + "," + TRIM(STRING(PRODRI.MaxSIAmt,">>>>>>>>>>>9"))
+              LC_TTYSI     = LC_TTYSI     + "," + TRIM(STRING(PRODRI.TTYShieldLimit,">>>>>>>>>>>9")).
+   END.
+   ASSIGN LC_ClassList = SUBSTR(LC_ClassList,2)
+          LC_ClassSI   = SUBSTR(LC_ClassSI,2)
+          LC_ClassSIOC = SUBSTR(LC_ClassSIOC,2)
+          LC_ClassPrem = SUBSTR(LC_ClassPrem,2)
+          LC_RisksList = SUBSTR(LC_RisksList,2)
+          LC_GrillList = SUBSTR(LC_GrillList,2)
+          LC_MinSI     = SUBSTR(LC_MinSI,2)
+          LC_MaxSI     = SUBSTR(LC_MaxSI,2)
+          LC_TTYSI     = SUBSTR(LC_TTYSI,2)
+          LC_ClassSeq  = SUBSTR(LC_ClassSeq,2)
+          LC_QSPctList = ""
+          LC_PolRisks  = "".
+   /*MESSAGE "CLASS " lc_classlist SKIP "Premium " LC_ClassPrem.*/
+   
+   DO i = 1 TO NUM-ENTRIES(LC_ClassList):
+      ASSIGN LC_QSPctList = LC_QSPctList + "," + "0"
+             LC_PolRisks  = LC_PolRisks  + "," + "0".
+   END.
+   ASSIGN LC_QSPctList = SUBSTR(LC_QSPctList,2)
+          LC_PolRisks  = SUBSTR(LC_PolRisks,2).
+   
+   FOR EACH POLATM   WHERE POLATM.Pol_SerNo = POLCOM.Pol_SerNo,
+                    /* AND POLATM.SMA_No    = 1 NO-LOCK, */
+       EACH PRODTMPL WHERE PRODTMPL.Product = POLCOM.Product 
+                       AND PRODTMPL.Str_No  = POLCOM.Str_No 
+                       AND PRODTMPL.Cover   = POLATM.Cover NO-LOCK,
+       EACH COVERAGE WHERE COVERAGE.Cover   = POLATM.Cover NO-LOCK:
+
+       ASSIGN LD_LimSIAmt = ROUND((POLATM.SI_Amt * LD_PolCurRate / LD_LimCurRate),0)
+              i = LOOKUP(PRODTMPL.Class_Code, LC_ClassList).
+       IF i = 0 THEN DO:
+          LC_Work = "Class of Business (" + POLATM.Class_Code + 
+                    ") was Not Found in Product Strategy - Check with Product Administrator!".
+          {insur\ValidErr.var LC_Work}
+          LEAVE RI-CHECKING.
+       END.
+       
+       IF INTEGER(ENTRY(i, LC_ClassSeq)) = 0 THEN DO:
+          LC_Work = "Class of Business (" + POLATM.Class_Code + 
+                    ") has No R/I Path for Policy U/year - Check with Product Administrator!".
+          {insur\ValidErr.var LC_Work}
+          LEAVE RI-CHECKING.
+       END.
+       
+       ASSIGN /* ENTRY(i,LC_ClassSeq) = TRIM(STRING(POLATM.Path_Seq,">>9")) Changed to the Next Line */
+              POLATM.Path_Seq = INTEGER(ENTRY(i,LC_ClassSeq))
+              LD_Amount  = DECIMAL(ENTRY(i,LC_ClassPrem))
+              ENTRY(i,LC_ClassPrem) = TRIM(STRING(LD_Amount + POLATM.AnnCvrPrem,">>>>>>>>>>>9.99<")).
+              LI_Work    = (IF ( /* POLCOM.Src_of_Bus = "0" */
+          /* THE NEXT LINE WAS ADDED ON 24/07/2001 TO EXCLUDE EAGLE POLICIES */
+                                LL_ProductSMA ) 
+                                THEN INTEGER(ENTRY(1,POLATM.RiskData)) ELSE 1).
+       
+       ASSIGN  ENTRY(i,LC_PolRisks) = TRIM(STRING(LI_Work,">>>9"))  /* Risk# */
+               LI_Work    = (IF (NUM-ENTRIES(POLATM.RiskData) > 1) 
+                               THEN INTEGER(ENTRY(2,POLATM.RiskData))
+                               ELSE 100)
+              LI_Work    = (IF POLCOM.Src_of_Bus = "1" THEN 100 ELSE LI_Work) 
+              ENTRY(i,LC_QSPctList) = TRIM(STRING(LI_Work,">>9")). /* Qs% */
+       
+       IF PRODTMPL.SAR_Formula = "0" THEN DO:
+          ASSIGN LD_Amount  = DECIMAL(ENTRY(i,LC_ClassSI))
+                 ENTRY(i,LC_ClassSI) = TRIM(STRING(LD_Amount + LD_LimSIAmt,">>>>>>>>>>>9"))
+                 LD_Amount  = DECIMAL(ENTRY(i,LC_ClassSIOC))
+                 ENTRY(i,LC_ClassSIOC) = TRIM(STRING(LD_Amount + POLATM.SI_Amt,">>>>>>>>>>>9")).
+       END.
+   END.
+   
+   /******* Validate with Product Strategy ********************/
+   DO i = 1 TO NUM-ENTRIES(LC_ClassList):
+      ASSIGN LC_Class   = ENTRY(i,LC_ClassList)
+             LI_PathSeq = INTEGER(ENTRY(i,LC_ClassSeq))
+             LC_UWGrill = ENTRY(i,LC_GrillList)
+             LC_Risks   = ENTRY(i,LC_RisksList)
+             LD_TSI     = DECIMAL(ENTRY(i,LC_ClassSI))
+             LD_AccumSAR = 0
+             LC_Program  = "insur\prod\PINAccum.p"
+             LC_Program  = GetProgram(LC_Program, GL_Develop).
+      IF PRODUCT.Ins_Person AND
+         PRODUCT.Category <> "H" AND LD_TSI > 0 THEN DO:
+         RUN VALUE(LC_Program) (POLCOM.InsPIN, LC_Class, POLCOM.Pol_SerNo, OUTPUT LC_AccumList).
+         ASSIGN LD_AccumSAR = DECIMAL(ENTRY(1,LC_AccumList)) * LD_PolCurRate / LD_LimCurRate.
+      END.
+      /* MESSAGE "Acc. SI:" LD_AccumSAR SKIP
+              "Lim.C/Y:" LD_LimCurRate SKIP
+              "CC  C/Y:" LD_CCurRate. */
+      ASSIGN LD_CCTSI   = ROUND(((LD_TSI + LD_AccumSAR) * LD_LimCurRate / LD_CCurRate) + .49,0)
+             LD_Premium = DECIMAL(ENTRY(i,LC_ClassPrem))
+             LD_MinSI   = DECIMAL(ENTRY(i,LC_MinSI))
+             LD_MaxSI   = DECIMAL(ENTRY(i,LC_MaxSI))
+             LD_TTYSI   = DECIMAL(ENTRY(i,LC_TTYSI)).
+
+      /* Debugging Code 
+      message "Class: "   LC_Class    SKIP
+             "Seq: "     LI_PathSeq   SKIP
+             "1U/w TSI:"  LD_MinSI    SKIP
+             "2U/w TSI:"  LD_MaxSI    SKIP
+             "TTY  TSI:"  LD_TTYSI    SKIP
+             "TSI:"       LD_TSI      SKIP
+             "CCTSI":     LD_CCTSI    SKIP
+             "U/wG:"      LC_UWGrill  SKIP
+             "Risks:"     LC_Risks    SKIP
+             "Premium:"   LD_Premium.  */
+      
+      /***** Check U/W Grill Requirements ***********/
+      /*MESSAGE "Class " LC_Class skip
+              "Seq " li_pathseq skip
+              "Premium" ld_Premium skip
+              LC_UWGrill SKIP
+              LL_IsMedical SKIP
+              LD_CCTSI. */
+      IF POLCOM.Src_of_Bus = "0" AND
+         LC_UWGrill <> "" AND
+         NOT LL_IsMedical THEN DO:
+         FIND FIRST UWRGRILL WHERE UWRGRILL.UW_Grill = LC_UWGrill
+                               AND UWRGRILL.UW_SI >= INTEGER(LD_CCTSI) NO-LOCK NO-ERROR.
+         IF NOT AVAILABLE UWRGRILL THEN DO:
+            ASSIGN LC_Work = "U/w Grill: " + LC_UWGrill + " Holds No Entry for SI: " +
+                             LC_LimCurCode + " " + TRIM(STRING(LD_TSI,">>>,>>>,>>>,>>9")) +
+                             " (" + LC_CCurCode + " " + TRIM(STRING(LD_CCTSI,">>>,>>>,>>>,>>9")) + 
+                             ". Please, Check with Product Administrator.".
+            {insur\ValidErr.var LC_Work}
+            NEXT.
+         END.
+         FIND CODES WHERE CODES.Tbl_Name = "_UWREQ-GRILLS"
+                      AND CODES.Code     = LC_UWGrill NO-LOCK NO-ERROR.
+         IF NOT AVAILABLE CODES THEN DO:
+            ASSIGN LC_Work = "U/w Grill: " + LC_UWGrill + " Header Record is Missing. " + 
+                             "Please, Check with Product Administrator.".
+            {insur\ValidErr.var LC_Work}
+            NEXT.
+         END.
+         IF INTEGER(ENTRY(1,CODES.Frn_Full)) = 99 THEN DO:
+            ASSIGN LC_UWReq = TRIM(UWRGRILL.UW_ReqList[1]).
+            /* MESSAGE "Requirements:" LC_UWReq. */
+         END.
+         ELSE DO:        /* Age Related Grill */
+            FIND PERSONS WHERE PERSONS.PIN = POLCOM.InsPIN NO-LOCK NO-ERROR.
+            IF NOT AVAILABLE PERSONS THEN DO:
+               ASSIGN LC_Work = "Insured PIN: " + TRIM(STRING(POLCOM.InsPIN,">>>>>>>9")) + " is Missing." +
+                                " (THIS IS A SERIOUS ERROR!)".
+               {insur\ValidErr.var LC_Work}
+               NEXT.
+            END.
+            ASSIGN LD_DOB = DATE(PERSONS.DOB_Month,PERSONS.DOB_Day,PERSONS.DOB_Year)
+                            NO-ERROR.
+            IF ERROR-STATUS:ERROR AND
+               NOT LL_Offer THEN DO:
+               ASSIGN LC_Work = "Insured PIN: " + TRIM(STRING(POLCOM.InsPIN,">>>>>>>9")) + 
+                                " has an Invalid Date of Birth!".
+               {insur\ValidErr.var LC_Work}
+               NEXT.
+            END.
+            RUN lib\Get-Age.p (LD_DOB, POLCOM.Inception, PRODUCT.AgeMode, OUTPUT LI_Age).
+            DO j = 1 TO NUM-ENTRIES(CODES.Frn_Full):
+               LI_Work = INTEGER(ENTRY(j,CODES.Frn_Full)).
+               IF LI_Work > LI_Age THEN DO:
+                  LC_UWReq = TRIM(UWRGRILL.UW_ReqList[j]).
+                  LEAVE.
+               END.
+            END.  /* DO j = 1 TO ... */
+         END.   /* Age Related Grill */
+      END.    /* LC_UWGrill <> ""  */
+      ELSE DO:
+         ASSIGN /* LC_UWReq = "" */
+                POLCOM.UWReq = (IF LC_UWGrill <> "" THEN TRIM(LC_UWReq) ELSE POLCOM.UWReq).
+      END.
+      /* MESSAGE "i:" i "Req:" POLCOM.UWReq. */
+   END.     /* DO i = 1 TO... */         
+   
+   /********** Any U/w Requirements? *********/
+   IF LC_UWReq <> "" THEN DO:
+      ASSIGN LC_UWReqReceived = FILL("N", LENGTH(LC_UWReq))
+             POLCOM.UWReq = (IF POLCOM.UWReq = "" THEN "," ELSE POLCOM.UWReq)
+             POLCOM.UWReq = (IF NUM-ENTRIES(POLCOM.UWReq) = 1 THEN (POLCOM.UWReq + ",N") ELSE POLCOM.UWReq).
+      /* MESSAGE "Before:" POLCOM.UWReq. */
+      IF POLCOM.UWReq <> "," THEN DO:     /* Check if Received */
+         ASSIGN LC_PolReq      = ENTRY(1,POLCOM.UWReq)
+                LC_PolReceived = ENTRY(2,POLCOM.UWReq).
+         DO j = 1 TO LENGTH(LC_UWReq):
+            ASSIGN LC_WORK = SUBSTR(LC_UWReq,j,1)
+                   k       = INDEX(LC_PolReq, LC_Work).
+            IF k > 0 AND
+               SUBSTR(LC_PolReceived,k,1) = "Y" THEN
+               SUBSTR(LC_UWReqReceived,j,1) = "Y".
+         END.
+      END.
+      ASSIGN LL_UWReqOK = (LC_UWReqReceived = FILL("Y",LENGTH(LC_UWReq)))
+             LC_UWReq = LC_UWReq + "," + LC_UWReqReceived
+             POLCOM.UWReq = LC_UWReq.
+      /* MESSAGE "After:" POLCOM.UWReq. */
+   END.
+   ELSE DO:
+      LL_UWReqOK = yes.
+   END.    
+   
+END.  /* RI-CHECKING */
+ASSIGN LA_Errors[3] = LC_Errors.
+
+/************ Update Policy Error Records *****************************/
+
+DO i = 1 TO 3:
+   IF LA_Errors[i] <> "" THEN DO:
+      FIND POLSPCL WHERE POLSPCL.Pol_SerNo = POLCOM.Pol_SerNo
+                     AND POLSPCL.RecType   = "9"
+                     AND POLSPCL.RecNo     = i NO-ERROR.
+      IF NOT AVAILABLE POLSPCL THEN DO:
+         CREATE POLSPCL.
+         ASSIGN POLSPCL.Pol_SerNo = POLCOM.Pol_SerNo
+                POLSPCL.RecType   = "9"
+                POLSPCL.RecNo     = i
+                POLSPCL.UserDefined = yes.
+      END.
+      ASSIGN POLSPCL.Details = LA_Errors[i]
+             PC_Status       = "0".
+   END.
+   ELSE DO:
+      FIND POLSPCL WHERE POLSPCL.Pol_SerNo = POLCOM.Pol_SerNo
+                     AND POLSPCL.RecType   = "9"
+                     AND POLSPCL.RecNo     = i EXCLUSIVE NO-ERROR.
+      IF AVAILABLE POLSPCL THEN DO:
+         DELETE POLSPCL.
+      END.
+   END.
+END.
+
+LC_SavedStatus = PC_Status.         /* Save Status */
+
+/***** Product with TEMPLATE *****/
+ASSIGN LL_TemplateError = no.
+IF PRODUCT.TemplateCode <> "" OR
+   CAN-FIND(FIRST PRODSMA WHERE PRODSMA.Product = POLCOM.Product
+                            AND PRODSMA.Str_No  = POLCOM.Str_No NO-LOCK) THEN DO:
+   FIND POLSPCL WHERE POLSPCL.Pol_SerNo = POLCOM.Pol_SerNo
+                  AND POLSPCL.RecType   = "9"
+                  AND POLSPCL.RecNo     = 0 NO-LOCK NO-ERROR.
+   IF AVAILABLE POLSPCL THEN 
+      ASSIGN LL_TemplateError = yes.
+   /*
+   IF LL_OpenCover AND
+      POLCOM.Policy_Seq = 0 THEN
+      ASSIGN LL_TemplateError = no. */
+END.
+
+IF NOT LL_UwReqOK THEN DO:          /* Missing Documents */
+   PC_Status = (IF PC_Status <> "0" THEN "1" ELSE "0").
+END.
+
+/**** IF NO ERRORS Then 
+      Check U/W  Limits   **************************************/
+IF PI_UWLevel < 3 THEN DO:       /* 1st or 2nd U/w is Working  */
+   IF LL_NoRIRecords OR
+      POLCOM.UW_Eval = 0 THEN DO:   /* Risk Not yet Evaluated  */
+      /* MESSAGE "POLCOM.UW_Eval:" POLCOM.UW_Eval SKIP
+              "LL_NoRIRecords:" LL_NoRIRecords. */
+      PC_Status = "3".                 /* Needs Evaluation     */
+   END.
+   ELSE DO:
+      DO i = 1 TO NUM-ENTRIES(LC_ClassList):
+         ASSIGN LC_Class   = ENTRY(i,LC_ClassList)
+                LI_PathSeq = INTEGER(ENTRY(i,LC_ClassSeq))
+                LD_TSI     = DECIMAL(ENTRY(i,LC_ClassSI))
+                LC_Risks   = ENTRY(i,LC_RisksList)
+                LD_Premium = DECIMAL(ENTRY(i,LC_ClassPrem))
+                LD_MinSI   = DECIMAL(ENTRY(i,LC_MinSI))
+                LD_MaxSI   = DECIMAL(ENTRY(i,LC_MaxSI))
+                LD_TTYSI   = DECIMAL(ENTRY(i,LC_TTYSI)).
+         IF PI_UWLevel < 2 THEN DO:  /* 1st U/w is Working  */
+            IF LD_MinSI > 0  AND
+               LD_TSI > LD_MinSI THEN DO:
+               IF (LD_MaxSI > 0 AND LD_TSI > LD_MaxSI) OR
+                  (LD_TTYSI > 0 AND LD_TSI > LD_TTYSI) THEN 
+                  PC_Status = "6".       /* Send to 3rd U/w */
+               ELSE     
+                  PC_Status = "4".       /* Send to 2nd U/w */
+               LEAVE.
+            END.
+            ELSE DO:
+               IF (LD_MaxSI > 0 AND LD_TSI > LD_MaxSI) OR
+                  (LD_TTYSI > 0 AND LD_TSI > LD_TTYSI) THEN DO:
+                  PC_Status = "6".       /* Send to 3rd U/w */
+                  LEAVE.
+               END.
+            END.
+         END.
+         ELSE DO:                    /* 2nd U/w is Working  */
+            IF (LD_MaxSI > 0 AND LD_TSI > LD_MaxSI) OR
+               (LD_TTYSI > 0 AND LD_TSI > LD_TTYSI) THEN DO:
+               PC_Status = "6".          /* Send to 3rd U/w */
+               LEAVE.
+            END.
+         END.
+      END.
+   END.
+END.
+ELSE DO:             /* 3rd u/w is working, then check TTY Shield Level */
+   
+END.
+
+ASSIGN PC_Status      = (IF LL_TemplateError OR LC_SavedStatus = "0" OR LA_Errors[3] <> ""
+                            THEN "0" ELSE PC_Status)
+       LC_SavedStatus = PC_Status.
+/* MESSAGE "No R/I Record?" LL_NoRIRecords SKIP
+        "Create R/I?" PL_CreateRI SKIP
+        "Status:" PC_Status. */
+IF LL_NoRIRecords AND 
+   NOT PL_CreateRI THEN DO:
+   ASSIGN PC_Status = (IF PC_Status > "1"
+                          THEN "3"
+                          ELSE PC_Status).
+   RETURN "".
+END.
+
+IF PL_CreateRI THEN DO:  /********** Create R/I Cessions? **************/
+   LL_NormalRI = no.
+   LD_CInception = (IF POLCOM.EndInception <> ? AND (LL_Amendment OR (LL_Renewal AND PRODUCT.Long_Term))
+                       THEN POLCOM.EndInception 
+                       ELSE POLCOM.Inception).
+   IF LL_SinglePrem AND
+      ((POLCOM.Expiry - POLCOM.Inception) > 366) THEN DO: 
+      IF NOT LL_Amendment THEN DO:
+         IF PRODUCT.Long_Term THEN DO:
+            LD_Date = POLCOM.Expiry.
+         END.
+         ELSE DO:
+            RUN lib\NxtLifPr.p (POLCOM.Inception, POLCOM.Expiry, "Y",
+                                OUTPUT LD_Date, OUTPUT LL_Work).
+         END.
+         RUN lib\DatRatio.p (POLCOM.Inception, LD_Date, OUTPUT LD_PeriodRatio).
+         ASSIGN LD_RIExpiry    = LD_Date
+                POLCOM.NextRIPrem = LD_Date.
+         IF LL_OneYearRI THEN DO:
+            LD_PeriodRatio = (LD_Date - POLCOM.Inception) / (POLCOM.Expiry - POLCOM.Inception).
+         END.
+         /* MESSAGE LD_RIExpiry SKIP LD_PeriodRatio. */
+      END.
+      ELSE DO:
+         IF PRODUCT.Long_Term THEN 
+            ASSIGN POLCOM.NextRIPrem = POLCOM.Expiry.
+         ASSIGN LD_Date = POLCOM.NextRIPrem.
+         RUN lib\DatRatio.p (POLCOM.EndInception, LD_Date, OUTPUT LD_PeriodRatio).
+         ASSIGN LD_RIExpiry = POLCOM.NextRIPrem.
+         IF LL_OneYearRI THEN DO:
+            LD_PeriodRatio = (LD_RIExpiry - POLCOM.EndInception) / (POLCOM.Expiry - POLCOM.Inception).
+         END.
+         /* MESSAGE LD_RIExpiry SKIP LD_PeriodRatio. */
+      END.
+   END.
+   ELSE DO:
+      ASSIGN POLCOM.NextRIPrem = LD_Expiry
+             LD_RIExpiry = POLCOM.NextRIPrem.
+      IF POLCOM.OldSystem AND
+         PRODUCT.Long_Term AND POLCOM.Pay_Frq <> "S" THEN DO:
+         ASSIGN LD_Date = POLCOM.Next_Premium.
+         RUN lib\SubMth.p (INPUT-OUTPUT LD_Date, 12).
+         IF POLCOM.Inception >= LD_Date THEN 
+            LD_Date = POLCOM.Inception.
+         ELSE DO:
+            IF (LD_Date - POLCOM.Inception) < 365
+               THEN LD_Date = POLCOM.Inception.
+         END.
+         RUN lib\DatRatio.p (LD_Date, POLCOM.Next_Premium, OUTPUT LD_PeriodRatio).
+         LD_CInception = LD_Date.
+      END.
+   END.
+   
+   /* MESSAGE "AAA- R/I Next Premium:" POLCOM.NextRIPrem. */
+   IF POLCOM.OldSystem AND PRODUCT.Long_Term AND
+      DAY(POLCOM.Next_Premium) <> DAY(POLCOM.Expiry) THEN DO:
+      POLCOM.Expiry = DATE(MONTH(POLCOM.Expiry), DAY(POLCOM.Next_Premium), YEAR(POLCOM.Expiry)) NO-ERROR.
+      IF ERROR-STATUS:ERROR THEN
+         POLCOM.Expiry = DATE(MONTH(POLCOM.Expiry), DAY(POLCOM.Next_Premium) - 1, YEAR(POLCOM.Expiry)).
+   END.
+   
+   RI-RECORDS:
+   DO ON ERROR  UNDO RI-RECORDS, LEAVE RI-RECORDS
+      ON ENDKEY UNDO RI-RECORDS, LEAVE RI-RECORDS:
+         FOR EACH CESSION WHERE CESSION.Product     = POLCOM.Product
+                            AND CESSION.Policy_No   = POLCOM.Policy_No
+                            AND CESSION.Pol_SerNo   = POLCOM.Pol_SerNo: /*
+                            AND CESSION.Class_Code  = LC_Class
+                            AND CESSION.Path_Seq    <> LI_PathSeq
+                            AND CESSION.Rec_Sign    = "0"         /* Premium  */
+                            AND CESSION.CSerNo      = (POLCOM.Policy_Seq * 100): */
+             IF CESSION.Rec_Type < "2" THEN DO:
+                DELETE CESSION.
+             END.
+         END.
+      
+      DO i = 1 TO NUM-ENTRIES(LC_ClassList):
+         ASSIGN LC_Class   = ENTRY(i,LC_ClassList)
+                LI_PathSeq = INTEGER(ENTRY(i,LC_ClassSeq))
+                LC_Risks   = ENTRY(i,LC_RisksList)
+                LD_TSI     = DECIMAL(ENTRY(i,LC_ClassSI)) *
+                                    (LD_LimCurRate / LD_PolCurRate)
+                LD_TSIOC   = DECIMAL(ENTRY(i,LC_ClassSIOC))
+                LD_Premium = DECIMAL(ENTRY(i,LC_ClassPrem))/* .
+                MESSAGE "Premium:" LD_Premium SKIP
+                        " xRatio:" LD_PeriodRatio. */
+                LD_Premium = ROUND(LD_Premium * LD_PeriodRatio, LI_CurDec) /* .
+              
+         ASSIGN */
+                LD_MinSI   = DECIMAL(ENTRY(i,LC_MinSI))
+                LD_MaxSI   = DECIMAL(ENTRY(i,LC_MaxSI))
+                LD_TTYSI   = DECIMAL(ENTRY(i,LC_TTYSI))
+                LI_QSPct   = INTEGER(ENTRY(i,LC_QSPctList))
+                LI_RiskNo  = INTEGER(ENTRY(i,LC_PolRisks)).
+         /* MESSAGE "PeriodRatio:" LD_PeriodRatio SKIP
+               "Premium:" LD_Premium. */
+         
+            
+         FIND CESSION WHERE CESSION.Product    = POLCOM.Product
+                        AND CESSION.Policy_No  = POLCOM.Policy_No
+                        AND CESSION.Pol_SerNo  = POLCOM.Pol_SerNo
+                        AND CESSION.Class_Code = LC_Class
+                        AND CESSION.Path_Seq   = LI_PathSeq
+                        AND CESSION.Rec_Sign   = "0"
+                        AND CESSION.CSerNo     = (POLCOM.Policy_Seq * 100)
+                      EXCLUSIVE-LOCK NO-WAIT NO-ERROR.
+         IF NOT AVAILABLE CESSION THEN DO:
+            IF LOCKED CESSION THEN DO:
+               MESSAGE "Cession Record Currently Locked by Another User!" SKIP(1)
+                       "           Please, Try Sometimes Later!" SKIP(1)
+                  VIEW-AS ALERT-BOX INFORMATION.
+               UNDO RI-RECORDS, LEAVE RI-RECORDS.
+            END.
+            
+            IF LD_TSIOC > 0 THEN DO:
+               CREATE CESSION.
+               ASSIGN CESSION.Product     = POLCOM.Product
+                      CESSION.Policy_No   = POLCOM.Policy_No
+                      CESSION.Pol_SerNo   = POLCOM.Pol_SerNo
+                      CESSION.Class_Code  = LC_Class
+                      CESSION.Path_Seq    = LI_PathSeq
+                      CESSION.CSerNo      = POLCOM.Policy_Seq * 100
+                      CESSION.Rec_Sign    = "0"         /* Premium  */
+                      CESSION.Rec_Type    = "0"         /* Proposal */
+                      CESSION.Cur_Code    = POLCOM.Cur_Code
+                      CESSION.C_Inception = LD_CInception
+                      CESSION.C_Expiry    = (IF LL_SinglePrem THEN LD_RIExpiry ELSE LD_Expiry)
+                      CESSION.NetPremium  = LD_Premium
+                      CESSION.SAR_Base    = "1"
+                      CESSION.Sum_at_Risk = LD_TSIOC
+                      CESSION.Sum_Insured = LD_TSIOC
+                      CESSION.CessStatus  = (IF POLCOM.EndPrem = "*R" THEN "9" ELSE "0")    /* Pending */
+                      CESSION.FoStatus    = "0"
+                      CESSION.Risk_No     = (IF LI_RiskNo = 0 
+                                                THEN (IF NUM-ENTRIES(LC_Risks) = 1 AND LC_Risks <> "*"
+                                                         THEN INTEGER(ENTRY(1,LC_Risks, "|"))
+                                                         ELSE 0)
+                                                ELSE LI_RiskNo)
+                      CESSION.UW_Ret      = LI_QSPct
+                      CESSION.RI_Ret      = (IF PI_UWLevel < 3 OR
+                                                CESSION.RI_Ret = 0 
+                                                THEN LI_QSPct
+                                                ELSE CESSION.RI_Ret)
+                      CESSION.Created_on  = LD_CYDate
+                      CESSION.ACPolShare  = 100.
+               
+               FIND RICOBRSK WHERE RICOBRSK.Class_Code = CESSION.Class_Code
+                               AND RICOBRSK.Path_Seq   = CESSION.Path_Seq
+                               AND RICOBRSK.Risk_No    = CESSION.Risk_No NO-LOCK NO-ERROR.
+               IF AVAILABLE RICOBRSK THEN
+                  ASSIGN CESSION.Risk_ID = RICOBRSK.Risk_ID.
+            END.
+         END.
+         ELSE DO:
+            IF LD_TSIOC = 0 THEN DO:
+               FOR EACH FACESS WHERE FACESS.Pol_SerNo = POLCOM.Pol_SerNo:
+                   DELETE FACESS.
+               END.
+               DELETE CESSION.
+               NEXT.
+            END.
+            ASSIGN CESSION.Cur_Code    = POLCOM.Cur_Code
+                   CESSION.C_Inception = LD_CInception
+                   CESSION.C_Expiry    = (IF LL_SinglePrem THEN LD_RIExpiry ELSE LD_Expiry)
+                   CESSION.NetPremium  = LD_Premium
+                   /* CESSION.SAR_Base    = "1" */
+                   CESSION.Sum_at_Risk = LD_TSIOC
+                   CESSION.Sum_Insured = LD_TSIOC
+                   CESSION.CessStatus  = (IF POLCOM.EndPrem = "*R" THEN "9" ELSE "0")    /* Pending */
+                   CESSION.Risk_No     = (IF LI_RiskNo = 0 
+                                             THEN (IF NUM-ENTRIES(LC_Risks) = 1 AND LC_Risks <> "*"
+                                                      THEN INTEGER(ENTRY(1,LC_Risks, "|"))
+                                                      ELSE 0)
+                                             ELSE LI_RiskNo)
+                   CESSION.UW_Ret      = LI_QSPct
+                   CESSION.RI_Ret      = (IF PI_UWLevel < 3 OR
+                                             CESSION.RI_Ret = 0 
+                                             THEN LI_QSPct
+                                             ELSE CESSION.RI_Ret)
+                   CESSION.Created_on  = LD_CYDate
+                   CESSION.ACPolShare  = 100.
+
+               FIND RICOBRSK WHERE RICOBRSK.Class_Code = CESSION.Class_Code
+                               AND RICOBRSK.Path_Seq   = CESSION.Path_Seq
+                               AND RICOBRSK.Risk_No    = CESSION.Risk_No NO-LOCK NO-ERROR.
+               IF AVAILABLE RICOBRSK THEN
+                  ASSIGN CESSION.Risk_ID = RICOBRSK.Risk_ID.
+         END.
+         /* Check Risk & U/W Level with Strategy */
+         /* DISABLED FOR NOW *********************
+         IF PI_UWLevel < 3 THEN DO:       /* 1st or 2nd U/w is Working  */
+            LC_Work = TRIM(STRING(LI_RiskNo,">>9")).
+            IF NOT CAN-DO(LC_Risks, LC_Work) THEN DO:
+               PC_Status = "6".    /* Send to 3rd U/w */
+            END.
+         END.
+         *****************************************/
+      END.
+      LL_NormalRI = yes.
+   END. /* RI-RECORDS */
+   IF NOT LL_NormalRI THEN RETURN.
+END.
+/* Update Period Premium and Discount */
+   /*** D I S A B L E D - Done in PolPrem.w *******************
+   IF PRODUCT.WholePeriod OR
+      (PRODUCT.Long_Term AND
+       (POLCOM.Expiry - POLCOM.Inception) >= 365) THEN 
+       LD_AllPeriodRatio = 1.
+   ELSE DO:
+      LI_Work = POLCOM.Expiry - POLCOM.Inception.
+      IF LI_Work < 365 AND
+         NOT LL_Amendment AND
+         INDEX("YS", POLCOM.Pay_Frq) > 0 THEN DO:
+         RUN lib\ShortPer.p (POLCOM.Product, INPUT-OUTPUT LI_Work).
+         LD_AllPeriodRatio = LI_Work / 365.
+      END.
+      ELSE DO:
+         RUN lib\DatRatio.p (POLCOM.Inception, POLCOM.Expiry, OUTPUT LD_AllPeriodRatio).
+      END.
+   END.
+   ASSIGN POLCOM.Net_Period = ROUND((POLCOM.Net_Premium * LD_AllPeriodRatio), LI_CurDec).
+   ************* D I S A B L E D ************* */
+   IF POLCOM.Disc_Type < "2" OR
+      (NOT LL_FirstYear AND POLCOM.Disc_Type <> "3")THEN
+      ASSIGN POLCOM.DiscAmt = 0.
+   ELSE DO:
+      IF POLCOM.Disc_Pct > 0 THEN
+         ASSIGN POLCOM.DiscAmt = ROUND(POLCOM.Net_Premium * POLCOM.Disc_Pct / 100, 0).
+   END.  
+
+/********* Check Facultative Status *********/
+ASSIGN LL_RIOK = YES  /* Assume R/I is OK including Facob and Facultative */
+       LD_Placed = 0.
+FOR EACH FACESS WHERE FACESS.Pol_SerNo = POLCOM.Pol_SerNo NO-LOCK:
+    IF FACESS.FCStatus < "4" THEN        /* Confirmed */
+       ASSIGN LD_Placed = LD_Placed + FACESS.CededPct.
+    IF FACESS.CededPct = 0 AND 
+       FACESS.FCStatus < "3" THEN DO:    /* R/I Defined % */
+       ASSIGN LL_RIOK = no.
+       LEAVE.
+    END.
+END.
+IF LD_Placed <> POLCOM.Fac_Share OR
+   NOT LL_RIOK THEN DO:
+   ASSIGN PC_Status = "5"             /* Waiting for R/I Process */
+          PC_Status = (IF LL_TemplateError OR LC_SavedStatus = "0"
+                          THEN "0" ELSE PC_Status).
+   RETURN "".
+END.
+CHECK-RI-CESSIONS:
+FOR EACH CESSION WHERE CESSION.Product   = POLCOM.Product 
+                   AND CESSION.Policy_No = POLCOM.Policy_No
+                   AND CESSION.Pol_SerNo = POLCOM.Pol_SerNo NO-LOCK:
+
+    IF CESSION.REC_type = "9" THEN do: /*cession rejected*/ /*VG*/
+       ASSIGN pc_status  = polcom.STATUS_code.
+       RETURN "".
+    END.
+
+    IF CESSION.Risk_No = 0 THEN DO:
+       ASSIGN PC_Status = "3"
+              PC_Status = (IF LL_TemplateError OR LC_SavedStatus = "0"
+                              THEN "0" ELSE PC_Status).
+       RETURN "".
+    END.
+    
+    IF CESSION.CessStatus < "9" AND
+       CESSION.CessStatus >= "0" THEN DO:  /* # from Proceed */
+       LL_RIOK = no.
+       LEAVE CHECK-RI-CESSIONS.
+    END.
+    DO i = 1 TO 3:
+       IF CESSION.FoSAR[i] > 0 AND
+          INDEX("23",CESSION.FoStatus[i]) > 0 THEN DO:
+          ASSIGN LL_RIOK = no.
+          LEAVE CHECK-RI-CESSIONS.
+       END.
+    END.
+END.
+IF NOT LL_RIOK THEN 
+   ASSIGN PC_Status = (IF PC_Status >= "3" THEN "5" ELSE PC_Status).
+   
+ASSIGN PC_Status = (IF LL_TemplateError OR LC_SavedStatus = "0"
+                       THEN "0" ELSE PC_Status).
+RETURN "".
+
+PROCEDURE GetNextPrem :
+   {insur\GetNextPrem.i}
+END PROCEDURE.
+
+/* eof insur\ValidPrp.p */

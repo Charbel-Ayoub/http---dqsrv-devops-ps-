@@ -1,0 +1,24 @@
+/* =======================================================================
+      FILE: lib\GetUser.p
+   PURPOSE: Get User Based on User No
+    AUTHOR: N. Salloum
+==========================================================================*/
+DEF INPUT  PARAMETER P_UserNo   LIKE USERS.User_No NO-UNDO.
+DEF INPUT  PARAMETER P_Message    AS LOG  NO-UNDO.
+DEF OUTPUT PARAMETER P_UserName   AS CHAR NO-UNDO.
+
+DEF SHARED VAR DQ-LIB1 AS HANDLE NO-UNDO.
+DEF        VAR LC_WORK AS CHAR   NO-UNDO.
+
+FIND USERS WHERE USERS.User_No = P_UserNo NO-LOCK NO-ERROR.
+IF NOT AVAILABLE USERS THEN DO:
+   P_UserName = "*** Not Found ***".
+   IF P_Message THEN
+      {incl\Message.i "RS9111"}  /* User No not Found */
+   RETURN "ERROR".
+END.
+P_UserName = USERS.User_Name.
+   
+RETURN "".
+
+/* EOF lib\GetUser.p */

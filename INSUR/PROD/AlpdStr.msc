@@ -1,0 +1,116 @@
+/*---------------------------------------------------------------------
+  File: Util\ALPARAMS.msc
+----------------------------------------------------------------------*/
+
+/*  BEFORE the MAIN ----------------------------------*/
+PROCEDURE MAIN-START-CODE:
+
+END PROCEDURE.
+
+/*  BEFORE Running Enable_UI in the MAIN-BLOCK -------*/
+PROCEDURE BEFORE-ENABLE_UI:
+   IF pi_serno = 0 THEN DO:
+      FIND PRODSTR WHERE PRODSTR.Product = PC_Prod NO-LOCK NO-ERROR.
+      IF NOT AVAILABLE PRODSTR THEN RETURN "ERROR".
+   END.
+   ELSE DO:
+      FIND POLCOM WHERE POLCOM.POL_SERNO = pi_serno NO-LOCK NO-ERROR.
+      IF NOT AVAILABLE POLCOM THEN RETURN "ERROR".
+      
+      FIND PRODSTR WHERE PRODSTR.Product = PC_Prod 
+                     AND PRODSTR.STR_NO  = POLCOM.STR_NO NO-LOCK NO-ERROR.
+      IF NOT AVAILABLE PRODSTR THEN RETURN "ERROR".
+   END.
+   FIND PRODUCT WHERE PRODUCT.Product = ENTRY(1,PC_Prod,"-") NO-LOCK NO-ERROR.
+   IF NOT AVAILABLE PRODUCT THEN RETURN "ERROR".
+   ASSIGN LC_WORK = PC_PROD.
+   IF NUM-ENTRIES(PC_PROD,"-") > 1 THEN DO:
+      FIND FIRST FLEETPOL WHERE FLEETPOL.POL_SERNO = INT(ENTRY(2,PC_PROD,"-")) NO-LOCK NO-ERROR.
+      IF AVAILABLE FLEETPOL THEN DO:
+         FIND PERSONS WHERE PERSONS.PIN = FLEETPOL.PIN NO-LOCK NO-ERROR.
+         IF AVAILABLE PERSONS THEN DO:
+            LC_WORK = ENTRY(1,PC_PROD,"-") + "-" + ENTRY(1,PERSONS.Maiden," ").
+         END.
+      END.
+   END.
+   
+   ASSIGN lc_product = LC_WORK + "-" + STRING(PRODSTR.str_no,"9999") + " - " + PRODUCT.Prod_Desc.
+   IF pi_serno <> 0 THEN DO:
+      IF pc_profil = "" THEN pc_profil = "...".
+   END.
+   assign lc_derog = TRIM(pc_prod) + "/" + TRIM(pc_profil).
+
+END PROCEDURE.
+
+/*  AFTER Running Enable_UI in the MAIN-BLOCK --------*/
+PROCEDURE AFTER-ENABLE_UI:
+run open_query.
+END PROCEDURE.
+
+/*  BEFORE DISPLAYING &LIST-1 IN MAIN-FRAME ----------*/
+PROCEDURE PRE-MAIN-DISPLAY:
+DO WITH FRAME MAIN-UPDATE-FRAME:
+   ASSIGN LC_PROFil = ENTRY(2,CODES.CODE,"/").
+END.
+END PROCEDURE.
+
+/*  AFTER MOVE IN MAIN-UPDATE-FRAME ------------------*/
+PROCEDURE MAIN-AFTER-MOVE:
+    RUN PRE-MAIN-DISPLAY.
+END PROCEDURE.
+
+/*  BEFORE ADDING a MAIN -----------------------------*/
+PROCEDURE MAIN-PRE-ADD:
+ASSIGN CODES.TBL_NAME = LC_TBLNAME
+       LC_PROFil = "".
+
+END PROCEDURE.
+
+/*  AFTER  ADDING a MAIN -----------------------------*/
+PROCEDURE MAIN-AFTER-ADD:
+DEF BUFFER B-ALPSTR FOR ALPSTR.
+DO WITH FRAME MAIN-UPDATE-FRAME:
+   FOR EACH ALPSTR WHERE ALPSTR.Product = PC_Prod
+                     AND ALPSTR.Str_no  = PRODSTR.str_no NO-LOCK,
+       EACH ALPARAMS WHERE ALPARAMS.ParamKey = ALPSTR.ParamKey
+                       AND ALPARAMS.Profile  <> "0" NO-LOCK:
+       IF (ALPARAMS.VARHIDDEN OR ALPSTR.VARHIDDEN) OR ALPSTR.DEPLPARAM THEN NEXT.
+       CREATE B-ALPSTR.
+       BUFFER-COPY ALPSTR TO B-ALPSTR ASSIGN B-ALPSTR.PRODUCT  = CODES.CODE
+                                             B-ALPSTR.Str_no   = 0.
+   END.
+END.
+END PROCEDURE.
+
+/*  BEFORE EDITING a MAIN ----------------------------*/
+PROCEDURE MAIN-PRE-EDIT:
+END PROCEDURE.
+
+/*  AFTER  EDITING a MAIN ----------------------------*/
+PROCEDURE MAIN-AFTER-EDIT:
+
+END PROCEDURE.
+
+/*  BEFORE DELETING a MAIN ---------------------------*/
+PROCEDURE MAIN-PRE-DELETE:
+DEF VAR LC_CODE AS CHAR NO-UNDO.
+   LC_CODE = (IF PI_SERNO = 0 THEN CODES.CODE ELSE TRIM(PC_PROD) + "/" + TRIM(STRING(PI_SERNO)) ).
+   FOR EACH ALPSTR WHERE ALPSTR.Product = LC_CODE
+                     AND ALPSTR.Str_no  = 0:
+       DELETE ALPSTR.
+   END.
+END PROCEDURE.
+
+/*  AFTER  DELETING a MAIN----------------------------*/
+PROCEDURE MAIN-AFTER-DELETE:
+
+END PROCEDURE.
+
+
+/*  BEFORE CLOSING THIS-PROCEDURE --------------------*/
+PROCEDURE MAIN-CLOSE-CODE:
+IF LL_CHANGES THEN RETURN "ERROR".
+IF pc_profil = "..." THEN pc_profil = "".
+END PROCEDURE.
+
+/* EOF */

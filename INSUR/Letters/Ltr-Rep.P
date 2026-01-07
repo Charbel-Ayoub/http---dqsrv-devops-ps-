@@ -1,0 +1,105 @@
+/*------------------------------------------------------------------------
+         File: Insur\Letters\Ltr-Rep.P
+  Description: Printing Letters
+       Author: A.Khoury
+ 
+------------------------------------------------------------------------*/
+{incl\sysvar.i}
+
+&SCOPED-DEFINE REPORT-LETTER        "ALP-L" + GC_STATION
+&SCOPED-DEFINE LETTER-EQUAL-DLM     "="
+&SCOPED-DEFINE LETTER-SEPAR-DLM     "|"
+
+{INCL\DQ-LOOKUP.I}
+
+DEF INPUT PARAMETER PC_Type    AS char  NO-UNDO.
+
+
+/* REPORT Variables */
+DEF NEW SHARED VAR LC_Type                 AS CHAR NO-UNDO.
+DEF NEW SHARED VAR LC_LtrTyp               AS CHAR NO-UNDO.
+DEF NEW SHARED VAR LC_LtrRef               AS CHAR NO-UNDO.
+DEF NEW SHARED VAR LC_NAME                 AS CHAR NO-UNDO.
+DEF NEW SHARED VAR LC_CurDesc              AS CHAR NO-UNDO.
+DEF NEW SHARED VAR LC_Agency               AS CHAR NO-UNDO.
+DEF NEW SHARED VAR LC_Product              AS CHAR NO-UNDO.
+DEF NEW SHARED VAR LC_PrpCtrt              AS CHAR NO-UNDO.
+DEF NEW SHARED VAR LC_LtrDate              AS CHAR NO-UNDO.
+DEF NEW SHARED VAR LC_disp                 AS CHAR NO-UNDO.
+DEF NEW SHARED VAR LC_SHORT                AS CHAR NO-UNDO.
+DEF NEW SHARED VAR LC_LONG                 AS CHAR NO-UNDO.
+DEF NEW SHARED VAR LC_adr                  AS CHAR NO-UNDO.
+
+/* Local Variable Definitions ---                                       */
+DEF VAR LC_DELEM                AS CHAR NO-UNDO.
+DEF VAR LC_Delm                 AS CHAR init "^" NO-UNDO.                  
+DEF VAR LC_LF                   AS CHAR  NO-UNDO.                  
+/****************************/
+DEF VAR LC_coShort              AS CHAR NO-UNDO.
+DEF VAR LC_Address AS CHAR NO-UNDO. 
+DEF VAR LC_PHONE   AS CHAR NO-UNDO. 
+DEF VAR LC_OTHER   AS CHAR NO-UNDO. 
+DEF VAR LC_aTYPE    AS CHAR NO-UNDO.
+/***************************************/
+     
+
+    ASSIGN LC_DELEM = {&LETTER-EQUAL-DLM} + {&LETTER-SEPAR-DLM}
+           LC_LF = CHR(10).
+    IF PC_Type = "" OR NUM-ENTRIES(PC_TYPE,"/") < 2 THEN RETURN "".
+    ASSIGN LC_LtrTyp = TRIM(ENTRY(1,PC_TYPE,"/"))
+           LC_LtrRef = SUBSTRING(PC_TYPE, LENGTH(ENTRY(1,PC_TYPE,"/")) + 2).
+    FIND LETTERS WHERE Letters.Ltrtype = LC_LtrTyp
+                   and Letters.LtrRef  = LC_LtrRef NO-LOCK NO-ERROR.
+    IF NOT AVAILABLE LETTERS THEN RETURN "Letter not found".
+
+    ASSIGN LC_Type = {&REPORT-LETTER} + ":" + Letters.Ltrtype + "-" + Letters.COR_LANG.
+
+    FIND POLCOM WHERE POLCOM.POL_SERNO = LETTERS.POL_SERNO NO-LOCK NO-ERROR.
+    IF NOT AVAILABLE POLCOM THEN RETURN "Letter not found".
+    FIND FLEETDET WHERE FLEETDET.Rec_Type  = POLCOM.REC_TYPE
+                    AND FLEETDET.Product   = POLCOM.PRODUCT
+                    AND FLEETDET.Policy_No = POLCOM.POLICY_NO NO-LOCK NO-ERROR.
+    IF AVAILABLE FLEETDET THEN DO:
+       FIND FLEETPOL WHERE FLEETPOL.POL_SERNO = FLEETDET.Pol_SerNo NO-LOCK NO-ERROR.
+       FIND POSPROD  WHERE POSPROD.PRODUCT   = FLEETPOL.PRODUCT
+                       AND POSPROD.POLICY_NO = FLEETPOL.POLICY_NO NO-LOCK NO-ERROR.
+    END.
+    RUN lib\GetP_Name.p (POLCOM.PIN,Letters.COR_LANG, NO,OUTPUT LC_NAME). /**/
+    RUN LIB\GETCYDES.P(POLCOM.Cur_Code + Letters.COR_LANG, TRUE, OUTPUT LC_CurDesc).
+   
+    IF Letters.COR_LANG = "2" THEN DO:
+       RUN Lib\GetAagency.P (STRING(POLCOM.AgencyNo,"999"),No,OUTPUT LC_Agency).
+       IF AVAILABLE POSPROD THEN LC_Product = POSPROD.ArbProdName.
+       ELSE RUN Lib\GETAPROD.P (POLCOM.Product,NO,OUTPUT LC_Product).
+       LC_DISP = LC_LtrTyp + "/" + CHR(254) + ENTRY(1,TRIM(LC_LtrRef),"/") + "/"
+                                 +  STRING(INT(ENTRY(2,LC_LtrRef,"/"))).
+    END.
+    ELSE DO: 
+        /*POSPROD.FrnProdName*/
+       RUN Lib\GetAgency.P (STRING(POLCOM.AgencyNo,"999"),No,OUTPUT LC_Agency).
+       IF AVAILABLE POSPROD THEN LC_Product =    POSPROD.EngProdName.
+       ELSE RUN Lib\GETPROD.P (POLCOM.Product,NO,OUTPUT LC_Product).
+       LC_DISP = LC_LtrTyp + "/" + ENTRY(1,TRIM(LC_LtrRef),"/") + "/" + 
+                                   STRING(INT(ENTRY(2,LC_LtrRef,"/"))).
+    END.
+    ASSIGN LC_PrpCtrt  = TRIM(POLCOM.PRODUCT) + "/" + TRIM(STRING(POLCOM.POLICY_NO))
+           LC_LtrDate  = DQ-LOOKUP("OP_DATE",LETTERS.DETAILS,"-1",LC_DELEM).
+    IF LC_LtrDate = "-1" THEN LC_LtrDate = STRING(letters.LtrDate,"99/99/9999").
+    
+    RUN lib\GetParam.p ("_SYSTEM.INI","_CO-ARB-SHORT", OUTPUT LC_coshort).
+    IF RETURN-VALUE <> "" OR  LC_coshort = "" THEN LC_coshort = "Short".
+    FIND PERSONS WHERE PERSONS.PIN = GI_COPIN NO-LOCK NO-ERROR.
+    IF NOT AVAILABLE PERSONS THEN ASSIGN LC_SHORT = "Short"
+                                         LC_LONG  = "Co Name".
+    ELSE ASSIGN LC_SHORT = (IF Letters.COR_LANG = "0" THEN (PERSONS.Maiden) ELSE LC_coshort)
+                LC_LONG  = (IF Letters.COR_LANG = "0" THEN {incl\fullname.i} ELSE (PERSONS.Arab_Name)).
+
+    RUN lib\GetAddress.p (POLCOM.PIN, POLCOM.Adr_Seq, OUTPUT LC_Address, OUTPUT LC_PHONE, OUTPUT  LC_OTHER, OUTPUT LC_aTYPE).
+    IF RETURN-VALUE <> "" THEN LC_adr = "".
+    ELSE LC_adr = REPLACE(LC_Address,"-",LC_LF) + LC_LF + REPLACE(LC_PHONE,"-",LC_LF) + LC_LF + LC_OTHER.
+/*IF gl_develop THEN MESSAGE "INSUR\LETTERS\REP-" + LC_LtrTyp + ".P".*/
+    /*MESSAGE "LC_LtrTyp: " LC_LtrTyp.*/
+    RUN VALUE("INSUR\LETTERS\REP-" + LC_LtrTyp + ".P") (BUFFER LETTERS,PC_Type).
+    IF RETURN-VALUE <> "" THEN RETURN RETURN-VALUE.
+    
+RETURN "".

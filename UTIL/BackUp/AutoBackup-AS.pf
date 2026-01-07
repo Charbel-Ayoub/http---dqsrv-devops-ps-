@@ -1,0 +1,21 @@
+##-------------------------------------------------------------------------
+##                     AUTOMATED DATABASE BACKUP.INI FILE
+##               (c) 2004, Data Quest sal. All rights reserved.
+##
+## File: AutoBackup-AS.pf
+## Note: Used with Database started using AdminServer
+## Site: <companyname>
+## Date: __ / __ / ____
+##-------------------------------------------------------------------------
+-Bt         5000                            # Temp-Table Buffers
+-cpinternal 1256                            # Internal Code Page
+-cpstream   1256                            # Stream Code Page
+-d          dmy                             # Date-Format
+-l          1000                            # Local Buffer Size/KB
+-mmax       8192                            # Maximum Memory/KB
+-p          util\backup\AutoBackup-AS.p     # Startup Procedure
+-stsh       3                               # Stash Area/KB
+-T          C:\IMS                          # Temp Directory
+-TB         31                              # Speed Sort/KB
+-TM         32                              # Merge Number/KB
+

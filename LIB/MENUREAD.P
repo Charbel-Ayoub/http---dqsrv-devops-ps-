@@ -1,0 +1,516 @@
+/* -----------------------------------------------------------------------
+         File:  \dqprog\lib\MenuRead.p         
+  Description:  - Reads a MENU Text File (*.MNU),
+                - Creates the Dynamic Menu by Calling \dqprog\lib\MenuCre.p
+   Parameters:  INPUT       menu_name   Menu Name.                
+       Author:  N. Salloum
+-------------------------------------------------------------------------*/
+{incl\sysvar.i}
+
+DEF INPUT PARAMETER menu_name AS CHAR NO-UNDO.
+
+&SCOPED-DEFINE MY-FRAME       MENU-FRAME
+
+DEF VAR OLD-WINDOW     AS WIDGET-HANDLE  NO-UNDO.
+DEF VAR MENU-WINDOW    AS WIDGET-HANDLE  NO-UNDO.
+DEF VAR LH_MENU-BAR    AS WIDGET-HANDLE  NO-UNDO.
+DEF VAR LH_FIRST-CHILD AS WIDGET-HANDLE  NO-UNDO.
+DEF VAR LI_AutoQuit    AS INTEGER        NO-UNDO.
+
+DEF STREAM sMenu.
+DEF VAR LC_Work     AS CHAR NO-UNDO.
+DEF VAR menu_desc   AS CHAR NO-UNDO.
+DEF VAR menu_line   AS CHAR NO-UNDO.
+DEF VAR menu_title  AS CHAR NO-UNDO.
+DEF VAR LC_AREA3    AS CHAR NO-UNDO.
+DEF VAR LC_CoLogo   AS CHAR NO-UNDO.
+DEF VAR LL_Access   AS LOG  NO-UNDO.
+DEF VAR LL_CanBlock AS LOG  NO-UNDO.
+DEF VAR LL_StayIn   AS LOG  NO-UNDO.
+DEF VAR LL_Y2K      AS LOG  NO-UNDO.
+
+{\dqprog\lib\MenuCre.i}
+RUN lib\SysParam.p ("_SYSTEM.INI", "_Y2K-TESTING", OUTPUT LC_Work).
+IF RETURN-VALUE = "" THEN LL_Y2K = (LC_Work = "yes").
+ASSIGN OLD-WINDOW = ACTIVE-WINDOW:handle
+       OLD-WINDOW:visible = no
+       LC_CoLogo = trim(PDBName("ims"))
+       LC_CoLogo = "gui\" + substr(LC_CoLogo, r-index(LC_CoLogo, "\") + 1) +
+                   (IF LL_Y2K THEN "2.bmp" ELSE "1.bmp").
+CREATE WIDGET-POOL.
+
+/***************************/
+DEFINE BUTTON IMG-MAIL 
+     IMAGE-UP FILE "icons\Mail01":U
+     LABEL "Mail" 
+     SIZE 8 BY 1.86 TOOLTIP "Press me to read your mail...".
+
+DEFINE IMAGE CLIENT-IMG
+     FILENAME LC_CoLogo
+     SIZE 110 BY 7.3.
+
+DEFINE IMAGE DQLOGO-IMG
+     FILENAME "gui/logoIMS"
+     SIZE 28 BY 9.
+
+DEFINE VARIABLE LC_Mail AS CHARACTER FORMAT "X(256)":U INITIAL " You have mail" 
+      VIEW-AS TEXT 
+     SIZE 30.8 BY .62
+     BGCOLOR 15 FGCOLOR 12 FONT 4 NO-UNDO.
+
+DEFINE FRAME MENU-FRAME
+     DQLOGO-IMG AT ROW 6 COL 50
+     CLIENT-IMG AT ROW 14.2 COL 1
+  /* IMG-MAIL   AT ROW 20.43 COL 116.4
+     LC_Mail    AT ROW 21.57 COL 52.2 COLON-ALIGNED NO-LABEL */
+     IMG-MAIL   AT ROW 1.13 COL 119.0
+     LC_Mail    AT ROW 3.37 COL 94.2 COLON-ALIGNED NO-LABEL
+     WITH 1 DOWN NO-BOX KEEP-TAB-ORDER OVERLAY 
+         SIDE-LABELS NO-UNDERLINE THREE-D 
+         AT COL 1 ROW 1
+         bgcolor 15
+         SIZE 126.2 BY 21.88
+         FONT 8.
+/*** Load MENU Structure ***/
+
+ASSIGN DQLOGO-IMG:TOOLTIP = chr(169) + " 1997, Data Quest"
+       CLIENT-IMG:TOOLTIP = GC_CoName.
+
+INPUT FROM value(menu_name).
+IMPORT UNFORMATTED menu_line.
+
+IF CAPS(SUBSTR(menu_line,1,10)) = "MENU_NAME="
+   THEN ASSIGN menu_title = SUBSTR(menu_line,11).
+   ELSE menu_desc = menu_line.
+
+REPEAT:
+    IMPORT UNFORMATTED menu_line.
+    menu_desc = menu_desc + "," + menu_line.
+END.
+
+INPUT STREAM sMenu CLOSE.
+
+IF SUBSTR(menu_desc,1,1) = "," THEN 
+   menu_desc = SUBSTR(menu_desc, 2).
+
+/*** create the Window ***/ 
+
+CREATE WINDOW MENU-WINDOW ASSIGN
+         HIDDEN           = yes
+         TITLE            = menu_title
+         COLUMN           = 1.00
+         ROW              = 1.00
+         HEIGHT           = 22
+         WIDTH            = 126.2
+         MAX-HEIGHT       = 22
+         MAX-WIDTH        = 126.2
+         VIRTUAL-HEIGHT   = 22
+         VIRTUAL-WIDTH    = 126.2
+         RESIZE           = no
+         SCROLL-BARS      = no
+         STATUS-AREA      = no     /* yes */
+         BGCOLOR          = ?
+         FGCOLOR          = ?
+         MESSAGE-AREA     = no
+         THREE-D          = yes
+         SENSITIVE        = yes.
+
+ASSIGN MENU-WINDOW:HIDDEN = no.
+
+ASSIGN CURRENT-WINDOW                = MENU-WINDOW 
+       THIS-PROCEDURE:CURRENT-WINDOW = MENU-WINDOW.
+
+PAUSE 0 BEFORE-HIDE.
+
+/*** Triggers ***/
+
+ON CLOSE OF THIS-PROCEDURE 
+DO:
+   IF VALID-HANDLE(MENU-WINDOW) THEN DELETE WIDGET MENU-WINDOW.
+   ASSIGN OLD-WINDOW:visible = yes.
+   APPLY "ENTRY" TO OLD-WINDOW.
+   IF THIS-PROCEDURE:PERSISTENT THEN DELETE PROCEDURE THIS-PROCEDURE.
+END.
+
+ON WINDOW-CLOSE OF MENU-WINDOW 
+DO:
+   RUN Exit.
+   RETURN NO-APPLY.
+END.
+
+ON ENDKEY, END-ERROR OF MENU-WINDOW ANYWHERE
+DO:
+   RETURN NO-APPLY.
+END.
+
+ON HELP OF MENU-WINDOW ANYWHERE
+DO:
+   RUN help\MenuHlp.p (SELF).
+END.
+
+ON CHOOSE OF IMG-MAIL IN FRAME MENU-FRAME /* Mail */
+DO:
+   RUN util\ReadMail.w.
+   RUN CheckMail.
+   RUN CheckAccess.  
+END.
+
+/*** Build Menu ***/
+
+/* RUN lib\MenuCre.p(menu_desc, MENU-WINDOW, ",", "|"). */
+
+ASSIGN par_handle = MENU-WINDOW
+       num_items  = num-entries(menu_desc,main_del).
+
+CREATE MENU mb 
+       ASSIGN popup-only = (par_handle:type <> "Window").
+
+RUN CREATE(1,mb).
+
+par_handle:menu-bar   = mb.
+
+MAIN-BLOCK:
+DO: /* ON ERROR   UNDO MAIN-BLOCK, LEAVE MAIN-BLOCK
+   ON END-KEY UNDO MAIN-BLOCK, LEAVE MAIN-BLOCK: */
+
+   DEF VAR hStatus      AS WIDGET-HANDLE NO-UNDO.
+   DEF VAR iCount       AS INTEGER       NO-UNDO.
+
+   RUN lib\CanDoIt.p  ("Liscence", "BlockAccess", OUTPUT LL_CanBlock).
+   
+   FIND USERS WHERE USERS.User_Id = GC_UserID NO-LOCK NO-ERROR.
+   IF NOT AVAILABLE USERS THEN QUIT.
+   LI_AutoQuit = (IF USERS.Auto_Quit = 0 THEN 60 ELSE (USERS.Auto_Quit * 60)).
+
+   RUN Enable_Menu.
+   /**** DISABLE STATUS ***********************************
+   RUN lib\_status.p
+        (MENU-WINDOW,         /* Parent Window   */
+         "40,10,25",        /* Size of Boxes   */
+         yes,               /* Show Top bar    */
+         4,                 /* Font            */
+         OUTPUT hStatus,    /* Handle of Frame */
+         OUTPUT iCount).    /* Boxes Created   */
+   
+   Assign hStatus:VISIBLE = yes
+          LC_AREA3 = (IF GL_DEMO THEN "(Demo) " ELSE "") +
+                     (IF GL_DEVELOP 
+                         THEN "Developer"
+                         ELSE (IF GL_ADMIN THEN "Admin"
+                                           ELSE GC_UserID)) +
+                         " /WS" + GC_Agency + "-" + GC_Station.
+   RUN lib\_statdsp.p (hStatus, 1, 
+                     chr(169) + " 1997 Data Quest. All rights reserved.").
+   RUN lib\_statdsp.p (hStatus, 2, STRING(TODAY, "99/99/9999")).
+   RUN lib\_statdsp.p (hStatus, 3, LC_AREA3).
+   ************************************************************************/
+   
+   ASSIGN GH_MNU-PROCEDURE = THIS-PROCEDURE
+          LH_MENU-BAR      = MENU-WINDOW:MENU-BAR
+          LH_FIRST-CHILD   = LH_MENU-BAR:FIRST-CHILD.
+   HIDE IMG-MAIL LC_Mail IN FRAME MENU-FRAME.
+      
+   APPLY "ENTRY" TO mb.
+   RUN CheckMail.
+   IF IMG-Mail:VISIBLE THEN DO:
+      IMG-MAIL:TOOLTIP = "IMS Mail".
+   END.
+   
+   WAIT-FOR CLOSE OF THIS-PROCEDURE.
+   
+   /****** DISABLED 
+   REPEAT:
+      WAIT-FOR CLOSE OF THIS-PROCEDURE PAUSE LI_AutoQuit.
+      RUN CheckRunning.
+      IF RETURN-VALUE = "QUIT" THEN DO:
+         LI_AutoQuit = -1.
+         LEAVE.
+      END.
+   END.
+   APPLY "CLOSE" TO THIS-PROCEDURE.
+   *****************/
+END.
+IF LI_AutoQuit = -1 THEN RETURN "QUIT".
+RETURN "".
+
+
+/****************************** Internal Procedures ************************/
+
+PROCEDURE Enable_Menu:
+   ENABLE DQLOGO-IMG CLIENT-IMG 
+     WITH FRAME MENU-FRAME 
+       IN WINDOW MENU-WINDOW.
+
+   ENABLE ALL 
+       IN WINDOW MENU-WINDOW.
+   VIEW MENU-WINDOW.
+END PROCEDURE.
+
+PROCEDURE Hide_Menu:
+   ASSIGN MENU-WINDOW:VISIBLE = no.
+END PROCEDURE.
+
+PROCEDURE Execute:
+  DEF VAR LC_PROGRAM        AS CHAR NO-UNDO.
+  DEF VAR LL_OKRUN          AS LOG NO-UNDO.
+  DEF VAR LI_STACK          AS INT NO-UNDO.
+  
+  ASSIGN GH_MENU-ITEM = SELF:HANDLE
+         LC_PROGRAM   = ENTRY(1, SELF:PRIVATE-DATA).
+    
+/*
+  DEF VAR LH_WINDOW         AS WIDGET-HANDLE NO-UNDO.
+  DEF VAR LH_PARENT         AS WIDGET-HANDLE NO-UNDO.
+  ASSIGN LH_WINDOW = SELF:WINDOW
+         LH_PARENT = SELF:PARENT.
+  MESSAGE "LABEL: " SELF:LABEL SKIP
+        "PRIVATE-DATA: " SELF:PRIVATE-DATA SKIP
+        "PARENT: " SELF:PARENT SKIP
+        "  NAME: " LH_PARENT:NAME SKIP
+        " LABEL: " LH_PARENT:LABEL SKIP
+        "HANDLE: " SELF:HANDLE SKIP
+        "WINDOW: " SELF:WINDOW SKIP
+        LH_WINDOW:NAME
+     VIEW-AS ALERT-BOX INFOR.
+*/  
+
+  IF LC_PROGRAM = "Exit" THEN DO:
+     RUN Exit.
+     RETURN.
+  END.
+     
+  LL_OKRUN = True.
+  /* DISABLED: NO PASSWORD ON MENUS
+  IF SUBSTR(ENTRY(2,SELF:PRIVATE-DATA),2) <> "" THEN
+     RUN lib\GetPwd.p(TRIM(SUBSTR(ENTRY(2,SELF:PRIVATE-DATA)),2), OUTPUT LL_OKRUN).
+  */
+
+  IF LL_OKRUN THEN DO:
+     RUN CheckAccess.
+     IF LL_StayIn THEN DO:
+        ASSIGN GI_RUNNING  = GI_RUNNING + 1
+               SELF:SENSITIVE = IF ENTRY(4, SELF:PRIVATE-DATA) = "H" 
+                                   THEN no ELSE yes.
+        IF ENTRY(4, SELF:PRIVATE-DATA) = "N" THEN DO:
+           ASSIGN GI_RUNNING = MAXIMUM(0,GI_RUNNING - 1)
+                  MENU-WINDOW:VISIBLE = no.
+           RUN VALUE(LC_PROGRAM).
+           ASSIGN MENU-WINDOW:VISIBLE = yes.
+        END.
+        ELSE DO:
+           RUN VALUE(LC_PROGRAM) PERSISTENT.
+        END.
+     END.
+  END.
+
+END PROCEDURE.
+
+PROCEDURE Exit:                         /* Trigger procedure for "Exit" */
+   DEF VAR LL_EXIT      AS LOG       NO-UNDO.
+   DEF VAR LC_EXIT      AS CHAR      NO-UNDO.
+   DEF VAR LH_FirstProc AS HANDLE    NO-UNDO.
+   DEF VAR LH_FirstOne  AS HANDLE    NO-UNDO.
+   DEF VAR LH_WinHandle AS HANDLE    NO-UNDO.
+   DEF VAR LL_WORK      AS LOG       NO-UNDO.
+   ASSIGN LH_FirstProc = SESSION:FIRST-PROCEDURE
+          LH_FirstOne  = SESSION:FIRST-PROCEDURE.
+   DO WHILE VALID-HANDLE(LH_FirstProc):
+      IF LH_FirstProc:PRIVATE-DATA <> ? AND
+         LH_FirstProc:PRIVATE-DATA <> "" THEN DO:
+         MESSAGE "You still have at least 1 Running" SKIP
+                 "Process that has to be Closed!"    SKIP(1)
+                 /* "1st: "  + LH_FirstOne:FILENAME     SKIP
+                 "File: " + LH_FirstProc:FILENAME    SKIP
+                 "Data: " + LH_FirstProc:PRIVATE-DATA */
+            VIEW-AS ALERT-BOX ERROR IN WINDOW MENU-WINDOW.
+         ASSIGN LH_WinHandle = LH_FirstProc:CURRENT-WINDOW.
+         IF VALID-HANDLE(LH_WinHandle) THEN
+            ASSIGN LH_WinHandle:WINDOW-STATE = 3
+                   LL_WORK = LH_WinHandle:MOVE-TO-TOP().
+         RETURN "".
+      END.
+      LH_FirstProc = LH_FirstProc:NEXT-SIBLING.
+   END.
+   APPLY "CLOSE" TO THIS-PROCEDURE.
+END PROCEDURE.
+
+PROCEDURE CheckRunning:
+   DEF VAR LH_FirstProc  AS HANDLE    NO-UNDO.
+   DEF VAR LH_FirstOne   AS HANDLE    NO-UNDO.
+   ASSIGN LH_FirstProc = SESSION:FIRST-PROCEDURE
+          LH_FirstOne  = SESSION:FIRST-PROCEDURE.
+   DO WHILE VALID-HANDLE(LH_FirstProc):
+      IF LH_FirstProc:PRIVATE-DATA <> ? AND
+         LH_FirstProc:PRIVATE-DATA <> "" THEN RETURN "".
+      LH_FirstProc = LH_FirstProc:NEXT-SIBLING.
+   END.
+   RETURN "QUIT".
+END.
+
+PROCEDURE CREATE:
+  DEF INPUT PARAMETER level   AS INT        NO-UNDO.
+  DEF INPUT PARAMETER mparent AS WIDGET     NO-UNDO.
+
+  {\dqprog\lib\SecurDef.i}              /* Define Security Variables */
+    
+  REPEAT WHILE i <= num_items:
+  
+    ASSIGN main_ENTRY = ENTRY(i, menu_desc , main_del).
+    IF num-entries(main_ENTRY,detail_del) <= 1 THEN
+       main_ENTRY = main_ENTRY + detail_del + "  ".
+    IF num-entries(main_ENTRY,detail_del) = 2 THEN
+       main_ENTRY = main_ENTRY + detail_del + "".
+    
+    ASSIGN main_label = ENTRY(1, main_ENTRY, detail_del)
+           flag       = ENTRY(2, main_ENTRY, detail_del)
+           lbl        = trim(substr(main_label,level))
+           pgm        = ENTRY(3, main_ENTRY, detail_del)
+           i          = i + 1.
+    flag = (IF flag = "S" OR 
+               NOT CAN-DO(flags,trim(flag))
+               THEN "H" ELSE flag).
+    IF NOT CAN-DO(flags,trim(flag)) THEN DO:
+       MESSAGE "Bad flags in Menu ENTRY """ +
+               main_ENTRY + """. Flag =" flag + "."
+               "Should be one of" substr(flags,2) "or blank."
+          VIEW-AS ALERT-BOX MESSAGE BUTTONS OK.
+    END.
+
+    IF i <= num_items THEN DO:
+       ASSIGN next_ENTRY = ENTRY(i, menu_desc, main_del)
+              next_label = ENTRY(1, next_ENTRY, detail_del)
+              next_level = 2 + length(next_label) -
+                               length(trim(next_label + "X","-")).
+    END.
+    ELSE 
+       next_level = level - 1.
+
+    IF next_level = level + 1 THEN DO:
+       CREATE sub-menu mh ASSIGN
+              parent    = mparent
+              label     = lbl
+              sensitive = True.
+
+       RUN CREATE(next_level,mh).
+
+       IF next_level < level THEN RETURN.
+    END.
+    ELSE DO:
+          j = INDEX(flag,"R").
+          IF j = 0 THEN j = - INDEX(flag,"S").
+          IF j <> 0 THEN DO:
+             CREATE menu-item mh 
+                    ASSIGN parent    = mparent
+                           subtype   = (IF j > 0 THEN "RULE" ELSE "SKIP").
+          END.
+          ELSE 
+             ADD-ITEM: 
+             DO:
+                IF ENTRY(3,main_ENTRY,detail_del) = "" AND
+                   lbl <> "E&xit" THEN DO:
+                   ASSIGN pgm = "notyet".
+                END.
+                ELSE 
+                   pgm = ENTRY(3,main_ENTRY,detail_del).
+
+                ASSIGN LC_MODULE  = pgm
+                       LC_BUTTON  = "View"
+                       LC_BTNDESC = "Menu Access"
+                       LC_RESULT  = "0,".
+
+                FIND MODULES WHERE MODULES.Module = pgm NO-LOCK NO-ERROR.
+                IF NOT AVAILABLE MODULES THEN
+                   IF NOT GL_DEVELOP THEN LEAVE ADD-ITEM.
+
+                {\dqprog\lib\SecurChk.i flag}        /* Check Security */
+
+                ASSIGN pgm = (IF lbl = "E&xit" 
+                                 THEN "Exit" 
+                                 ELSE MODULES.Pathname + Modules.Program).
+
+                CREATE MENU-ITEM mh 
+                       ASSIGN PARENT       = mparent
+                              PRIVATE-DATA = pgm + "," + 
+                                             SUBSTR(LC_RESULT,3) + "," + 
+                                             MODULES.Module + "," +
+                                         IF INDEX(flag, "H") > 0 THEN "H" ELSE "N"
+                              LABEL        = lbl
+                              SENSITIVE    = 
+                                 IF GL_DEVELOP 
+                                    THEN (pgm <> "lib\notyet.p")
+                                    ELSE ((MODULES.Module_Status = 2) AND
+                                          (SUBSTR(LC_RESULT,1,1) = "1") AND
+                                          (pgm <> "lib\notyet.p")) OR (lbl = "E&xit")
+                       TRIGGERS:
+                            ON CHOOSE PERSISTENT RUN Execute IN THIS-PROCEDURE.
+                       END.
+
+                j = INDEX(flag,"C").
+                IF j = 0 THEN j = - INDEX(flag,"U").
+                IF j <> 0 THEN DO:
+                   ASSIGN mh:toggle-box = yes
+                          mh:checked    = (j > 0).
+                END.
+             END.
+
+          IF      next_level = level THEN 
+             NEXT.
+          ELSE 
+             IF next_level < level THEN 
+                RETURN.
+             ELSE DO:
+                MESSAGE "Menu syntax error found in ENTRY """ +
+                         main_ENTRY + """ or """ + next_ENTRY + """"
+                   VIEW-AS ALERT-BOX MESSAGE BUTTONS OK.
+             END.
+    END.
+
+  END.
+
+END PROCEDURE.
+
+PROCEDURE CheckAccess:
+ DEF VAR LC_Work    AS CHAR NO-UNDO.
+ DEF VAR i          AS INT  NO-UNDO.
+ DO WITH FRAME MENU-FRAME:
+   LL_StayIn = yes.
+   RUN lib\SysParam.p ("_SYSTEM.INI", "_SYSTEM-ACCESS", OUTPUT LC_Work).
+   IF RETURN-VALUE = "ERROR" THEN 
+      LL_Access = no.
+   ELSE
+      LL_Access = (LC_Work = "yes").
+
+   IF NOT LL_Access AND
+      NOT LL_CanBlock THEN DO:
+      MESSAGE "Access to IMS is Prohibited for Now." SKIP(1)
+              "This is Due to a Process that requires" SKIP
+              "Exclusive Access to the IMS Database." SKIP(1)
+              "Once this Process is Done, Access will" SKIP
+              "be Restored again. Please, Close ALL" SKIP
+              "the Processes you're running and Quit." SKIP(1)
+              "  For more information, Please Check" SKIP
+              "     with the System Administrator," SKIP(1)
+              "  THANK YOU FOR YOUR PATIENCE." SKIP(1)
+         VIEW-AS ALERT-BOX INFORMATION
+        TITLE "You're Kindly Requested to Quit IMS".
+      LL_StayIn = no.
+      RETURN "ERROR".
+   END.
+   /*
+   RUN CheckMail.
+   IF LC_Mail:VISIBLE THEN DO i = 1 to 10:
+      IF SUBSTR(LC_Mail:SCREEN-VALUE,1,60) = FILL(" ",60) THEN
+         LC_Mail:SCREEN-VALUE = LC_Mail.
+      ELSE
+         LC_Mail:SCREEN-VALUE = " " + LC_Mail:SCREEN-VALUE.
+   END.
+   */
+ END.
+ RETURN "".
+END PROCEDURE.
+
+PROCEDURE CheckMail :
+{util\CheckMail.i}
+END PROCEDURE.
+
+/* eof \dqprog\lib\MenuRead.p */

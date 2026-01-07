@@ -1,0 +1,232 @@
+/*---------------------------------------------------------------------
+         File: acc\gl\UpAccBBF.p
+       Author: Nabil J. Salloum
+         DATE: June 14, 1998
+      Purpose: Adjust BBF in Current Year for All Accounts
+               involved in a Document Posted in Previous Year.
+    Parameter: DOC-RECID    RECID(GLDOCHDR)
+         Note: Document Must be Posted.
+----------------------------------------------------------------------*/
+{incl\sysvar.i}
+
+DEF INPUT PARAMETER DOC-RECID  AS RECID  NO-UNDO.
+   
+&SCOPED-DEFINE GL-END-YEAR      "_GL-END-YEAR"
+
+DEF VAR LC_WORK     AS CHAR NO-UNDO.
+DEF VAR LC_PLGLNO   AS CHAR NO-UNDO.
+DEF VAR LC_MsgHdr   AS CHAR NO-UNDO.
+DEF VAR LD_Date     AS DATE NO-UNDO.
+DEF VAR iRetries    AS INT   NO-UNDO.
+DEF VAR iMaxRetries AS INT   NO-UNDO.
+
+DEF BUFFER B-TPACCTF FOR TPACCTF.
+DEF BUFFER B-LEDGER  FOR LEDGER.
+
+{incl\GetCur.i}
+
+ASSIGN iRetries    = 0
+       iMaxRetries = 20
+       LC_MsgHdr = "Adjusting A/c BBF in Current Year".
+RUN lib\GetGLAcc.p ({&GL-END-YEAR} , "EOY-PL-CLOSING", 
+                    "", OUTPUT LC_PLGLNO).
+IF RETURN-VALUE = "ERROR" THEN RETURN "ERROR".
+
+ADJUST-BBF:
+   DO TRANSACTION 
+      ON ERROR   UNDO ADJUST-BBF, RETURN "ERROR"
+      ON QUIT    UNDO ADJUST-BBF, RETURN "ERROR"
+      ON STOP    UNDO ADJUST-BBF, RETURN "ERROR"
+      ON ENDKEY  UNDO ADJUST-BBF, RETURN "ERROR":
+
+      /* CONTROL RETRIES CAUSED BY LOCKED RECORDS */
+      IF RETRY THEN DO:
+         iRetries = iRetries + 1.
+         IF iRetries > iMaxRetries THEN DO:
+            MESSAGE "Another User is Locking an A/c that is needed"  SKIP
+                    "to ADJUST an Account of used in your Document." SKIP(1)
+                    "I've Retried Posting" STRING(iRetries,">>9") "times" SKIP
+                    "and the A/c is STILL LOCKED." SKIP(1)
+                    "Please, Retry your Operation Sometimes Later." SKIP(1)
+               VIEW-AS ALERT-BOX WARNING.
+            UNDO ADJUST-BBF, RETURN "ERROR".
+         END.
+      END.
+
+      FIND GLDOCHDR WHERE RECID(GLDOCHDR) = DOC-RECID NO-LOCK NO-ERROR.
+      IF NOT AVAILABLE GLDOCHDR THEN DO:
+         MESSAGE "Passed Document Record ID Not Found!" SKIP (1)
+                 "Please Inform System Admin." SKIP(1)
+            VIEW-AS ALERT-BOX ERROR
+           TITLE LC_MsgHdr.
+         UNDO ADJUST-BBF, RETURN "ERROR".
+      END.
+      IF NOT GLDOCHDR.Posted THEN DO:
+         MESSAGE "Previous Year Document was Not Posted!" SKIP(1)
+                 "Wrong Call to Routine... Call Data Quest." SKIP(1)
+            VIEW-AS ALERT-BOX ERROR
+           TITLE LC_MsgHdr.
+         UNDO ADJUST-BBF, RETURN "ERROR".
+      END.
+      IF YEAR(GLDOCHDR.Doc_Date) <> (INTEGER(GC_Fiscal) - 1) THEN DO:
+         MESSAGE "Document Should Belong to Previous Year!" SKIP(1)
+                 "Wrong Call to Routine... Call Data Quest." SKIP(1)
+            VIEW-AS ALERT-BOX ERROR
+           TITLE LC_MsgHdr.
+         UNDO ADJUST-BBF, RETURN "ERROR".
+      END.
+      FOR EACH GLDOCDET OF GLDOCHDR NO-LOCK:
+          IF GLDOCDET.Third_Party THEN DO:
+             /*** UPDATE 3rd Party Account ***/
+             /* Don't recall why the following disable code was done,
+                it doesn't seem right to me now, but i'll keep it just
+                in case something goes wrong when disabled.  
+                Nabil 
+
+             FIND B-TPACCTF WHERE B-TPACCTF.Fiscal_Year = GLDOCDET.Fiscal_Year
+                              AND B-TPACCTF.PIN         = GLDOCDET.PIN
+                              AND B-TPACCTF.PIN_Seq     = GLDOCDET.PIN_Seq
+                             NO-LOCK NO-ERROR.
+             IF NOT AVAILABLE B-TPACCTF THEN DO:
+                IF LOCKED B-TPACCTF THEN DO:
+                   UNDO ADJUST-BBF, RETRY ADJUST-BBF.
+                END.
+                ELSE DO:
+                   MESSAGE "3rd Party A/c Balances Record Not Found!"
+                      VIEW-AS ALERT-BOX ERROR
+                     TITLE LC_MsgHdr.
+                   UNDO ADJUST-BBF, RETURN "ERROR".
+                END.
+             END.
+             */
+             FIND TPACCTF WHERE TPACCTF.Fiscal_Year = GC_Fiscal
+                            AND TPACCTF.PIN         = GLDOCDET.PIN
+                            AND TPACCTF.PIN_Seq     = GLDOCDET.PIN_Seq
+                           EXCLUSIVE NO-WAIT NO-ERROR.
+             IF NOT AVAILABLE TPACCTF THEN DO:
+                IF LOCKED TPACCTF THEN DO:
+                   UNDO ADJUST-BBF, RETRY ADJUST-BBF.
+                END.
+                ELSE DO:
+                   MESSAGE "3rd Party A/c" GLDOCDET.PIN "-" GLDOCDET.PIN_Seq "Balances Not Found for Fiscal:" GC_Fiscal SKIP(1)
+                      VIEW-AS ALERT-BOX ERROR
+                     TITLE LC_MsgHdr.
+                   UNDO ADJUST-BBF, RETURN "ERROR".
+                END.
+             END.
+             IF GLDOCDET.FC_Amount < 0 THEN
+                ASSIGN TPACCTF.FC_Debit[13]  = TPACCTF.FC_Debit[13]  - GLDOCDET.FC_Amount
+                       TPACCTF.FC_Debit[14]  = TPACCTF.FC_Debit[14]  - GLDOCDET.FC_Amount.
+             ELSE 
+                ASSIGN TPACCTF.FC_Credit[13] = TPACCTF.FC_Credit[13] + GLDOCDET.FC_Amount
+                       TPACCTF.FC_Credit[14] = TPACCTF.FC_Credit[14] + GLDOCDET.FC_Amount.
+
+             IF GLDOCDET.LC_Amount < 0 THEN
+                ASSIGN TPACCTF.LC_Debit[13]  = TPACCTF.LC_Debit[13]  - GLDOCDET.LC_Amount
+                       TPACCTF.LC_Debit[14]  = TPACCTF.LC_Debit[14]  - GLDOCDET.LC_Amount.
+             ELSE 
+                ASSIGN TPACCTF.LC_Credit[13] = TPACCTF.LC_Credit[13] + GLDOCDET.LC_Amount
+                       TPACCTF.LC_Credit[14] = TPACCTF.LC_Credit[14] + GLDOCDET.LC_Amount.
+
+             IF GLDOCDET.CC_Amount < 0 THEN
+                ASSIGN TPACCTF.CC_Debit[13]  = TPACCTF.CC_Debit[13]  - GLDOCDET.CC_Amount
+                       TPACCTF.CC_Debit[14]  = TPACCTF.CC_Debit[14]  - GLDOCDET.CC_Amount.
+             ELSE 
+                ASSIGN TPACCTF.CC_Credit[13] = TPACCTF.CC_Credit[13] + GLDOCDET.CC_Amount
+                       TPACCTF.CC_Credit[14] = TPACCTF.CC_Credit[14] + GLDOCDET.CC_Amount.
+
+          END.  /*** END UPDATE 3rd Party Account ***/
+
+          /*** UPDATE G/Ledger Account ***/
+          ASSIGN LC_Work = SUBSTR(GLDOCDET.GL_NO,1,1).
+          IF LC_Work = "6" OR
+             LC_Work = "7" THEN DO:
+             /* G/L Document concerns Profit and Loss Previous year */
+             FIND LEDGER WHERE LEDGER.Fiscal_Year = GC_Fiscal
+                           AND LEDGER.GL_NO       = LC_PLGLNO
+                           EXCLUSIVE NO-WAIT NO-ERROR.
+             IF NOT AVAILABLE LEDGER THEN DO:
+                IF LOCKED LEDGER THEN DO:
+                   UNDO ADJUST-BBF, RETRY ADJUST-BBF.
+                END.
+                ELSE DO:
+                   MESSAGE "EOY Profit and Loss Ledger A/c" LC_PLGLNO "Not Found for Fiscal:" GC_Fiscal SKIP(1)
+                      VIEW-AS ALERT-BOX ERROR
+                     TITLE LC_MsgHdr.
+                   UNDO ADJUST-BBF, RETURN "ERROR".
+                END.
+             END.
+             IF GLDOCDET.FC_Amount < 0 THEN
+                ASSIGN LEDGER.FC_Debit[13]  = LEDGER.FC_Debit[13]  - GLDOCDET.LC_Amount
+                       LEDGER.FC_Debit[14]  = LEDGER.FC_Debit[14]  - GLDOCDET.LC_Amount.
+             ELSE 
+                ASSIGN LEDGER.FC_Credit[13] = LEDGER.FC_Credit[13] + GLDOCDET.LC_Amount
+                       LEDGER.FC_Credit[14] = LEDGER.FC_Credit[14] + GLDOCDET.LC_Amount.
+          END.
+          ELSE DO: /* G/L Document concerns Balance Sheet A/c */
+             /* Don't recall why the following disable code was done,
+                it doesn't seem right to me now, but i'll keep it just
+                in case something goes wrong when disabled.  
+                Nabil 
+
+             FIND B-LEDGER WHERE B-LEDGER.Fiscal_Year = GLDOCDET.Fiscal_Year
+                             AND B-LEDGER.GL_NO       = GLDOCDET.GL_NO
+                           EXCLUSIVE NO-WAIT NO-ERROR.
+             IF NOT AVAILABLE B-LEDGER THEN DO:
+                IF LOCKED B-LEDGER THEN DO:
+                   MESSAGE "Ledger A/c" GLDOCDET.GL_NO "is Locked by Another User," SKIP(1)
+                           "Please Try Sometimes Later"
+                      VIEW-AS ALERT-BOX INFORMATION
+                     TITLE LC_MsgHdr.
+                   UNDO ADJUST-BBF, RETURN "ERROR".
+                END.
+                ELSE DO:
+                   MESSAGE "Ledger A/c Not Found!"
+                      VIEW-AS ALERT-BOX ERROR
+                     TITLE LC_MsgHdr.
+                   UNDO ADJUST-BBF, RETURN "ERROR".
+                END.
+             END.
+             */
+             FIND LEDGER  WHERE LEDGER.Fiscal_Year  = GC_Fiscal
+                            AND LEDGER.GL_NO        = GLDOCDET.GL_NO
+                           EXCLUSIVE NO-WAIT NO-ERROR.
+             IF NOT AVAILABLE LEDGER THEN DO:
+                IF LOCKED LEDGER THEN DO:
+                   UNDO ADJUST-BBF, RETRY ADJUST-BBF.
+                END.
+                ELSE DO:
+                   MESSAGE "Ledger A/c" GLDOCDET.GL_NO "Not Found in Fiscal:" GC_Fiscal SKIP(1)
+                      VIEW-AS ALERT-BOX ERROR
+                     TITLE LC_MsgHdr.
+                   UNDO ADJUST-BBF, RETURN "ERROR".
+                END.
+             END.
+             IF GLDOCDET.FC_Amount < 0 THEN
+                ASSIGN LEDGER.FC_Debit[13]  = LEDGER.FC_Debit[13]  - GLDOCDET.FC_Amount
+                       LEDGER.FC_Debit[14]  = LEDGER.FC_Debit[14]  - GLDOCDET.FC_Amount.
+             ELSE 
+                ASSIGN LEDGER.FC_Credit[13] = LEDGER.FC_Credit[13] + GLDOCDET.FC_Amount
+                       LEDGER.FC_Credit[14] = LEDGER.FC_Credit[14] + GLDOCDET.FC_Amount.
+          END.  /*** END UPDATE G/Ledger  Account ***/
+
+
+          IF GLDOCDET.LC_Amount < 0 THEN
+             ASSIGN LEDGER.LC_Debit[13]  = LEDGER.LC_Debit[13]  - GLDOCDET.LC_Amount
+                    LEDGER.LC_Debit[14]  = LEDGER.LC_Debit[14]  - GLDOCDET.LC_Amount.
+          ELSE 
+             ASSIGN LEDGER.LC_Credit[13] = LEDGER.LC_Credit[13] + GLDOCDET.LC_Amount
+                    LEDGER.LC_Credit[14] = LEDGER.LC_Credit[14] + GLDOCDET.LC_Amount.
+
+          IF GLDOCDET.CC_Amount < 0 THEN
+             ASSIGN LEDGER.CC_Debit[13]  = LEDGER.CC_Debit[13]  - GLDOCDET.CC_Amount
+                    LEDGER.CC_Debit[14]  = LEDGER.CC_Debit[14]  - GLDOCDET.CC_Amount.
+          ELSE 
+             ASSIGN LEDGER.CC_Credit[13] = LEDGER.CC_Credit[13] + GLDOCDET.CC_Amount
+                    LEDGER.CC_Credit[14] = LEDGER.CC_Credit[14] + GLDOCDET.CC_Amount.
+
+      END.  /* END FOR EACH GLDOCDET... */
+   END.  /* END TRANSACTION */
+RETURN "".
+
+/* EOF acc\gl\UpAccBBF.p */

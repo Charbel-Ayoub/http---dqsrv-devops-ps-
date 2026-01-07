@@ -1,0 +1,23 @@
+/* =======================================================================
+      FILE: lib\GetPName.p
+   PURPOSE: Get Persons Full Name given the PIN.
+    AUTHOR: N. Salloum
+==========================================================================*/
+DEF INPUT  PARAMETER P_PIN      LIKE PERSONS.PIN NO-UNDO.
+DEF INPUT  PARAMETER P_Message  AS LOG  NO-UNDO.
+DEF OUTPUT PARAMETER P_NAME     AS CHAR NO-UNDO.
+
+DEF SHARED VAR DQ-LIB1 AS HANDLE NO-UNDO.
+DEF        VAR LC_WORK AS CHAR   NO-UNDO.
+   
+FIND PERSONS WHERE PERSONS.PIN = P_PIN NO-LOCK NO-ERROR.
+IF NOT AVAILABLE PERSONS THEN DO:
+   P_NAME = "*** ERROR ***".
+   IF P_Message THEN
+      {incl\Message.i "AC0101"}         /* Person Not Found */
+   RETURN "ERROR".
+END.
+ASSIGN P_NAME = {incl\FullName.i}.
+RETURN "".
+
+/* EOF lib\GetPName.p */

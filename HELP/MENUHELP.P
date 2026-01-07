@@ -1,0 +1,23 @@
+/* =======================================================================
+      FILE: Help\MenuHelp.p
+   PURPOSE: Application Help Engine - MenusHlp.hlp
+   ======================================================================= */
+
+DEF INPUT PARAMETER PH_Handle AS WIDGET-HANDLE NO-UNDO.
+DEF VAR LH_Handle AS WIDGET-HANDLE NO-UNDO.
+DEF VAR LC_Topic  AS CHAR          NO-UNDO.
+DEF VAR LC_Title  AS CHAR          NO-UNDO.
+DEF VAR LI_Work   AS INT           NO-UNDO.
+
+ASSIGN LH_Handle = PH_Handle:WINDOW
+       LC_Title  = LH_Handle:TITLE
+       LI_Work   = LENGTH(LC_Title)
+       LC_Topic  = Replace(SUBSTR(LC_Title, LI_Work - 4),"(","")
+       LC_Topic  = Replace(LC_Topic,")","").
+
+MESSAGE LC_Title  SKIP
+        LC_Topic  SKIP
+        PH_Handle:PRIVATE-DATA.
+
+RETURN "".
+/* eof Help\MenuHelp.p */

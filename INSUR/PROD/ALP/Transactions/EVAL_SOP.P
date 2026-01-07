@@ -1,0 +1,76 @@
+/*************************
+ Evaluate State of Portfolio 
+*************************/
+DEF         PARAMETER   BUFFER  B-POLCOM    FOR POLCOM.
+DEF         PARAMETER   BUFFER  B-SMAALP    FOR SMAALP.
+DEF INPUT   PARAMETER   Pd_sop              AS dec    NO-UNDO.
+DEF INPUT   PARAMETER   padd_years          AS INT    NO-UNDO.
+DEF INPUT   PARAMETER   Pd_ValueDate        AS date   NO-UNDO.   
+DEF INPUT   PARAMETER   Pl_Cancel           AS log    NO-UNDO.   
+DEF OUTPUT  PARAMETER   Pd_cashValue        AS dec    NO-UNDO.
+
+{incl\sysvar.i}
+{INCL\GetNewDate.I}
+
+DEF VAR LC_WORK AS CHAR NO-UNDO.
+DEF VAR LI_WORK AS INT  NO-UNDO.
+DEF VAR Ld_WORK AS dec  NO-UNDO.
+DEF VAR LD_DATE AS DATE NO-UNDO.
+DEF VAR LI_NYR  AS INT  NO-UNDO.
+DEF VAR LI_ADJYR AS INT NO-UNDO.
+DEF VAR LI_ctr_age    AS INT    NO-UNDO.
+DEF VAR Li_Nbr_yrs    AS int    NO-UNDO.
+DEF VAR LD_RATIO      AS DEC    NO-UNDO.
+DEF VAR ld_rate       as dec    NO-UNDO.
+/*******************************************************************/
+ASSIGN LI_ctr_age = /*B-SMAALP.POL_YEAR - 1 +*/ padd_years.
+IF Pd_ValueDate <> ? THEN DO:
+   LI_WORK = 1.
+   REPEAT:
+      LD_DATE = GetNewDate (B-POLCOM.Cur_Code,B-POLCOM.FIRSTInception,STRING(LI_WORK) + "Y",NO,NO,NO).
+     /* MESSAGE "Pd_ValueDate: " Pd_ValueDate.*/
+      IF LD_DATE > Pd_ValueDate THEN LEAVE.
+      LI_WORK = li_work + 1.
+   END.
+   LI_ctr_age = MAX(LI_WORK - 1,0).
+END.
+
+RUN INSUR\PROD\ALPGETSTR.P (B-POLCOM.PRODUCT,B-POLCOM.STR_NO,"ForceCVtoZero",B-POLCOM.CUR_CODE,OUTPUT LC_WORK).
+
+ASSIGN LI_WORK = INT(LC_work). /* - 1.*/
+ASSIGN ld_ratio = 0.
+/*IF GL_DEVELOP THEN MESSAGE "EVAL_SOP STR: " LI_WORK SKIP "POL AGE: " LI_CTR_AGE.*/
+/*IF LI_ctr_age <= LI_WORK AND LI_WORK <> 0 THEN LD_RATIO = 100.*/
+IF LI_ctr_age < LI_WORK THEN LD_RATIO = 100.
+ELSE DO:
+    RUN INSUR\PROD\ALPGETSTR.P (B-POLCOM.PRODUCT,B-POLCOM.STR_NO,"AdjCashValueRate",B-POLCOM.CUR_CODE,OUTPUT LC_WORK).
+    ASSIGN Ld_WORK = dec(LC_work).
+    RUN INSUR\PROD\ALPGETSTR.P (B-POLCOM.PRODUCT,B-POLCOM.STR_NO,"AdjCashValueMaxYrs",B-POLCOM.CUR_CODE,OUTPUT LC_WORK).
+    ASSIGN LI_WORK = INT(LC_work)
+           LI_ADJYR = 0.
+
+   /*MESSAGE "LI_ctr_age" LI_ctr_age SKIP
+            "B-SMAALP.CntrPrd" B-SMAALP.CntrPrd SKIP
+            "B-SMAALP.POL_YEAR"  B-SMAALP.POL_YEAR.*/
+
+    IF (B-SMAALP.CntrPrd + B-SMAALP.POL_YEAR - 2) < LI_WORK  THEN 
+       ASSIGN LI_WORK  = (B-SMAALP.CntrPrd + B-SMAALP.POL_YEAR - 2)
+              LI_ADJYR = 1.
+    ASSIGN LD_RATIO = MAXIMUM((Ld_WORK * (LI_WORK - LI_ctr_age + 1) / (LI_WORK + LI_ADJYR)) , 0).
+    IF ld_ratio = ? THEN ld_ratio = 0.
+/*IF LI_WORK >= (B-SMAALP.CntrPrd + B-SMAALP.POL_YEAR - 1)  THEN LI_WORK = (B-SMAALP.CntrPrd + LI_ctr_age /*B-SMAALP.POL_YEAR*/ - 1) - 1.
+    IF LI_WORK > 0 THEN ASSIGN LD_WORK = LD_WORK / LI_WORK.
+    ASSIGN LI_WORK = MAX(LI_WORK - LI_ctr_age + 1,0)
+           LD_RATIO = LD_WORK * LI_WORK.*/
+END.
+/*IF GL_DEVELOP THEN MESSAGE "RATIO: " LD_ratio.*/
+IF Pl_Cancel THEN DO:
+   RUN INSUR\PROD\ALPGETSTR.P (B-POLCOM.PRODUCT,B-POLCOM.STR_NO,"CanclPenRate",B-POLCOM.CUR_CODE,OUTPUT LC_WORK).
+   RUN INSUR\ComputeRate.p ((li_ctr_age + 1),100,lc_work,0, output ld_rate).
+   Pd_cashValue = ROUND((Pd_sop * (100 - LD_ratio) / 100) * ((100 - LD_RATE) / 100),2).
+END.
+ELSE DO: 
+   Pd_cashValue = ROUND(Pd_sop * (100 - LD_ratio) / 100,2).
+END.
+RETURN "".
+

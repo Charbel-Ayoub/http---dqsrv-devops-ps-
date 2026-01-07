@@ -1,0 +1,221 @@
+/*   File: insur\PrpCopy.p
+  Purpose: Copy Proposal Tree
+    Notes: IF PRODUCT.TemplateCode  is Empty then
+              THEN No SMA Record Exists
+              ELSE RUN insur\prod\XXXXXCPY.p   where
+                   XXXXX = TRIM(PRODUCT.TemplateCode).
+*/
+
+DEF PARAMETER    BUFFER POLCOM      FOR       POLCOM.
+DEF INPUT        PARAMETER PI_PolicyNo AS INT    NO-UNDO.
+DEF INPUT        PARAMETER PC_Product  AS CHAR   NO-UNDO.
+DEF INPUT-OUTPUT PARAMETER PI_PolSerNo AS INT    NO-UNDO.
+DEF VAR LC_Program               AS CHAR   NO-UNDO.
+DEF VAR LC_Cover                 AS CHAR   NO-UNDO.
+DEF VAR LC_Work                  AS CHAR   NO-UNDO.
+DEF VAR LC_NewList               AS CHAR   NO-UNDO.
+DEF VAR LI_Work                  AS INT    NO-UNDO.
+DEF VAR i                        AS INT    NO-UNDO.
+
+{incl\sysvar.i}
+{incl\GetProg.i} 
+
+DEF BUFFER S-POLCOM   FOR POLCOM.
+DEF BUFFER B-POLCOM   FOR POLCOM.
+DEF BUFFER B-POLATM   FOR POLATM.
+DEF BUFFER B-POLSPCL  FOR POLSPCL.
+DEF BUFFER B-POLSMA   FOR POLSMA.
+DEF BUFFER B-POLSDATA FOR POLSDATA.
+DEF BUFFER B-Product  FOR Product.
+
+MAKE-COPY:
+DO TRANSACTION
+   ON ERROR  UNDO, RETURN "ERROR"
+   ON QUIT   UNDO, RETURN "ERROR"
+   ON ENDKEY UNDO, RETURN "ERROR"
+   ON STOP   UNDO, RETURN "ERROR":
+   
+   FIND PRODUCT WHERE PRODUCT.Product = POLCOM.Product NO-LOCK NO-ERROR.
+   IF NOT AVAILABLE PRODUCT THEN RETURN "ERROR".
+   LC_Program = "".
+   
+   IF PRODUCT.TemplateCode <> "" AND LOOKUP("NO-TEMPLATE",PRODUCT.PRODUCTSCOPE) = 0 THEN DO:
+      ASSIGN LC_Program = "insur\prod\" + TRIM(PRODUCT.TemplateCode) + "Cpy.p"
+             LC_Program = GetProgram(LC_Program, GL_Develop).
+     
+      IF SEARCH(LC_Program) = ? THEN DO:
+         MESSAGE "Copy Program for Product SMA" SKIP
+                 "is Not Found - Cannot Copy Policy"
+            VIEW-AS ALERT-BOX ERROR.
+         UNDO MAKE-COPY, RETURN "ERROR".
+      END.
+   END.
+   IF PI_PolSerNo = 0 THEN DO:
+      CREATE B-POLCOM.
+      ASSIGN B-POLCOM.Rec_Type   = "" 
+             B-POLCOM.Product    = GC_UserID
+             B-POLCOM.Policy_No  = PI_PolicyNo
+             B-POLCOM.Policy_Seq = 0
+             B-POLCOM.Pol_SerNo  = - ((GI_UserNo * 1000) + INTEGER(GC_Station)).
+      GET-POLSERNO:
+      REPEAT:
+         FIND LAST S-POLCOM USE-INDEX POLSERNO NO-LOCK NO-ERROR.
+         IF NOT AVAILABLE S-POLCOM THEN
+            ASSIGN PI_PolSerNo  = 1.
+         ELSE
+            ASSIGN PI_PolSerNo  = S-POLCOM.Pol_SerNo + 1.
+         ASSIGN B-POLCOM.Pol_SerNo = PI_PolSerNo NO-ERROR.
+         IF NOT ERROR-STATUS:ERROR AND
+            PI_PolSerNo > 0 THEN LEAVE GET-POLSERNO.
+      END.
+   END.
+   ELSE DO:
+      FIND B-POLCOM WHERE B-POLCOM.Pol_SerNo = PI_PolSerNo 
+                    EXCLUSIVE-LOCK NO-WAIT NO-ERROR.
+      IF NOT AVAILABLE B-POLCOM THEN DO:
+         IF LOCKED B-POLCOM THEN DO:
+            MESSAGE "Proposal Currently Locked by another User!" SKIP
+                    "Cannot Proceed - Please, Try sometimes later."
+               VIEW-AS ALERT-BOX INFORMATION.
+            UNDO MAKE-COPY, RETURN "ERROR".
+         END.
+      END.
+   END.
+   BUFFER-COPY   POLCOM
+            TO B-POLCOM
+        ASSIGN B-POLCOM.Rec_Type   = "0"
+               B-POLCOM.Product    = PC_Product /*POLCOM.Product  MARIE*/ 
+               B-POLCOM.Policy_No  = PI_PolicyNo
+               B-POLCOM.Policy_Seq = 0
+               B-POLCOM.Pol_SerNo  = PI_PolSerNo
+               B-POLCOM.Proposal   = PI_PolicyNo
+               B-POLCOM.OldSystem  = no
+               B-POLCOM.Fac_Share  = 0
+               B-POLCOM.AB_Ref     = ""
+               B-POLCOM.AB_Share   = 0
+               B-POLCOM.Str_No     = PRODUCT.Prod_Str. /* Most Recent Strategy */
+
+   IF Pc_Product <> Polcom.Product THEN DO:
+       FIND B-Product WHERE B-Product.Product = Pc_Product NO-LOCK NO-ERROR.
+       IF NOT AVAIL B-Product THEN RETURN "error".
+       ASSIGN B-POLCOM.Str_No     = B-Product.Prod_Str.
+       FIND ProdStr WHERE ProdStr.Product = PC_Product
+                      AND PRODSTR.Str_No  = B-POLCOM.Str_No      NO-LOCK NO-ERROR.
+       IF NOT AVAIL ProdStr THEN RETURN "Error".
+       
+       IF B-POLCOM.Agt_Type = "M" THEN DO:
+           FIND FIRST AGTPYR WHERE AGTPYR.Agt_Code = B-Polcom.Agt_Code
+                               AND AGTPYR.Pyr_ID   = PRODSTR.Pyr_ID
+                               AND AGTPYR.Is_Active NO-LOCK NO-ERROR.
+           IF NOT AVAILABLE AGTPYR THEN DO:
+               MESSAGE "Agent Pyramid Record was Not Found!".
+               RETURN "Error".
+           END.
+           B-POLCOM.Spc_Com = FALSE .
+           IF B-POLCOM.Policy_Seq = 0 OR NOT PRODUCT.Long_Term THEN DO:
+               ASSIGN B-POLCOM.Level       = AGTPYR.Level.
+               IF NOT B-POLCOM.Spc_Com THEN 
+                   ASSIGN B-POLCOM.Com1_Rate   = PRODSTR.Com1_Rate 
+                          B-POLCOM.Com2_Rate   = PRODSTR.Com2_Rate 
+                          B-POLCOM.Com2_Period = PRODSTR.Com2_Period 
+                          B-POLCOM.Com3_Rate   = PRODSTR.Com3_Rate
+                          B-POLCOM.Com3_Period = PRODSTR.Com3_Period .
+           END.
+       END.
+       ELSE DO:
+           B-POLCOM.Level = "1".
+           FIND PYRCATEG WHERE PYRCATEG.Pyr_ID   = PRODSTR.Pyr_ID
+                           AND PYRCATEG.Agt_Type = B-POLCOM.Agt_Type NO-LOCK NO-ERROR.
+           IF NOT AVAILABLE PYRCATEG THEN DO:
+               MESSAGE "Agent type: " + POLCOM.Agt_Type SKIP
+                   " For Pyramid" + PRODSTR.Pyr_ID + " was Not Found!".
+               RETURN "Error".              
+           END.
+
+           IF NOT POLCOM.Spc_Com THEN 
+               ASSIGN B-POLCOM.Com1_Rate   = ROUND(PRODSTR.Com1_Rate * PYRCATEG.Com_Pct / 100,2)
+                      B-POLCOM.Com2_Rate   = ROUND(PRODSTR.Com2_Rate * PYRCATEG.Com_Pct / 100,2)
+                      B-POLCOM.Com2_Period = PRODSTR.Com2_Period
+                      B-POLCOM.Com3_Rate   = ROUND(PRODSTR.Com2_Rate * PYRCATEG.Com_Pct / 100,2)
+                      B-POLCOM.Com3_Period = PRODSTR.Com3_Period.
+       END.
+       
+   END.
+   ELSE DO: /*same products */
+   /*
+   IF Pc_Product =  Polcom.Product THEN DO:*/
+       FOR EACH POLATM WHERE POLATM.Pol_SerNo  = POLCOM.Pol_SerNo NO-LOCK:
+           /* Copy Cover ONLY if it exists in CURRENT Product Strategy */
+           FIND PRODTMPL WHERE PRODTMPL.Product = PRODUCT.Product
+                           AND PRODTMPL.Str_No  = PRODUCT.Prod_Str
+                           AND PRODTMPL.Cover   = POLATM.Cover NO-LOCK NO-ERROR.
+           IF AVAILABLE PRODTMPL THEN DO:
+              CREATE B-POLATM.
+              BUFFER-COPY   POLATM
+                       TO B-POLATM  
+                   ASSIGN B-POLATM.Pol_SerNo = PI_PolSerNo.
+           END.
+       END.
+   
+       FOR EACH POLSPCL WHERE POLSPCL.Pol_SerNo = POLCOM.Pol_SerNo NO-LOCK:
+           IF POLSPCL.RecType = "10" THEN NEXT.  /* Other Notes */ 
+           CREATE B-POLSPCL.
+           BUFFER-COPY   POLSPCL
+                    TO B-POLSPCL
+                ASSIGN B-POLSPCL.Pol_SerNo = PI_PolSerNo.
+       END.      
+   END. 
+   FOR EACH POLSMA WHERE POLSMA.Pol_SerNo = POLCOM.Pol_SerNo NO-LOCK:
+       CREATE B-POLSMA.
+       BUFFER-COPY   POLSMA
+                TO B-POLSMA
+            ASSIGN B-POLSMA.Pol_SerNo = PI_PolSerNo.
+
+       /* Check if All GLOBAL Coverages exist in CURRENT Product Strategy */
+       IF B-POLSMA.CoversList <> "" THEN DO:
+          ASSIGN LI_Work    = NUM-ENTRIES(B-POLSMA.CoversList, "|")
+                 LC_NewList = "".
+          DO i = 1 TO LI_Work:
+             ASSIGN LC_Work  = ENTRY(i,B-POLSMA.CoversList, "|")
+                    LC_Cover = ENTRY(1,LC_Work).
+             FIND PRODTMPL WHERE PRODTMPL.Product = PRODUCT.Product
+                             AND PRODTMPL.Str_No  = PRODUCT.Prod_Str
+                             AND PRODTMPL.Cover   = LC_Cover NO-LOCK NO-ERROR.
+             IF AVAILABLE PRODTMPL THEN
+                ASSIGN LC_NewList = LC_NewList + "|" + LC_Work.
+          END.
+          IF LC_NewList <> "" THEN
+             ASSIGN B-POLSMA.CoversList = SUBSTR(LC_NewList,2).
+       END.
+   END.      
+
+   FOR EACH POLSDATA WHERE POLSDATA.Pol_SerNo = POLCOM.Pol_SerNo NO-LOCK:
+       CREATE B-POLSDATA.
+       BUFFER-COPY   POLSDATA
+                TO B-POLSDATA
+            ASSIGN B-POLSDATA.Pol_SerNo = PI_PolSerNo.
+       /* What about Rates for Covers that existed in a Previous Template
+          and do not exist in the current one?   *** To Check ***   */
+   END.      
+
+   IF LC_Program = "" THEN RETURN "".
+   
+   /* Template Based Programs has their Special Copy Routines */
+   RUN VALUE(LC_Program) (POLCOM.Pol_SerNo, PI_PolSerNo, no).
+   IF RETURN-VALUE = "LOCKED" THEN DO:
+      MESSAGE "Record is Locked by Another User" SKIP
+              "Please, Try Sometimes Later."
+         VIEW-AS ALERT-BOX ERROR.
+      UNDO MAKE-COPY, RETURN "ERROR".
+   END.
+   ELSE DO:
+      IF RETURN-VALUE = "NOT-FOUND" THEN DO:
+         MESSAGE "No Subject Matter Assured Record was Found!"
+            VIEW-AS ALERT-BOX ERROR.
+         UNDO MAKE-COPY, RETURN "ERROR".
+      END.
+   END.
+END.
+RETURN "".
+
+/* eof insur\PrpCopy.p */

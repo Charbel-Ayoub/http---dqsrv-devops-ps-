@@ -1,0 +1,8 @@
+/*
+  Preparing to print Loan Automatic NOT Requested
+*/
+DEF       PARAMETER BUFFER LETTERS FOR LETTERS.
+DEF INPUT PARAMETER        PC_Type     AS char          NO-UNDO.
+
+RUN INSUR\LETTERS\REP-PA.P(BUFFER LETTERS,PC_Type).
+RETURN RETURN-VALUE.

@@ -1,0 +1,10 @@
+/* =======================================================================
+      FILE: Help\HowToHlp.p
+   PURPOSE: Application Help Engine - WinHelp.hlp
+   ======================================================================= */
+
+SYSTEM-HELP "WinHelp.hlp" CONTENTS.
+SYSTEM-HELP "WinHelp.hlp" 
+            POSITION X 10 Y 20 WIDTH 700 HEIGHT 850.
+RETURN "".
+/* eof Help\HowToHlp.p */

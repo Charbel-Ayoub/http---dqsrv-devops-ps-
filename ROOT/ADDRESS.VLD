@@ -1,0 +1,5 @@
+/* File: root\ADDRESS.VLD */
+IF (ADDRESS.Adr_Line1 + ADDRESS.Adr_Line2 + 
+    ADDRESS.Adr_Line3 + ADDRESS.Adr_Pobox) = "" THEN
+    {incl\MsgErr.i "GN8003"}
+   

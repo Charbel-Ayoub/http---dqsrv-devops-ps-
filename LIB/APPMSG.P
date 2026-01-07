@@ -1,0 +1,69 @@
+/*
+         File:  lib\AppMsg.p
+  Description:  Get Application Message based on:
+                - GL_UseLang, GC_Language and GC_APPLANG
+   Parameters:  INPUT       MsgCode
+                OUTPUT      MsgDesc
+       Author:  N. Salloum
+      Created:  09/21/95 -  7:39 pm
+-------------------------------------------------------------*/
+
+DEF SHARED VAR GC_APPLANG       AS CHAR FORMAT "9"       NO-UNDO.
+DEF SHARED VAR GL_UseLang       AS LOG  INIT yes         NO-UNDO.
+DEF SHARED VAR GC_Language      AS CHAR                  NO-UNDO.
+DEF SHARED VAR GL_DEVELOP       AS LOG                   NO-UNDO.
+
+DEF INPUT  PARAMETER MsgCode   AS CHAR.
+DEF OUTPUT PARAMETER MsgDesc   AS CHAR.
+
+DEF VAR LC_Language  AS CHAR        NO-UNDO.
+
+GET-MESSAGE:
+REPEAT:
+  FIND RUNTIME WHERE RUNTIME.Msg_Code = MsgCode NO-LOCK NO-ERROR.
+  IF NOT AVAILABLE RUNTIME THEN
+   DO:
+      IF GL_DEVELOP THEN                /* Development */
+         DO:
+            MESSAGE "Message [" + MsgCode + "] Not Found!" SKIP(1)
+                    "Would you like to Create it Now?" SKIP(1)
+               VIEW-AS ALERT-BOX QUESTION BUTTONS YES-NO
+               TITLE "Create Runtime Message?"
+              UPDATE LL_ANSWER AS LOG
+                  IN WINDOW CURRENT-WINDOW.
+
+            CASE LL_ANSWER:
+                 WHEN Yes THEN
+                      DO:
+                         RUN util\RUNTIME.W.
+                         NEXT.
+                      END.
+                 OTHERWISE
+                      DO:
+                         MsgDesc = "* Message [" + MsgCode + "] Not Found *".
+                         LEAVE GET-MESSAGE.
+                      END.
+            END CASE.
+         END.
+      ELSE
+         DO:
+            MsgDesc = "* Message [" + MsgCode + "] Not Found *".
+            LEAVE GET-MESSAGE.
+         END.
+   END.
+  ELSE
+   DO:
+      LC_Language = IF GL_USELANG THEN GC_APPLANG ELSE GC_LANGUAGE.
+      CASE LC_Language:
+           WHEN "0" THEN MsgDesc = RUNTIME.Eng_Msg.
+           WHEN "1" 
+               THEN MsgDesc = IF RUNTIME.Frn_Msg <> "" THEN RUNTIME.Frn_Msg
+                                                       ELSE RUNTIME.Eng_Msg.
+          OTHERWISE MsgDesc = IF RUNTIME.Arb_Msg <> "" THEN RUNTIME.Arb_Msg
+                                                       ELSE RUNTIME.Eng_Msg.
+      END CASE.
+      LEAVE GET-MESSAGE.
+   END.
+END.
+  
+RETURN.

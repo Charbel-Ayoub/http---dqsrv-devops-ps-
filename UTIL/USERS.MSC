@@ -1,0 +1,125 @@
+/*---------------------------------------------------------------------
+     TEMPLATE: TBLMAINT.W
+       AUTHOR: DATA QUEST - Nabil J. Salloum
+         DATE: October 11, 1995.
+         File: root\Users.msc
+----------------------------------------------------------------------*/
+
+/*  BEFORE the MAIN ----------------------------------*/
+PROCEDURE MAIN-START-CODE:
+
+END PROCEDURE.
+
+/*  BEFORE Running Enable_UI in the MAIN-BLOCK -------*/
+PROCEDURE BEFORE-ENABLE_UI:
+
+END PROCEDURE.
+
+/*  AFTER Running Enable_UI in the MAIN-BLOCK --------*/
+PROCEDURE AFTER-ENABLE_UI:
+
+END PROCEDURE.
+
+/*  BEFORE DISPLAYING &LIST-1 IN MAIN-FRAME ----------*/
+PROCEDURE PRE-MAIN-DISPLAY:
+    FIND UNITS OF USERS NO-LOCK NO-ERROR.
+    IF AVAILABLE UNITS
+       THEN ASSIGN DEP-NAME  = UNITS.Unit_Name.
+       ELSE ASSIGN DEP-NAME  = "*** Not Found ***".
+    ASSIGN UNIT-NAME = DEP-NAME
+           SEL-Units = ENTRY(1,USERS.Units)
+           SEL-Units:LIST-ITEMS IN FRAME MAIN-UPDATE-FRAME = USERS.Units
+           SEL-Units:SCREEN-VALUE IN FRAME MAIN-UPDATE-FRAME = ENTRY(1,USERS.Units)
+           SEL-Agencies = ENTRY(1,USERS.Agencies)
+           SEL-Agencies:LIST-ITEMS IN FRAME MAIN-UPDATE-FRAME = USERS.Agencies
+           SEL-Agencies:SCREEN-VALUE IN FRAME MAIN-UPDATE-FRAME = ENTRY(1,USERS.Agencies).
+END PROCEDURE.
+
+/*  AFTER MOVE IN MAIN-UPDATE-FRAME ------------------*/
+PROCEDURE MAIN-AFTER-MOVE:
+    RUN PRE-MAIN-DISPLAY.
+END PROCEDURE.
+
+/*  BEFORE ADDING a MAIN -----------------------------*/
+PROCEDURE MAIN-PRE-ADD:
+   ASSIGN USERS.User_No:SCREEN-VALUE IN FRAME MAIN-UPDATE-FRAME = ""
+          USERS.Created:SCREEN-VALUE IN FRAME MAIN-UPDATE-FRAME =
+                      STRING(TODAY,"99/99/9999").
+END PROCEDURE.
+
+/*  AFTER  ADDING a MAIN -----------------------------*/
+PROCEDURE MAIN-AFTER-ADD:
+   DEF VAR NEW-NO      LIKE USERS.User_No.
+   DEF VAR LL_OK AS LOG INIT False.
+   
+   DO ON ENDKEY UNDO, LEAVE
+      ON ERROR  UNDO, LEAVE:
+      FIND LAST MAIN-BUFFER USE-INDEX USERNO NO-LOCK NO-ERROR.
+      IF NOT AVAILABLE MAIN-BUFFER
+         THEN NEW-NO = 1.
+         ELSE NEW-NO = MAIN-BUFFER.USER_NO + 1.
+      ASSIGN  USERS.User_No  = NEW-NO
+              USERS.Created  = TODAY
+              USERS.PwdChanged  = TODAY
+              USERS.PwdGrpLogin = 0
+              USERS.PwdList     = ""
+              USERS.Password = ENCODE("").
+      DISPLAY USERS.User_No
+              USERS.Created 
+         WITH FRAME MAIN-UPDATE-FRAME.
+      FIND _USER WHERE _USER._USERID = USERS.User_ID NO-LOCK NO-ERROR.
+      IF AVAILABLE _USER THEN DO:
+         MESSAGE "User ID is Protected - Choose another one!"
+            VIEW-AS ALERT-BOX ERROR.
+         RETURN "ERROR".
+      END.
+      RUN util\AddUser.p (BUFFER USERS).
+      IF RETURN-VALUE <> "" THEN DO:      
+         MESSAGE "Adding User ID:" USERS.User_ID "Failed w/Error:" RETURN-VALUE SKIP(1)
+            VIEW-AS ALERT-BOX ERROR.
+         RETURN "ERROR".
+      END.
+      LL_OK = True. 
+   END.
+   
+   IF LL_OK 
+      THEN RETURN "".
+      ELSE RETURN "ERROR".
+END PROCEDURE.
+
+/*  BEFORE EDITING a MAIN ----------------------------*/
+PROCEDURE MAIN-PRE-EDIT:
+
+END PROCEDURE.
+
+/*  AFTER  EDITING a MAIN ----------------------------*/
+PROCEDURE MAIN-AFTER-EDIT:
+   RUN util\UpdUser.p (BUFFER USERS).
+RETURN "".
+END PROCEDURE.
+
+/*  BEFORE DELETING a MAIN ---------------------------*/
+PROCEDURE MAIN-PRE-DELETE:
+   IF NOT GL_Develop AND 
+      GC_USERID = USERS.User_ID THEN DO:
+      RUN AppMsg IN DQ-LIB1 ("GN9801" , "E", OUTPUT LC_WORK).
+      RETURN "ERROR".
+   END.
+   ELSE
+      ASSIGN LC_USERID = USERS.User_ID.
+RETURN "".
+END PROCEDURE.
+
+/*  AFTER  DELETING a MAIN----------------------------*/
+PROCEDURE MAIN-AFTER-DELETE:
+   RUN util\DelUser.p (LC_UserID).
+RETURN "".
+END PROCEDURE.
+
+
+/*  BEFORE CLOSING THIS-PROCEDURE --------------------*/
+PROCEDURE MAIN-CLOSE-CODE:
+
+END PROCEDURE.
+
+/* EOF */

@@ -1,0 +1,24 @@
+/* =======================================================================
+      FILE: lib\GetPyrDs.p
+   PURPOSE: Get Pyramid Description given the Code
+    AUTHOR: N. Salloum
+==========================================================================*/
+DEF INPUT  PARAMETER P_PyrID_Code LIKE ACCDEST.Acc_Dest NO-UNDO.
+DEF INPUT  PARAMETER P_Message    AS LOG  NO-UNDO.
+DEF OUTPUT PARAMETER P_PyrID_Desc AS CHAR NO-UNDO.
+
+DEF SHARED VAR DQ-LIB1 AS HANDLE NO-UNDO.
+DEF        VAR LC_WORK AS CHAR   NO-UNDO.
+
+FIND PYRAMID WHERE PYRAMID.Pyr_ID = P_PyrID_Code NO-LOCK NO-ERROR.
+IF NOT AVAILABLE PYRAMID THEN DO:
+   P_PyrID_Desc = "*** ERROR ***".
+   IF P_Message THEN
+      {incl\MsgErr.i "RS0116"}   /* Pyramid not found */
+   RETURN "ERROR".
+END.
+P_PyrID_Desc = PYRAMID.Pyr_Name.
+   
+RETURN "".
+
+/* EOF lib\GetPyrDs.p */

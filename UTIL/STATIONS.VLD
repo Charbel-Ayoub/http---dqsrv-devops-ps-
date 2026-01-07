@@ -1,0 +1,33 @@
+/*---------------------------------------------------------------------
+     TEMPLATE: TBLMAINT.W
+       AUTHOR: DATA QUEST - Nabil J. Salloum
+         DATE: October 11, 1995.
+         File: util\stations.vld
+----------------------------------------------------------------------*/
+
+/* File: \dqprog\util\Stations.vld */
+
+ASSIGN LC_WORK = TRIM(REPLACE(STATIONS.CashGL_No,"-",""))
+       LC_WORK = TRIM(REPLACE(LC_WORK,".",""))
+       STATIONS.CashGL_No = LC_WORK
+       STATIONS.AcceptCash
+       STATIONS.PayCash.
+IF (STATIONS.AcceptCash OR
+    STATIONS.PayCash) AND
+    STATIONS.CashGL_No = "" THEN DO:
+   MESSAGE "Missing Cash G/L No in Local C/Y"
+      VIEW-AS ALERT-BOX ERROR.
+   APPLY "ENTRY" TO STATIONS.AcceptCash.
+   RETURN "ERROR".
+END.
+ASSIGN LC_WORK = TRIM(REPLACE(STATIONS.ChecksGL_No,"-",""))
+       LC_WORK = TRIM(REPLACE(LC_WORK,".",""))
+       STATIONS.ChecksGL_No = LC_WORK.
+IF STATIONS.AcceptCash AND
+    STATIONS.ChecksGL_No = "" THEN DO:
+   MESSAGE "Missing Checks in Hand G/L No in Local C/Y"
+      VIEW-AS ALERT-BOX ERROR.
+   APPLY "ENTRY" TO STATIONS.AcceptCash.
+   RETURN "ERROR".
+END.
+/* EOF */

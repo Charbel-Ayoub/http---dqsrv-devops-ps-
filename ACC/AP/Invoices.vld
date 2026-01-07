@@ -1,0 +1,118 @@
+/* File: acc\ap\invoices.vld */
+
+FIND PERSONS WHERE PERSONS.PIN = INVOICES.PIN NO-LOCK NO-ERROR.
+IF NOT AVAILABLE PERSONS THEN DO:
+   MESSAGE "PIN is Mandatory!"
+      VIEW-AS ALERT-BOX ERROR.
+   APPLY "ENTRY" TO INVOICES.PIN.
+   RETURN "ERROR".
+END.
+IF INVOICES.ReferCode = "" THEN DO:
+   MESSAGE "Invoice Type is Mandatory!"
+      VIEW-AS ALERT-BOX ERROR.
+   APPLY "ENTRY" TO INVOICES.ReferCode.
+   RETURN "ERROR".
+END.
+IF INVOICES.Reference = "" THEN DO:
+   MESSAGE "Invoice Reference is Mandatory!"
+      VIEW-AS ALERT-BOX ERROR.
+   APPLY "ENTRY" TO INVOICES.Reference.
+   RETURN "ERROR".
+END.
+IF INVOICES.InvDate > TODAY OR
+   INVOICES.InvDate = ? THEN DO:
+   MESSAGE "Invalid Invoice Date!"
+      VIEW-AS ALERT-BOX ERROR.
+   APPLY "ENTRY" TO INVOICES.InvDate.
+   RETURN "ERROR".
+END.
+
+IF INVOICES.Cur_Code = "" OR
+   INVOICES.Cur_Code = "00" THEN DO:
+   MESSAGE "Invalid Currency Code!"
+      VIEW-AS ALERT-BOX ERROR.
+   APPLY "ENTRY" TO INVOICES.Cur_Code.
+   RETURN "ERROR".
+END.
+IF INVOICES.InvDesc = "" THEN DO:
+   MESSAGE "Invoice Description is Mandatory!"
+      VIEW-AS ALERT-BOX ERROR.
+   APPLY "ENTRY" TO INVOICES.InvDesc.
+   RETURN "ERROR".
+END.
+ASSIGN INVOICES.TotalFC = 0
+       LI_Error = 0
+       LC_Error = "".
+FOR EACH INVDET WHERE INVDET.ReferCode = INVOICES.ReferCode
+                  AND INVDET.SerialNo  = INVOICES.SerialNo NO-LOCK:
+    ASSIGN INVOICES.TotalFC = INVOICES.TotalFC + INVDET.AmtFC.
+    IF INVDET.ItemDesc = "" THEN DO:
+       ASSIGN LI_Error = LI_Error + 1
+              LC_Error = LC_Error + CRLF +
+                         "Item# " + TRIM(STRING(INVDET.InvLine,">>9")) +
+                         " - Missing Description".
+    END.
+    IF (INVDET.ItemQty > 0 OR
+        INVDET.UnitPrice > 0) THEN DO:
+        ASSIGN LD_Total = INVDET.ItemQty * INVDET.UnitPrice.
+        IF LD_Total <> INVDET.AmtFC THEN DO:
+           ASSIGN LI_Error = LI_Error + 1
+                  LC_Error = LC_Error + CRLF +
+                        "Item# " + TRIM(STRING(INVDET.InvLine,">>9")) +
+                        " - Error in Qty x Unit Price".
+        END.
+    END.
+    IF INVDET.AmtFC = 0 THEN DO:
+       ASSIGN LI_Error = LI_Error + 1
+              LC_Error = LC_Error + CRLF +
+                         "Item# " + TRIM(STRING(INVDET.InvLine,">>9")) +
+                         " - Total Amount = 0".
+    END.
+    FIND CHART WHERE CHART.GL_No = INVDET.GL_No NO-LOCK NO-ERROR.
+    IF NOT AVAILABLE CHART THEN DO:
+       ASSIGN LI_Error = LI_Error + 1
+              LC_Error = LC_Error + CRLF +
+                         "Item# " + TRIM(STRING(INVDET.InvLine,">>9")) +
+                         " - G/L: " + STRING(INVDET.GL_No, "99-999-99.9") + " Not Found!".
+       NEXT.
+    END.
+    IF NOT CHART.GL_Detail THEN DO:
+       ASSIGN LI_Error = LI_Error + 1
+              LC_Error = LC_Error + CRLF +
+                         "Item# " + TRIM(STRING(INVDET.InvLine,">>9")) +
+                         " - G/L: " + STRING(INVDET.GL_No, "99-999-99.9") + " Must be a Detail!".
+    END.
+    IF LC_BegGLNO <> "" AND
+       NOT (INVDET.GL_No BEGINS LC_BegGLNO) THEN DO:
+       ASSIGN LI_Error = LI_Error + 1
+              LC_Error = LC_Error + CRLF +
+                         "Item# " + TRIM(STRING(INVDET.InvLine,">>9")) +
+                         " - G/L: " + STRING(INVDET.GL_No, "99-999-99.9") + " Must Begin with " +
+                         STRING(LC_BegGLNO,"99-999").
+    END.
+    IF INVOICES.InvType = "R" AND SUBSTR(INVDET.GL_No,1,1) = "6" THEN DO:
+       ASSIGN LC_Error = LC_Error + CRLF +
+                         "Item# " + TRIM(STRING(INVDET.InvLine,">>9")) +
+                         " - G/L: " + STRING(INVDET.GL_No, "99-999-99.9") + " is an Expense a/c! (W)".
+    END.
+    IF INVOICES.InvType = "P" AND SUBSTR(INVDET.GL_No,1,1) = "7" THEN DO:
+       ASSIGN LC_Error = LC_Error + CRLF +
+                         "Item# " + TRIM(STRING(INVDET.InvLine,">>9")) +
+                         " - G/L: " + STRING(INVDET.GL_No, "99-999-99.9") + " is an Income a/c! (W)".
+    END.
+END.
+DISPLAY INVOICES.TotalFC
+   WITH FRAME MAIN-UPDATE-FRAME.
+
+IF LI_Error > 0 THEN DO:
+   LC_Error = "Error(s) in Invoice Items" + LC_Error.
+   MESSAGE LC_Error
+      VIEW-AS ALERT-BOX ERROR.
+   RETURN "ERROR".
+END.
+IF LC_Error <> "" THEN DO:
+   LC_Error = "Warning(s) in Invoice Items" + LC_Error.
+   MESSAGE LC_Error
+      VIEW-AS ALERT-BOX WARNING.
+END.
+RETURN "".

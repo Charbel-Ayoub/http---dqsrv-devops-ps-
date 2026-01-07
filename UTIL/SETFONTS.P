@@ -1,0 +1,38 @@
+/********************************************************************
+     File: util\SetFonts.p
+  Purpose: Update CODES Table "Progress Fonts" with Progress fonts
+           from PROFRESS.INI
+ ********************************************************************/
+DEF VAR LC_Font   AS CHAR NO-UNDO.
+DEF VAR i AS INT NO-UNDO.
+DO i = 0 to 255:
+   RUN lib\GetFonts.p(i, OUTPUT LC_Font).
+   IF LC_Font = "Error" OR
+      LC_Font BEGINS "system" THEN NEXT.
+   
+   FIND CODES WHERE CODES.Tbl_Name = "Progress Fonts"
+                AND CODES.Code     = string(i,"ZZ9") 
+              EXCLUSIVE NO-WAIT NO-ERROR.
+   IF NOT AVAILABLE CODES THEN DO:
+      CREATE CODES.
+      Assign Tbl_Name = "Progress Fonts"
+             Code     = string(i,"zz9").
+   END.
+   Assign Code_Status = yes
+          Eng_Full = LC_Font
+          Eng_Short = ""
+          Frn_Full  = ""
+          Frn_Short = ""
+          Arb_Full = ""
+          Arb_Short = ""
+          Protected = yes
+          Repl_With = "".
+END.
+
+MESSAGE "Progress Fonts were set"
+   VIEW-AS ALERT-BOX INFORMATION
+   IN WINDOW ACTIVE-WINDOW.
+
+RETURN.
+
+/* util\SetFonts.p */   

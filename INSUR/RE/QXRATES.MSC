@@ -1,0 +1,93 @@
+/*---------------------------------------------------------------------
+     TEMPLATE: TBLMAINT.W
+       AUTHOR: DATA QUEST - Nabil J. Salloum
+         DATE: October 11, 1995.
+
+         File: insur\re\qxrates.msc
+      Purpose: insur\re\qxrates.w MAIN Special Code
+                 
+----------------------------------------------------------------------*/
+
+/*  BEFORE the MAIN ----------------------------------*/
+PROCEDURE MAIN-START-CODE:
+
+END PROCEDURE.
+
+/*  BEFORE Running Enable_UI in the MAIN-BLOCK -------*/
+PROCEDURE BEFORE-ENABLE_UI:
+
+END PROCEDURE.
+
+/*  AFTER Running Enable_UI in the MAIN-BLOCK --------*/
+PROCEDURE AFTER-ENABLE_UI:
+
+END PROCEDURE.
+
+/*  BEFORE DISPLAYING &LIST-1 IN MAIN-FRAME ----------*/
+PROCEDURE PRE-MAIN-DISPLAY:
+   ASSIGN LC_Notes = QXRATES.QX_Notes 
+          LC_WORK  = QXRATES.QX_Rates.
+   RUN Set-Rates.
+END PROCEDURE.
+
+/*  AFTER MOVE IN MAIN-UPDATE-FRAME ------------------*/
+PROCEDURE MAIN-AFTER-MOVE:
+    RUN PRE-MAIN-DISPLAY.
+    IF LC_ACTION = "EDIT" THEN RUN MAIN-AFTER-EDIT.
+END PROCEDURE.
+
+/*  BEFORE ADDING a MAIN -----------------------------*/
+PROCEDURE MAIN-PRE-ADD:
+   ASSIGN QXRATES.QX_Code  = LC_QxTable
+          QX_Rates = SUBSTR(FILL(",0", 120),2).
+END PROCEDURE.
+
+/*  AFTER  ADDING a MAIN -----------------------------*/
+PROCEDURE MAIN-AFTER-ADD:
+    RUN MAIN-AFTER-EDIT.
+END PROCEDURE.
+
+/*  BEFORE EDITING a MAIN ----------------------------*/
+PROCEDURE MAIN-PRE-EDIT:
+    
+END PROCEDURE.
+
+/*  AFTER  EDITING a MAIN ----------------------------*/                           
+PROCEDURE MAIN-AFTER-EDIT:
+    ASSIGN LC_1 = ""
+           LC_2 = ""
+           LC_3 = ""
+           LC_4 = ""
+           LC_5 = ""
+           LC_6 = "". 
+    DO LI_WORK = 1 TO 20 WITH FRAME MAIN-UPDATE-FRAME:
+       ASSIGN LC_1 = LC_1 + (IF LC_1 = "" THEN "" ELSE ",") + TRIM(SUBSTRING(SL_A1:ENTRY(LI_WORK),5))
+              LC_2 = LC_2 + (IF LC_2 = "" THEN "" ELSE ",") + TRIM(SUBSTRING(SL_A2:ENTRY(LI_WORK),5))
+              LC_3 = LC_3 + (IF LC_3 = "" THEN "" ELSE ",") + TRIM(SUBSTRING(SL_A3:ENTRY(LI_WORK),5))
+              LC_4 = LC_4 + (IF LC_4 = "" THEN "" ELSE ",") + TRIM(SUBSTRING(SL_A4:ENTRY(LI_WORK),5))
+              LC_5 = LC_5 + (IF LC_5 = "" THEN "" ELSE ",") + TRIM(SUBSTRING(SL_A5:ENTRY(LI_WORK),5))
+              LC_6 = LC_6 + (IF LC_6 = "" THEN "" ELSE ",") + TRIM(SUBSTRING(SL_A6:ENTRY(LI_WORK),5)).
+    END.
+    ASSIGN QXRATES.QX_Rates = LC_1 + "," + LC_2 + "," + LC_3 + "," + LC_4 + "," + LC_5 + "," + LC_6.
+
+END PROCEDURE.
+
+/*  BEFORE DELETING a MAIN ---------------------------*/
+PROCEDURE MAIN-PRE-DELETE:
+  FOR EACH GRPTTY NO-LOCK:
+
+  END.
+END PROCEDURE.
+
+/*  AFTER  DELETING a MAIN----------------------------*/
+PROCEDURE MAIN-AFTER-DELETE:
+
+END PROCEDURE.
+
+
+/*  BEFORE CLOSING THIS-PROCEDURE --------------------*/
+PROCEDURE MAIN-CLOSE-CODE:
+
+END PROCEDURE.
+
+/* EOF */

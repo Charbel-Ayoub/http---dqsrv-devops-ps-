@@ -1,0 +1,34 @@
+/* =======================================================================
+      FILE: lib\GetAName.p
+   PURPOSE: Get Agent Full Name given the Agt_Code.
+    AUTHOR: N. Salloum
+==========================================================================*/
+DEF INPUT  PARAMETER P_AGT_CODE LIKE AGENTS.AGT_CODE.
+DEF INPUT  PARAMETER P_Message  AS LOG  NO-UNDO.
+DEF OUTPUT PARAMETER P_NAME     AS CHAR.
+
+DEF SHARED VAR DQ-LIB1 AS HANDLE NO-UNDO.
+DEF        VAR LC_WORK AS CHAR   NO-UNDO.
+   
+FIND AGENTS WHERE AGENTS.Agt_Code = P_AGT_CODE NO-LOCK NO-ERROR.
+IF AVAILABLE AGENTS THEN DO:
+   FIND PERSONS WHERE PERSONS.PIN = AGENTS.PIN NO-LOCK NO-ERROR.
+   IF NOT AVAILABLE PERSONS THEN DO:
+      P_NAME = (IF P_Message <> ? THEN "*** ERROR ***" ELSE "").
+      IF P_Message THEN
+         {\dqprog\incl\Message.i "AC0101"}    /* Person Not Found */
+      RETURN "ERROR".
+   END.
+   ELSE DO:
+      P_NAME = {incl\FullName.i}.
+      RETURN "".
+   END.
+END.
+ELSE DO:
+   P_NAME = (IF P_Message <> ? THEN "*** ERROR ***" ELSE "").
+   IF P_Message THEN
+      {\dqprog\incl\MsgErr.i "RS0105"}        /* Agent Not Found */
+   RETURN "ERROR".
+END.
+
+/* EOF lib\GetAName.p */

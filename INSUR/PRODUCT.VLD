@@ -1,0 +1,158 @@
+/* File: insur\Product.vld */
+IF GL_Develop THEN
+   ASSIGN {&LIST-6}.
+
+ASSIGN LC_Errors = "Err#  M e s s a g e" + CRLF
+       LI_Errors = 0.
+
+IF PRODUCT.Mass_Product AND PRODUCT.Group_Pol THEN
+   {insur\ValidErr.vli "Group Policy cannot be a Mass Product"}
+
+IF PRODUCT.Medical_Data AND NOT PRODUCT.Ins_Person THEN
+   {insur\ValidErr.vli "Medical Data Required for Non Personal Insurance!"}
+
+IF PRODUCT.Ins_Person THEN DO:
+   IF PRODUCT.Open_Cover THEN
+      {insur\ValidErr.vli "Open Cover cannot be for Personal Insurance!"}
+   IF PRODUCT.MaxEntryAge < PRODUCT.MinEntryAge THEN
+      {insur\ValidErr.vli "Invalid Minimum and Maximum Entry Ages!}
+   IF PRODUCT.MaxEntryAge > PRODUCT.MaxCoverAge THEN
+      {insur\ValidErr.vli "Invalid Maximum Entry and Maximum Cover Ages!}
+END.
+
+IF PRODUCT.Open_Cover OR
+   PRODUCT.WholePeriod OR
+   PRODUCT.Long_Term OR
+   PRODUCT.Group_Pol THEN DO:
+   IF PRODUCT.Package  THEN
+      {insur\ValidErr.vli "Package Product Does Not Apply Here!"}
+END.
+
+IF PRODUCT.Open_Cover OR
+   (PRODUCT.WholePeriod and gc_codir <> "AMI") OR
+   PRODUCT.Group_Pol THEN DO:
+   IF PRODUCT.FleetPolicy THEN
+      {insur\ValidErr.vli "Fleet Policy Does Not Apply Here!"}
+END.
+
+IF PRODUCT.Package AND PRODUCT.FleetPolicy THEN
+   {insur\ValidErr.vli "Package and Fleet Policy Attributes are Mutually Exclusive!"}
+
+IF PRODUCT.Package THEN DO: 
+   IF LOOKUP("BAS", PRODUCT.ProductScope) > 0 THEN DO:
+      {insur\ValidErr.vli "Invalid Package Option for BancAssurance Products!"}
+   END.
+   IF (PRODUCT.PackageList = "" OR
+       PRODUCT.PackageList = ?) THEN DO:
+      {insur\ValidErr.vli "Missing Package List of Product(s)!"}
+   END.
+   ELSE DO:
+      DO LI_Work = 1 TO NUM-ENTRIES(PRODUCT.PackageList):
+         LC_Work = ENTRY(LI_Work,PRODUCT.PackageList).
+         IF LC_Work = PRODUCT.Product THEN DO:
+            {insur\ValidErr.vli "Package Product List Cannot Contain Self!"}
+            NEXT.
+         END.
+         FIND MAIN-BUFFER WHERE MAIN-BUFFER.Product = LC_Work NO-LOCK NO-ERROR.
+         IF NOT AVAILABLE MAIN-BUFFER THEN DO:
+            ASSIGN LI_Errors = LI_Errors + 1
+                   LC_Errors = LC_Errors + CRLF + STRING(LI_Errors,">>>9") + " - " + 
+                   "Package Product Member " + LC_Work + " was Not Found!".
+            NEXT.
+         END.
+         IF MAIN-BUFFER.Open_Cover OR
+            MAIN-BUFFER.WholePeriod OR
+            MAIN-BUFFER.Group_Pol OR
+            MAIN-BUFFER.Package OR
+            MAIN-BUFFER.FleetPolicy OR
+            MAIN-BUFFER.Long_Term OR
+            (LOOKUP("BAS", PRODUCT.ProductScope) > 0) OR
+            MAIN-BUFFER.Prod_Scod <> "N" THEN DO:
+            /* MESSAGE LC_Work SKIP
+                    MAIN-BUFFER.Open_Cover SKIP
+                    MAIN-BUFFER.WholePeriod SKIP
+                    MAIN-BUFFER.Group_Pol SKIP
+                    MAIN-BUFFER.Package SKIP
+                    MAIN-BUFFER.FleetPolicy SKIP
+                    MAIN-BUFFER.Long_Term SKIP
+                    MAIN-BUFFER.Prod_Scod. */
+            ASSIGN LI_Errors = LI_Errors + 1
+                   LC_Errors = LC_Errors + CRLF + STRING(LI_Errors,">>>9") + " - " + 
+                   "Package Product Member " + LC_Work + " has Invalid Attributes!".
+            NEXT.
+         END.
+      END.
+   END.
+   FOR EACH MAIN-BUFFER WHERE MAIN-BUFFER.Package = yes
+                          AND MAIN-BUFFER.Product <> PRODUCT.Product NO-LOCK:
+       IF LOOKUP(PRODUCT.Product, MAIN-BUFFER.PackageList) > 0 THEN DO:
+          ASSIGN LI_Errors = LI_Errors + 1
+                 LC_Errors = LC_Errors + CRLF + STRING(LI_Errors,">>>9") + " - " + 
+                 "A Package Product Cannot be Member of Another Package Product: " + MAIN-BUFFER.Product.
+          LEAVE.
+       END.
+   END.
+END.
+ELSE DO:
+   IF PRODUCT.Open_Cover OR
+      PRODUCT.WholePeriod OR
+      PRODUCT.Group_Pol OR
+      PRODUCT.Package OR
+      PRODUCT.FleetPolicy OR
+      PRODUCT.Long_Term OR
+      (LOOKUP("BAS", PRODUCT.ProductScope) > 0) OR
+      PRODUCT.Prod_Scod = "X" THEN DO:
+      FOR EACH MAIN-BUFFER WHERE MAIN-BUFFER.Package = yes NO-LOCK:
+          IF LOOKUP(PRODUCT.Product, MAIN-BUFFER.PackageList) > 0 THEN DO:
+             ASSIGN LI_Errors = LI_Errors + 1
+                    LC_Errors = LC_Errors + CRLF + STRING(LI_Errors,">>>9") + " - " + 
+                    "Such a Product Cannot be Member of Another Package Product: " + MAIN-BUFFER.Product.
+             LEAVE.
+          END.
+      END.
+   END.
+END.
+IF LOOKUP("BAS-ONLY", PRODUCT.ProductScope) > 0 THEN DO:
+   cBASProduct = DQ-LOOKUP("BAS-GRPRD", PRODUCT.ProductScope, "", "=,").
+   FIND C-PRODUCT WHERE C-PRODUCT.Product = cBASProduct NO-LOCK NO-ERROR.
+   IF NOT AVAILABLE C-PRODUCT THEN DO:
+      ASSIGN LI_Errors = LI_Errors + 1
+             LC_Errors = LC_Errors + CRLF + STRING(LI_Errors,">>>9") + " - " + 
+             "Invalid BAS-ONLY Related Product (BAS-GRPRD)".
+   END.
+   ELSE DO:
+      IF C-PRODUCT.Product = PRODUCT.Product THEN DO:
+         ASSIGN LI_Errors = LI_Errors + 1
+                LC_Errors = LC_Errors + CRLF + STRING(LI_Errors,">>>9") + " - " + 
+                "BAS-ONLY Related Product Cannot be the Product Itself!".
+      END.
+      ELSE DO:
+         IF C-PRODUCT.Prod_Scod <> "X" THEN DO:
+            ASSIGN LI_Errors = LI_Errors + 1
+                   LC_Errors = LC_Errors + CRLF + STRING(LI_Errors,">>>9") + " - " + 
+                   "BAS-ONLY Related Product: " + C-PRODUCT.Product + " Must be External".
+         END.
+         IF C-PRODUCT.Acc_Dest <> PRODUCT.Acc_Dest OR
+            C-PRODUCT.Br_Code  <> PRODUCT.Br_Code OR 
+            C-PRODUCT.Category <> PRODUCT.Category OR
+            C-PRODUCT.PolGenerator = PRODUCT.PolGenerator OR
+            C-PRODUCT.ALProduct OR
+            C-PRODUCT.ULProduct OR
+            C-PRODUCT.Package OR
+            C-PRODUCT.FleetPolicy THEN DO:
+            ASSIGN LI_Errors = LI_Errors + 1
+                   LC_Errors = LC_Errors + CRLF + STRING(LI_Errors,">>>9") + " - " + 
+                   "BAS-ONLY Related Product: " + C-PRODUCT.Product + " has Conflict with Current Product".
+         END.
+      END.
+   END.
+END.
+IF PRODUCT.Prod_Scod = "X" AND
+   (PRODUCT.Package OR PRODUCT.FleetPolicy) THEN
+   {insur\ValidErr.vli "Package and Fleet Do Not Apply for External Products!"}
+
+IF LI_Errors > 0 THEN DO:
+   MESSAGE LC_Errors SKIP(1)
+      VIEW-AS ALERT-BOX ERROR.
+   RETURN "ERROR".
+END.

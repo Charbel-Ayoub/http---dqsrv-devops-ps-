@@ -1,0 +1,41 @@
+/* File: insur\group\grpmed.vld */
+
+/* if O/Patient exists then 
+      O/P Premium must = DR. Premium + Drugs Premium + Ambulatory Premium
+*/
+
+   ASSIGN LL_WORK = True.           /* Assume everything is OK */
+   IF LL_OutPatient THEN DO:
+      DO LI_Work = 1 to 4:
+         ASSIGN LD_WORK = DR_Prem[LI_Work] + 
+                          Drugs_Prem[LI_Work] +
+                          Amb_Prem[LI_Work].
+         IF GRPMED.OP_Prem[LI_Work] <> LD_WORK THEN DO:
+            {incl\Message.i "GR0862"}   /* Error in O/P Premium Total */
+            ASSIGN LL_WORK = False.
+            LEAVE.
+         END.
+      END.
+      IF                OP_Prem[1] = 0  OR
+         (LL_Spouse AND OP_Prem[2] = 0) OR
+         (LL_Child  AND OP_Prem[3] = 0) OR
+         (LL_Parent AND OP_Prem[4] = 0) THEN DO:
+         {incl\Message.i "GR0863"}   /* Missing O/P Premium */
+         ASSIGN LL_WORK = False.         
+      END.
+   END.
+
+   /* Check I/Patient Premiums */
+   IF                IP_Prem[1] = 0  OR
+      (LL_Spouse AND IP_Prem[2] = 0) OR
+      (LL_Child  AND IP_Prem[3] = 0) OR
+      (LL_Parent AND IP_Prem[4] = 0) THEN DO:
+      {incl\Message.i "GR0864"}   /* Missing I/P Premium */
+      ASSIGN LL_WORK = False.         
+   END.
+
+   /* If any error exists then Return ERROR 
+         ELSE Continue... */
+   IF NOT LL_WORK THEN RETURN "ERROR".
+   
+/* eof insur\group\grpmed.vld */

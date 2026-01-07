@@ -1,0 +1,59 @@
+/* -----------------------------------------------------------
+     File: lib\SCurDec.p
+  Purpose: Set the values for currency format based
+               on the Passed Nbr of Decimals P_Decimals.
+     Note: This routine should be called PRIOR to the
+           DISPLAY of any data, and preferably prior
+           to viewing the frame.
+  Calling: RUN lib\SCurDec.p (
+                INPUT Pi_Decimals,
+                INPUT FRAME {&FRAME-NAME}:CURRENT-ITERATION) )
+   Param.: Pi_Decimals - Nbr of Decimals
+           Ph_FldGrp   - (HANDLE) Handle of the field-group
+                         of a Progress Frame.
+   ----------------------------------------------------------- */
+DEF INPUT PARAMETER Pi_Decimals AS INTEGER NO-UNDO.
+DEF INPUT PARAMETER Ph_FldGrp   AS HANDLE  NO-UNDO.
+
+/* ******** Global Variables ************** */
+/* These can be set in another procedure.   */
+DEF NEW GLOBAL SHARED VARIABLE g-currency-format AS CHAR NO-UNDO
+    INITIAL "(9,999.999) YEN".
+DEF NEW GLOBAL SHARED VARIABLE g-date-format     AS CHAR NO-UNDO
+    INITIAL "99.99.99".
+
+/* ***** Local Variables ****** */
+DEF VAR h          AS HANDLE NO-UNDO.
+DEF VAR LC_Format  AS CHAR   NO-UNDO.
+DEF VAR LC_DecPart AS CHAR   NO-UNDO.
+
+/* Make sure we have a field group. If the user
+   passed in a FRAME, then use the current iteration
+   of that frame. Otherwise report an error. */
+
+IF Ph_FldGrp:TYPE = "FRAME" THEN 
+   Ph_FldGrp = Ph_FldGrp:CURRENT-ITERATION.
+ELSE
+   IF Ph_FldGrp:TYPE <> "FIELD-GROUP" THEN DO:
+      MESSAGE "SCurDec.p expects a field-group."
+         VIEW-AS ALERT-BOX ERROR.
+      RETURN.
+   END.
+
+h = Ph_FldGrp:FIRST-CHILD.
+DO WHILE VALID-HANDLE (h):   /* Walk the widget tree of the field group */
+   IF CAN-SET (h, "FORMAT") THEN DO:
+      IF h:DATA-TYPE = "DECIMAL" THEN DO:
+         Assign LC_Format  = substr(h:FORMAT, 1, (INDEX(h:FORMAT, ".") - 1) )
+                LC_DecPart = IF Pi_Decimals > 0
+                                THEN "." + FILL("9", Pi_Decimals)
+                                ELSE ""
+                h:FORMAT   = LC_Format + LC_DecPart.
+      END.
+    END.      
+    h = h:NEXT-SIBLING.           /* Check the next widget. */
+END.
+    
+/* eof lib\SCYDec.p */    
+
+  

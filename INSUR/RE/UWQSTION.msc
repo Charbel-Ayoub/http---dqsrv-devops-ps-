@@ -1,0 +1,135 @@
+/*---------------------------------------------------------------------
+  File: INSUR\RE\UWQSTION.msc
+----------------------------------------------------------------------*/
+
+/*  BEFORE the MAIN ----------------------------------*/
+PROCEDURE MAIN-START-CODE:
+
+END PROCEDURE.
+
+/*  BEFORE Running Enable_UI in the MAIN-BLOCK -------*/
+PROCEDURE BEFORE-ENABLE_UI:
+
+END PROCEDURE.
+
+/*  AFTER Running Enable_UI in the MAIN-BLOCK --------*/
+PROCEDURE AFTER-ENABLE_UI:
+DO WITH FRAME MAIN-FRAME:
+   /*
+   FIND CODES WHERE CODES.TBL_NAME = "_UWREQ-QSTION"
+                AND CODES.CODE     = PC_URCODE NO-LOCK NO-ERROR.
+   IF NOT AVAILABLE CODES THEN RETURN "ERROR".
+   ASSIGN FC_URCODE:SCREEN-VALUE = CODES.ENG_FULL + " (" + CODES.CODE + ")"
+          FC_URCODE.
+   */
+   ASSIGN FC_URCODE:SCREEN-VALUE = (IF PC_URCODE = "M" THEN "Medical Questionnaire" ELSE "Special Questionnaire")
+          FC_URCODE.
+END.
+END PROCEDURE.
+
+/*  BEFORE DISPLAYING &LIST-1 IN MAIN-FRAME ----------*/
+PROCEDURE PRE-MAIN-DISPLAY:
+DO WITH FRAME MAIN-UPDATE-FRAME:
+   if available UWQSTION THEN DO:
+      assign LC_Type = UWQSTION.QS_Type
+             MAIN-BRW:TOOLTIP IN FRAME MAIN-FRAME = UWQSTION.QS_DESC
+             LC_WORK = UWQSTION.QS_ANSWER.
+      CASE LC_Type:
+             WHEN "Chr" THEN DO:
+                  ASSIGN LC_Value  = LC_WORK.
+             END.
+             WHEN "Int" THEN DO:
+                  ASSIGN LI_Value  = INTEGER(LC_WORK).
+             END.
+             WHEN "Dec" THEN DO:
+                  ASSIGN LD_Value  = DECIMAL(LC_WORK).
+             END.
+             WHEN "Dat" THEN DO:
+                  ASSIGN LD_Date   = DATE(LC_WORK).
+             END.
+             WHEN "Log" THEN DO:
+                  ASSIGN LL_Value  = (LC_WORK = "yes").
+             END.
+      END CASE.
+   END.
+END.
+END PROCEDURE.
+
+/*  AFTER MOVE IN MAIN-UPDATE-FRAME ------------------*/
+PROCEDURE MAIN-AFTER-MOVE:
+    RUN PRE-MAIN-DISPLAY.
+END PROCEDURE.
+
+/*  BEFORE ADDING a MAIN -----------------------------*/
+PROCEDURE MAIN-PRE-ADD:
+   ASSIGN UWQSTION.UR_Code = PC_URCODE
+          UWQSTION.QS_HIDDEN = NO
+          LC_Type   = "Chr"
+          LC_Value = ""
+          LI_Value = 0
+          LD_Value = 0
+          LD_Date  = TODAY
+          LL_Value = no.
+   IF LR_ALP <> ? THEN DO:
+      find b-UWQSTION WHERE RECID(b-UWQSTION) = LR_ALP NO-LOCK NO-ERROR.
+      IF AVAILABLE B-UWQSTION THEN DO:
+         BUFFER-COPY B-UWQSTION TO UWQSTION
+                     ASSIGN UWQSTION.QS_CODE  = ""
+                            UWQSTION.QS_SCODE = "".
+         RUN PRE-MAIN-DISPLAY.
+         RUN AdjustFrame.
+      END.
+      LR_ALP = ?.
+   END.
+   run check_grp.
+END PROCEDURE.
+
+/*  AFTER  ADDING a MAIN -----------------------------*/
+PROCEDURE MAIN-AFTER-ADD:
+  RUN MAIN-AFTER-EDIT.
+END PROCEDURE.
+
+/*  BEFORE EDITING a MAIN ----------------------------*/
+PROCEDURE MAIN-PRE-EDIT:
+   run check_grp.
+END PROCEDURE.
+
+/*  AFTER  EDITING a MAIN ----------------------------*/
+PROCEDURE MAIN-AFTER-EDIT:
+   IF UWQSTION.QS_SCODE = "00" THEN DO:
+      CASE LC_Type:
+           WHEN "Grp" THEN LC_WORK = "".
+           WHEN "Chr" THEN LC_WORK = LC_Value.
+           WHEN "Int" THEN LC_WORK = TRIM(STRING(LI_Value,">>>>>9")).
+           WHEN "Dec" THEN LC_WORK = TRIM(STRING(LD_Value,">>>>>9.99")).
+           WHEN "Dat" THEN LC_WORK = IF LD_Date <> ? THEN STRING(LD_Date, "99/99/9999") ELSE "".
+           WHEN "Log" THEN LC_WORK = (IF LL_Value THEN "yes" ELSE "no").
+      END CASE.
+   END.
+   ELSE LC_WORK = "".
+   assign UWQSTION.QS_Type    = LC_Type
+          UWQSTION.QS_ANSWER  = LC_WORK.
+END PROCEDURE.
+
+/*  BEFORE DELETING a MAIN ---------------------------*/
+PROCEDURE MAIN-PRE-DELETE:
+  IF UWQSTION.QS_SCODE = "" THEN DO:
+     find first b-UWQSTION WHERE b-UWQSTION.UR_CODE  = PC_URCODE
+                             AND B-UWQSTION.QS_CODE  = UWQSTION.QS_CODE
+                             AND B-UWQSTION.QS_SCODE <> "00"  NO-LOCK NO-ERROR.
+     IF AVAILABLE B-UWQSTION THEN RETURN "ERROR".
+  END.
+END PROCEDURE.
+
+/*  AFTER  DELETING a MAIN----------------------------*/
+PROCEDURE MAIN-AFTER-DELETE:
+
+END PROCEDURE.
+
+
+/*  BEFORE CLOSING THIS-PROCEDURE --------------------*/
+PROCEDURE MAIN-CLOSE-CODE:
+
+END PROCEDURE.
+
+/* EOF */

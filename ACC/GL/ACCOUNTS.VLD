@@ -1,0 +1,13 @@
+/* File: acc\gl\ACCOUNTS.VLD */
+IF NOT (CAN-FIND(CHART OF ACCOUNTS) AND CHART.GL_3RDParty = True) THEN DO:
+   {incl\Message.i "GL0002"}
+   APPLY "ENTRY" TO ACCOUNTS.GL_NO.
+   RETURN "ERROR".
+END.
+IF ACCOUNTS.Adr_Seq > 0 AND
+   NOT CAN-FIND(ADDRESS WHERE ADDRESS.PIN     = ACCOUNTS.PIN
+                          AND ADDRESS.Adr_Seq = ACCOUNTS.Adr_Seq) THEN DO:
+   {incl\Message.i "PR0101"}
+   APPLY "ENTRY" TO ACCOUNTS.Adr_Seq.
+   RETURN "ERROR".   
+END.

@@ -1,0 +1,55 @@
+/* File: PERSONS.VLD */
+ASSIGN {&LIST-2}
+       {incl\GetCombo.i PERSONS.Cor_Lang CB_Language}
+       {incl\GetCombo.i PERSONS.Morality CB_Morality}.
+IF PERSONS.Gender = "M" OR
+   PERSONS.Gender = "F" THEN DO:
+   ASSIGN {incl\GetCombo.i Persons.EducLevel CB_Education}
+          {incl\GetCombo.i Persons.Marital   CB_Marital}
+          {incl\GetCombo.i Persons.ID_Type   CB_IDType}.
+
+   IF PERSONS.Family = "" THEN DO:
+      RUN ErrorMsg ("Family Name is Mandatory").
+      APPLY "ENTRY" TO PERSONS.Family.
+      RETURN "ERROR".
+   END.
+END.
+
+IF INDEX("BIO", PERSONS.Gender) > 0 THEN DO:
+   IF PERSONS.Maiden = "" THEN DO:
+      RUN ErrorMsg ("Short Name is Mandatory").
+      APPLY "ENTRY" TO PERSONS.Maiden.
+      RETURN "ERROR".
+   END.
+END.
+
+LC_Work = PERSONS.ID_Card.
+RUN ValidateID.
+
+IF RETURN-VALUE <> "" THEN DO:
+   IF RETURN-VALUE = "ERROR" THEN DO:
+      MESSAGE "Invalid Value[" LC_Work "] for:" CB_IDType:SCREEN-VALUE SKIP(1)
+              "Please use the following Format:" {&SELF-NAME}:FORMAT SKIP(1)
+              "Try again to" {&SELF-NAME}:HELP SKIP(1)
+         VIEW-AS ALERT-BOX ERROR.
+      END.
+      RETURN "ERROR".
+END.
+IF PERSONS.ID_Type <> "" THEN DO:
+   IF PERSONS.ID_Card = "" THEN DO:
+      RUN ErrorMsg ("ID Card is Mandatory" + " [" + PERSONS.ID_Type + "]").
+      APPLY "ENTRY" TO PERSONS.ID_Card.
+      RETURN "ERROR".
+   END.
+   IF cIDType = "3" THEN DO:  /* Passport */
+      IF SUBSTR(PERSONS.ID_Card,1,3) <> PERSONS.Nationality AND
+         SUBSTR(PERSONS.ID_Card,1,3) <> PERSONS.Nationality2 THEN DO:
+         
+MESSAGE "Issuing Country of Passport no:"  PERSONS.ID_Card SKIP(1)
+                 "MUST MATCH One of the Entered Nationalities:" PERSONS.Nationality PERSONS.Nationality2 SKIP(1)
+            VIEW-AS ALERT-BOX ERROR.
+         APPLY "ENTRY" TO PERSONS.ID_Card.
+         RETURN "ERROR".
+      END.
+   END.
+END.

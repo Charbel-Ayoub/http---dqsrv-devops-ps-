@@ -1,0 +1,35 @@
+/* File: insur\re\Events.vld */
+
+
+
+
+IF EVENTS.EvtDate = ? THEN DO:
+   MESSAGE "Invalid Date of Occurence!" SKIP(1)
+      VIEW-AS ALERT-BOX ERROR.
+   APPLY "ENTRY" TO EVENTS.EvtDate.
+   RETURN "ERROR".
+END.
+
+IF EVENTS.EvtDate > TODAY THEN DO:
+   MESSAGE "Are you Predicting a Catastrophy on:" STRING(EVENTS.EvtDate,"99/99/9999") "?" SKIP(1)
+      VIEW-AS ALERT-BOX ERROR.
+   APPLY "ENTRY" TO EVENTS.EvtDate.
+   RETURN "ERROR".
+END.
+IF EVENTS.EvtCatastrophy THEN DO:
+   IF EVENTS.EvtEndDate < EVENTS.EvtDate THEN DO:
+      MESSAGE "Invalid Catastrophy End Date!" SKIP(1)
+              "Contradicts with Occured on Date." SKIP(1)
+         VIEW-AS ALERT-BOX ERROR.
+      APPLY "ENTRY" TO EVENTS.EvtEndDate.
+      RETURN "ERROR".
+   END.
+END.
+IF REPLACE(TRIM(EVENTS.EvtDesc),chr(10),"") = "" THEN DO:
+   MESSAGE "Event Description is Mandatory!" SKIP(1)
+           "Please Describe Event." SKIP(1)
+      VIEW-AS ALERT-BOX ERROR.
+   APPLY "ENTRY" TO EVENTS.EvtDesc.
+   RETURN "ERROR".
+END.
+/* eof insur\re\Events.vld */

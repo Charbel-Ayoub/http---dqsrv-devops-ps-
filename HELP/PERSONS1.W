@@ -1,0 +1,1328 @@
+&ANALYZE-SUSPEND _VERSION-NUMBER UIB_v8r12 GUI
+&ANALYZE-RESUME
+/* Connected Databases 
+          ims              PROGRESS
+*/
+&Scoped-define WINDOW-NAME HELP-WIN
+&ANALYZE-SUSPEND _UIB-CODE-BLOCK _CUSTOM _DEFINITIONS HELP-WIN 
+/*----------------------------------------------------------------------------
+         File:  help\Persons.w
+  Description:  Help on Persons Name (Single Selection)
+   Parameters:  
+       Author:  Nabil J. Salloum
+      Created:  09/15/95 -  7:39 pm
+------------------------------------------------------------------------------*/
+
+CREATE WIDGET-POOL.
+
+/* ***************************  Definitions  ************************** */
+
+/*** DQ-CHANGE:  Define MAIN-TABLE and 
+                        CALLED-MODULE & BUTTON For Called Module              */
+
+&SCOPED-DEFINE CALLED-MODULE    PERSONS
+&SCOPED-DEFINE CALLED-BUTTON    ADD
+&SCOPED-DEFINE CALL-SEQUENCE    root\persons.w
+&SCOPED-DEFINE MAIN-TABLE       PERSONS
+&SCOPED-DEFINE MAIN-KEY         string(PERSONS.PIN,"->>>>>>>9")
+&SCOPED-DEFINE MAIN-DESC        {incl\FullName.i}
+&SCOPED-DEFINE NO-FIND-KEY      yes
+&SCOPED-DEFINE WHERE-CLAUSE     WHERE Word_Index CONTAINS lc_LookFor
+&SCOPED-DEFINE SELECTION        SINGLE
+&SCOPED-DEFINE CHILD-REC        False
+
+/* PARAMETERS DEFINITIONS:
+       *** Do Not Change This Line ***             <---------- DNC */
+
+&IF DEFINED(UIB_is_Running) NE 0 &THEN
+    {incl\sysvar.i "NEW" "GLOBAL"}.                         /* DNC */
+    DEF VAR P_NEW     AS LOG  INIT yes   NO-UNDO.           /* DNC */
+    DEF VAR P_DEFAULT AS CHAR INIT "P,A"    NO-UNDO.           /* DNC */
+    DEF VAR P_RETURN  AS CHAR            NO-UNDO.           /* DNC */
+&ELSE
+    {incl\sysvar.i}                                         /* DNC */
+    DEF INPUT  PARAMETER P_NEW     AS LOG  NO-UNDO.         /* DNC */
+    DEF INPUT  PARAMETER P_DEFAULT AS CHAR NO-UNDO.         /* DNC */
+    DEF INPUT-OUTPUT PARAMETER P_RETURN AS CHAR NO-UNDO.    /* DNC */
+&ENDIF
+
+/* TEMPLATE VARIABLES:                                             */
+
+{help\FH-Vars.i}                                            /* DNC */
+
+/* APPLICATION LOCAL VARIABLES:                                    */
+
+DEF VAR LC_LookFor  AS CHAR INIT "" NO-UNDO.
+DEF VAR LC_String   AS CHAR no-undo.
+DEF VAR LC_Criteria AS CHAR no-undo.
+
+DEF NEW SHARED VAR LL_CanEdit       AS LOG   INIT yes NO-UNDO.
+DEF NEW SHARED VAR L_Holder         AS LOG   INIT no  NO-UNDO.
+DEF NEW SHARED VAR L_Insured        AS LOG   INIT no  NO-UNDO.
+DEF NEW SHARED VAR L_Account        AS LOG   INIT no  NO-UNDO.
+DEF NEW SHARED VAR L_Relation       AS LOG   INIT no  NO-UNDO.
+
+/* _UIB-CODE-BLOCK-END */
+&ANALYZE-RESUME
+
+
+&ANALYZE-SUSPEND _UIB-PREPROCESSOR-BLOCK 
+
+/* ********************  Preprocessor Definitions  ******************** */
+
+&Scoped-define PROCEDURE-TYPE WINDOW
+
+/* Name of first Frame and/or Browse and/or first Query                 */
+&Scoped-define FRAME-NAME HELP-FRAME
+&Scoped-define BROWSE-NAME BRW_ADR
+
+/* Internal Tables (found by Frame, Query & Browse Queries)             */
+&Scoped-define INTERNAL-TABLES ADDRESS PERSONS
+
+/* Definitions for BROWSE BRW_ADR                                       */
+&Scoped-define FIELDS-IN-QUERY-BRW_ADR ~
+(ADDRESS.CoName +  " "  + ADDRESS.Adr_Line1 +  " - "  + ADDRESS.Adr_Line2 +  " - "  + ADDRESS.Adr_Line3) ~
+(ADDRESS.Adr_Line2 +  " "  + ADDRESS.Adr_Line3) ADDRESS.Adr_Line3 ~
+ADDRESS.Loc_Code ADDRESS.Adr_Type 
+&Scoped-define ENABLED-FIELDS-IN-QUERY-BRW_ADR 
+&Scoped-define FIELD-PAIRS-IN-QUERY-BRW_ADR
+&Scoped-define OPEN-QUERY-BRW_ADR OPEN QUERY BRW_ADR FOR EACH ADDRESS ~
+      WHERE ADDRESS.PIN = PERSONS.PIN NO-LOCK.
+&Scoped-define TABLES-IN-QUERY-BRW_ADR ADDRESS
+&Scoped-define FIRST-TABLE-IN-QUERY-BRW_ADR ADDRESS
+
+
+/* Definitions for BROWSE HELP-BRW                                      */
+&Scoped-define FIELDS-IN-QUERY-HELP-BRW ~
+(PERSONS.FirstName +  " "  + PERSONS.Father +  " " + PERSONS.Family +  IF (TRIM(PERSONS.Maiden) = "") THEN ("") ELSE (" (" + PERSONS.Maiden + ")")) ~
+(IF (PERSONS.PIN < 0) THEN ("  < New >") ELSE (Trim(String(PERSONS.PIN,">>>>>>>9")))) ~
+PERSONS.Gender ~
+(STRING (PERSONS.DOB_Day ,"zz") +  "/"   +  STRING (PERSONS.DOB_Month,"zz")  +  "/"  +  STRING(PERSONS.DOB_Year, "zzzz")) 
+&Scoped-define ENABLED-FIELDS-IN-QUERY-HELP-BRW 
+&Scoped-define FIELD-PAIRS-IN-QUERY-HELP-BRW
+&Scoped-define OPEN-QUERY-HELP-BRW OPEN QUERY HELP-BRW FOR EACH PERSONS ~
+      WHERE PERSONS.Word_index CONTAINS lc_LookFor NO-LOCK.
+&Scoped-define TABLES-IN-QUERY-HELP-BRW PERSONS
+&Scoped-define FIRST-TABLE-IN-QUERY-HELP-BRW PERSONS
+
+
+/* Definitions for FRAME HELP-FRAME                                     */
+&Scoped-define OPEN-BROWSERS-IN-QUERY-HELP-FRAME ~
+    ~{&OPEN-QUERY-HELP-BRW}
+
+/* Standard List Definitions                                            */
+&Scoped-Define ENABLED-OBJECTS B_Help B_NEW B_OK B_Cancel LC_FirstName ~
+lc_DOB LL_Address LL_Agent HELP-BRW LL_BlackListed BN-Finish RECT-7 LC_Type ~
+BRW_ADR lc_Editor_String 
+&Scoped-Define DISPLAYED-OBJECTS LC_FirstName LC_Father lc_DOB DOB-Day ~
+DOB-Month DOB-Year LC_Family LL_Address LL_Agent LL_Doctor LL_BlackListed ~
+LC_Type LC_Prof lc_Editor_String LC_IDCard 
+
+/* Custom List Definitions                                              */
+/* List-1,List-2,List-3,List-4,List-5,List-6                            */
+&Scoped-define List-1 LC_Prof LC_IDCard 
+&Scoped-define List-2 LC_FirstName 
+
+/* _UIB-PREPROCESSOR-BLOCK-END */
+&ANALYZE-RESUME
+
+
+
+/* ***********************  Control Definitions  ********************** */
+
+/* Define the widget handle for the window                              */
+DEFINE VAR HELP-WIN AS WIDGET-HANDLE NO-UNDO.
+
+/* Definitions of the field level widgets                               */
+DEFINE BUTTON BN-Finish 
+     LABEL "&Search":L 
+     SIZE 16.8 BY 1.24
+     FONT 4.
+
+DEFINE BUTTON B_Cancel AUTO-END-KEY DEFAULT 
+     IMAGE-UP FILE "icons/cancl1_u":U
+     IMAGE-DOWN FILE "icons/cancl1_d":U
+     IMAGE-INSENSITIVE FILE "icons/cancl1_h":U
+     LABEL "Cancel":L 
+     SIZE 5.6 BY 1.36
+     BGCOLOR 8 .
+
+DEFINE BUTTON B_Help DEFAULT 
+     IMAGE-UP FILE "icons/help_u":U
+     IMAGE-DOWN FILE "icons/help_d":U
+     IMAGE-INSENSITIVE FILE "icons/help_h":U
+     LABEL "&Help":L 
+     SIZE 5.6 BY 1.36
+     BGCOLOR 8 .
+
+DEFINE BUTTON B_NEW 
+     IMAGE-UP FILE "icons/new_u":U
+     IMAGE-DOWN FILE "icons/new_d":U
+     IMAGE-INSENSITIVE FILE "icons/new_h":U
+     LABEL "New Unit":L 
+     SIZE 5.6 BY 1.36.
+
+DEFINE BUTTON B_OK DEFAULT 
+     IMAGE-UP FILE "icons/ok1_u":U
+     IMAGE-DOWN FILE "icons/ok1_d":U
+     IMAGE-INSENSITIVE FILE "icons/ok1_h":U
+     LABEL "Select":L 
+     SIZE 5.6 BY 1.36
+     BGCOLOR 8 .
+
+DEFINE VARIABLE lc_Editor_String AS CHARACTER 
+     VIEW-AS EDITOR SCROLLBAR-VERTICAL
+     SIZE 66.64 BY 2.36
+     BGCOLOR 15 FGCOLOR 9  NO-UNDO.
+
+DEFINE VARIABLE DOB-Day AS INTEGER FORMAT "99/":U INITIAL 0 
+     VIEW-AS FILL-IN 
+     SIZE 5.04 BY 1
+     BGCOLOR 15 FGCOLOR 1  NO-UNDO.
+
+DEFINE VARIABLE DOB-Month AS INTEGER FORMAT "99/":U INITIAL 0 
+     VIEW-AS FILL-IN 
+     SIZE 5.04 BY 1
+     BGCOLOR 15 FGCOLOR 1  NO-UNDO.
+
+DEFINE VARIABLE DOB-Year AS INTEGER FORMAT "9999":U INITIAL 0 
+     VIEW-AS FILL-IN 
+     SIZE 6.16 BY 1
+     BGCOLOR 15 FGCOLOR 1  NO-UNDO.
+
+DEFINE VARIABLE LC_Family AS CHARACTER FORMAT "X(256)":U 
+     LABEL "Family" 
+     VIEW-AS FILL-IN 
+     SIZE 72.8 BY 1.06
+     BGCOLOR 15 FGCOLOR 9  NO-UNDO.
+
+DEFINE VARIABLE LC_Father AS CHARACTER FORMAT "X(80)":U 
+     LABEL "Father" 
+     VIEW-AS FILL-IN 
+     SIZE 56.28 BY 1.06
+     BGCOLOR 15 FGCOLOR 9  NO-UNDO.
+
+DEFINE VARIABLE LC_FirstName AS CHARACTER FORMAT "X(256)":U 
+     LABEL "1st Name" 
+     VIEW-AS FILL-IN 
+     SIZE 72.8 BY 1.06
+     BGCOLOR 15 FGCOLOR 9  NO-UNDO.
+
+DEFINE VARIABLE LC_IDCard AS CHARACTER FORMAT "X(256)":U 
+     LABEL "ID Card" 
+     VIEW-AS FILL-IN NATIVE 
+     SIZE 40.6 BY 1.06
+     BGCOLOR 7 FGCOLOR 14  NO-UNDO.
+
+DEFINE VARIABLE LC_Prof AS CHARACTER FORMAT "X(256)":U 
+     LABEL "Profession" 
+     VIEW-AS FILL-IN NATIVE 
+     SIZE 40.6 BY 1.06
+     BGCOLOR 7 FGCOLOR 14  NO-UNDO.
+
+DEFINE VARIABLE LC_Type AS CHARACTER 
+     VIEW-AS RADIO-SET VERTICAL
+     RADIO-BUTTONS 
+          "&Person", "P",
+"- &Male", "M",
+"- &Female", "F",
+"&Joint", "J",
+"I&nstitute", "C",
+"- &Bank", "B",
+"- &Insurance", "I",
+"- Hospi&tal", "H",
+"- &Holding", "G",
+"- &Other Co.", "O",
+"I&D Card#", "#"
+     SIZE 14.56 BY 9.31
+     BGCOLOR 8 FGCOLOR 1 FONT 4 NO-UNDO.
+
+DEFINE RECTANGLE RECT-7
+     EDGE-PIXELS 3 GRAPHIC-EDGE  NO-FILL 
+     SIZE 16.8 BY 10.91.
+
+DEFINE VARIABLE lc_DOB AS LOGICAL INITIAL no 
+     LABEL "Birthdate":L 
+     VIEW-AS TOGGLE-BOX
+     SIZE 12.88 BY .83
+     FGCOLOR 1 FONT 4 NO-UNDO.
+
+DEFINE VARIABLE LL_Address AS LOGICAL INITIAL yes 
+     LABEL "&w/Addresses":L 
+     VIEW-AS TOGGLE-BOX
+     SIZE 19.6 BY 1
+     FGCOLOR 4  NO-UNDO.
+
+DEFINE VARIABLE LL_Agent AS LOGICAL INITIAL no 
+     LABEL "&Agent":L 
+     VIEW-AS TOGGLE-BOX
+     SIZE 10.08 BY .88
+     FGCOLOR 1 FONT 4 NO-UNDO.
+
+DEFINE VARIABLE LL_BlackListed AS LOGICAL INITIAL no 
+     LABEL "Black &Listed":L 
+     VIEW-AS TOGGLE-BOX
+     SIZE 15.96 BY .88
+     FGCOLOR 1 FONT 4 NO-UNDO.
+
+DEFINE VARIABLE LL_Doctor AS LOGICAL INITIAL no 
+     LABEL "&Doctor":L 
+     VIEW-AS TOGGLE-BOX
+     SIZE 12.04 BY .83
+     FGCOLOR 1 FONT 4 NO-UNDO.
+
+/* Query definitions                                                    */
+&ANALYZE-SUSPEND
+DEFINE QUERY BRW_ADR FOR 
+      ADDRESS SCROLLING.
+
+DEFINE QUERY HELP-BRW FOR 
+      PERSONS SCROLLING.
+&ANALYZE-RESUME
+
+/* Browse definitions                                                   */
+DEFINE BROWSE BRW_ADR
+&ANALYZE-SUSPEND _UIB-CODE-BLOCK _DISPLAY-FIELDS BRW_ADR HELP-WIN _STRUCTURED
+  QUERY BRW_ADR NO-LOCK DISPLAY
+      (ADDRESS.CoName +  " "  + ADDRESS.Adr_Line1 +  " - "  + ADDRESS.Adr_Line2 +  " - "  + ADDRESS.Adr_Line3) COLUMN-LABEL "A d d r e s s" FORMAT "x(100)"
+      (ADDRESS.Adr_Line2 +  " "  + ADDRESS.Adr_Line3) COLUMN-LABEL "... A d d r e s s ..." FORMAT "X(60)"
+      ADDRESS.Adr_Line3 COLUMN-LABEL "... Address"
+      ADDRESS.Loc_Code
+      ADDRESS.Adr_Type
+/* _UIB-CODE-BLOCK-END */
+&ANALYZE-RESUME
+    WITH SEPARATORS SIZE 104.16 BY 5.66
+         BGCOLOR 15 FGCOLOR 4 FONT 8.
+
+DEFINE BROWSE HELP-BRW
+&ANALYZE-SUSPEND _UIB-CODE-BLOCK _DISPLAY-FIELDS HELP-BRW HELP-WIN _STRUCTURED
+  QUERY HELP-BRW NO-LOCK DISPLAY
+      (PERSONS.FirstName +  " "  + PERSONS.Father +  " " + PERSONS.Family +  IF (TRIM(PERSONS.Maiden) = "") THEN ("") ELSE (" (" + PERSONS.Maiden + ")")) COLUMN-LABEL "Full Name" FORMAT "x(71)"
+      (IF (PERSONS.PIN < 0) THEN ("  < New >") ELSE (Trim(String(PERSONS.PIN,">>>>>>>9")))) COLUMN-LABEL "  PIN No." FORMAT "X(10)"
+      PERSONS.Gender COLUMN-LABEL "Gnd" FORMAT " X(1)"
+      (STRING (PERSONS.DOB_Day ,"zz") +  "/"   +  STRING (PERSONS.DOB_Month,"zz")  +  "/"  +  STRING(PERSONS.DOB_Year, "zzzz")) COLUMN-LABEL " Birthdate " FORMAT "x(10)"
+/* _UIB-CODE-BLOCK-END */
+&ANALYZE-RESUME
+    WITH SEPARATORS SIZE 104.16 BY 8.49
+         BGCOLOR 15 FGCOLOR 1 FONT 8.
+
+
+/* ************************  Frame Definitions  *********************** */
+
+DEFINE FRAME HELP-FRAME
+     B_Help AT ROW 1.12 COL 117.76 HELP
+          "Help"
+     B_NEW AT ROW 1.24 COL 2.12 HELP
+          "Add a New User"
+     B_OK AT ROW 1.24 COL 7.72 HELP
+          "Return Selected Item(s)"
+     B_Cancel AT ROW 1.24 COL 13.32
+     LC_FirstName AT ROW 1.36 COL 30.92 COLON-ALIGNED HELP
+          "Enter First Name token(s) to search for" DEBLANK  AUTO-RETURN 
+     LC_Father AT ROW 2.6 COL 30.92 COLON-ALIGNED HELP
+          "Enter Father name token(s)" DEBLANK  AUTO-RETURN 
+     lc_DOB AT ROW 2.6 COL 106.56 HELP
+          "Check this Box to Search by Birthdate"
+     DOB-Day AT ROW 3.48 COL 104.56 COLON-ALIGNED HELP
+          "Enter Day of Birth if known" NO-LABEL DEBLANK  AUTO-RETURN 
+     DOB-Month AT ROW 3.48 COL 110.44 COLON-ALIGNED HELP
+          "Enter Month of Birth if known" NO-LABEL DEBLANK  AUTO-RETURN 
+     DOB-Year AT ROW 3.48 COL 115.76 COLON-ALIGNED HELP
+          "Enter Year of Birth (as YYYY) if known" NO-LABEL DEBLANK  AUTO-RETURN 
+     LC_Family AT ROW 3.84 COL 30.92 COLON-ALIGNED HELP
+          "Enter Family Name Token(s)" DEBLANK  AUTO-RETURN 
+     LL_Address AT ROW 4.01 COL 1.84 HELP
+          "Select to Display Addresses"
+     LL_Agent AT ROW 4.78 COL 106.56 HELP
+          "Check this BOX if you are Searching for an Agent"
+     HELP-BRW AT ROW 5.12 COL 1.56 HELP
+          "Select Entity and press [ Enter ]"
+     LL_Doctor AT ROW 5.59 COL 106.56 HELP
+          "Check this BOX if you are Searching for a Doctor/Physician"
+     LL_BlackListed AT ROW 6.36 COL 106.56 HELP
+          "Check this BOX to Search in the BLACK LIST"
+     BN-Finish AT ROW 7.31 COL 106.56 HELP
+          "Start Searching"
+     LC_Type AT ROW 9.9 COL 107.12 HELP
+          "Select Entity Type you are searching for" NO-LABEL
+     BRW_ADR AT ROW 13.85 COL 1.56 HELP
+          "Person's Address(es)"
+     LC_Prof AT ROW 19.81 COL 17.76 COLON-ALIGNED
+     lc_Editor_String AT ROW 19.81 COL 56.72 HELP
+          "This is what was searched for..." NO-LABEL
+     LC_IDCard AT ROW 21.04 COL 13.56 COLON-ALIGNED
+     " Alpha Search" VIEW-AS TEXT
+          SIZE 19.6 BY 1.13 AT ROW 2.6 COL 1.56
+          FGCOLOR 1 FONT 23
+     RECT-7 AT ROW 8.66 COL 106.56
+     "Entity" VIEW-AS TEXT
+          SIZE 9.24 BY 1.06 AT ROW 8.79 COL 110.2
+          FGCOLOR 4 FONT 23
+    WITH 1 DOWN KEEP-TAB-ORDER OVERLAY 
+         SIDE-LABELS NO-UNDERLINE THREE-D 
+         AT COL 1 ROW 1
+         SIZE 124 BY 21.31
+         BGCOLOR 8 FONT 8.
+
+
+/* *********************** Procedure Settings ************************ */
+
+&ANALYZE-SUSPEND _PROCEDURE-SETTINGS
+/* Settings for THIS-PROCEDURE
+   Type: WINDOW
+ */
+&ANALYZE-RESUME _END-PROCEDURE-SETTINGS
+
+/* *************************  Create Window  ************************** */
+
+&ANALYZE-SUSPEND _CREATE-WINDOW
+IF SESSION:DISPLAY-TYPE = "GUI":U THEN
+  CREATE WINDOW HELP-WIN ASSIGN
+         HIDDEN             = YES
+         TITLE              = "Help on Persons (Physical and/or  Moral)"
+         COLUMN             = 1.8
+         ROW                = 1.24
+         HEIGHT             = 21.28
+         WIDTH              = 124.04
+         MAX-HEIGHT         = 21.28
+         MAX-WIDTH          = 124.04
+         VIRTUAL-HEIGHT     = 21.28
+         VIRTUAL-WIDTH      = 124.04
+         RESIZE             = yes
+         SCROLL-BARS        = no
+         STATUS-AREA        = yes
+         BGCOLOR            = ?
+         FGCOLOR            = ?
+         THREE-D            = yes
+         MESSAGE-AREA       = no
+         SENSITIVE          = yes.
+ELSE {&WINDOW-NAME} = CURRENT-WINDOW.
+/* END WINDOW DEFINITION                                                */
+&ANALYZE-RESUME
+
+
+/* ***************  Runtime Attributes and UIB Settings  ************** */
+
+&ANALYZE-SUSPEND _RUN-TIME-ATTRIBUTES
+/* SETTINGS FOR WINDOW HELP-WIN
+  VISIBLE,,RUN-PERSISTENT                                               */
+/* SETTINGS FOR FRAME HELP-FRAME
+                                                                        */
+/* BROWSE-TAB HELP-BRW LL_Agent HELP-FRAME */
+/* BROWSE-TAB BRW_ADR LC_Type HELP-FRAME */
+ASSIGN 
+       B_Help:PRIVATE-DATA IN FRAME HELP-FRAME     = 
+                "HLP-PERSONS".
+
+/* SETTINGS FOR FILL-IN DOB-Day IN FRAME HELP-FRAME
+   NO-ENABLE                                                            */
+/* SETTINGS FOR FILL-IN DOB-Month IN FRAME HELP-FRAME
+   NO-ENABLE                                                            */
+/* SETTINGS FOR FILL-IN DOB-Year IN FRAME HELP-FRAME
+   NO-ENABLE                                                            */
+ASSIGN 
+       lc_Editor_String:READ-ONLY IN FRAME HELP-FRAME        = TRUE.
+
+/* SETTINGS FOR FILL-IN LC_Family IN FRAME HELP-FRAME
+   NO-ENABLE                                                            */
+/* SETTINGS FOR FILL-IN LC_Father IN FRAME HELP-FRAME
+   NO-ENABLE                                                            */
+/* SETTINGS FOR FILL-IN LC_FirstName IN FRAME HELP-FRAME
+   2                                                                    */
+/* SETTINGS FOR FILL-IN LC_IDCard IN FRAME HELP-FRAME
+   NO-ENABLE 1                                                          */
+/* SETTINGS FOR FILL-IN LC_Prof IN FRAME HELP-FRAME
+   NO-ENABLE 1                                                          */
+/* SETTINGS FOR TOGGLE-BOX LL_Doctor IN FRAME HELP-FRAME
+   NO-ENABLE                                                            */
+IF SESSION:DISPLAY-TYPE = "GUI":U AND VALID-HANDLE(HELP-WIN)
+THEN HELP-WIN:HIDDEN = yes.
+
+/* _RUN-TIME-ATTRIBUTES-END */
+&ANALYZE-RESUME
+
+
+/* Setting information for Queries and Browse Widgets fields            */
+
+&ANALYZE-SUSPEND _QUERY-BLOCK BROWSE BRW_ADR
+/* Query rebuild information for BROWSE BRW_ADR
+     _TblList          = "ims.ADDRESS"
+     _Options          = "NO-LOCK"
+     _Where[1]         = "ADDRESS.PIN = PERSONS.PIN"
+     _FldNameList[1]   > "_<CALC>"
+"(ADDRESS.CoName +  "" ""  + ADDRESS.Adr_Line1 +  "" - ""  + ADDRESS.Adr_Line2 +  "" - ""  + ADDRESS.Adr_Line3)" "A d d r e s s" "x(100)" ? ? ? ? ? ? ? no ?
+     _FldNameList[2]   > "_<CALC>"
+"(ADDRESS.Adr_Line2 +  "" ""  + ADDRESS.Adr_Line3)" "... A d d r e s s ..." "X(60)" ? ? ? ? ? ? ? no ?
+     _FldNameList[3]   > ims.ADDRESS.Adr_Line3
+"ADDRESS.Adr_Line3" "... Address" ? "character" ? ? ? ? ? ? no ?
+     _FldNameList[4]   = ims.ADDRESS.Loc_Code
+     _FldNameList[5]   = ims.ADDRESS.Adr_Type
+     _Query            is NOT OPENED
+*/  /* BROWSE BRW_ADR */
+&ANALYZE-RESUME
+
+&ANALYZE-SUSPEND _QUERY-BLOCK BROWSE HELP-BRW
+/* Query rebuild information for BROWSE HELP-BRW
+     _TblList          = "ims.PERSONS"
+     _Options          = "NO-LOCK"
+     _Where[1]         = "PERSONS.Word_index CONTAINS lc_LookFor"
+     _FldNameList[1]   > "_<CALC>"
+"(PERSONS.FirstName +  "" ""  + PERSONS.Father +  "" "" + PERSONS.Family +  IF (TRIM(PERSONS.Maiden) = """") THEN ("""") ELSE ("" ("" + PERSONS.Maiden + "")""))" "Full Name" "x(71)" ? ? ? ? ? ? ? no ?
+     _FldNameList[2]   > "_<CALC>"
+"(IF (PERSONS.PIN < 0) THEN (""  < New >"") ELSE (Trim(String(PERSONS.PIN,"">>>>>>>9""))))" "  PIN No." "X(10)" ? ? ? ? ? ? ? no ?
+     _FldNameList[3]   > ims.PERSONS.Gender
+"PERSONS.Gender" "Gnd" " X(1)" "character" ? ? ? ? ? ? no ?
+     _FldNameList[4]   > "_<CALC>"
+"(STRING (PERSONS.DOB_Day ,""zz"") +  ""/""   +  STRING (PERSONS.DOB_Month,""zz"")  +  ""/""  +  STRING(PERSONS.DOB_Year, ""zzzz""))" " Birthdate " "x(10)" ? ? ? ? ? ? ? no ?
+     _Query            is OPENED
+*/  /* BROWSE HELP-BRW */
+&ANALYZE-RESUME
+
+&ANALYZE-SUSPEND _QUERY-BLOCK FRAME HELP-FRAME
+/* Query rebuild information for FRAME HELP-FRAME
+     _Query            is NOT OPENED
+*/  /* FRAME HELP-FRAME */
+&ANALYZE-RESUME
+
+ 
+
+
+
+
+/* ************************  Control Triggers  ************************ */
+
+&Scoped-define SELF-NAME HELP-FRAME
+&ANALYZE-SUSPEND _UIB-CODE-BLOCK _CONTROL HELP-FRAME HELP-WIN
+ON END-ERROR OF FRAME HELP-FRAME
+DO:
+  HIDE FRAME HELP-FRAME.
+END.
+
+/* _UIB-CODE-BLOCK-END */
+&ANALYZE-RESUME
+
+
+&ANALYZE-SUSPEND _UIB-CODE-BLOCK _CONTROL HELP-FRAME HELP-WIN
+ON ENTRY OF FRAME HELP-FRAME
+DO:
+   APPLY "VALUE-CHANGED" TO LC_TYPE.
+   APPLY "CHOOSE" TO BN-Finish.
+   APPLY "ENTRY"  TO LC_FirstName.
+END.
+
+/* _UIB-CODE-BLOCK-END */
+&ANALYZE-RESUME
+
+
+&Scoped-define SELF-NAME BN-Finish
+&ANALYZE-SUSPEND _UIB-CODE-BLOCK _CONTROL BN-Finish HELP-WIN
+ON CHOOSE OF BN-Finish IN FRAME HELP-FRAME /* Search */
+DO:
+  DEF VAR LC_First      AS CHAR NO-UNDO.
+  DEF VAR LC_Tokens     AS CHAR NO-UNDO.
+  DEF VAR LC_Descr      AS CHAR NO-UNDO.
+  DEF VAR i             AS INT  NO-UNDO.
+  
+  Assign LC_FirstName
+         LL_Agent
+         LL_BlackListed.
+
+  IF LC_Father:SENSITIVE THEN DO:
+     Assign LC_Father
+            LC_Family
+            LC_DOB
+            DOB-Day 
+            DOB-Month 
+            DOB-Year
+            LL_Doctor.
+  END.
+  ELSE Assign LC_DOB = no
+              DOB-Day = 0
+              DOB-Month = 0
+              DOB-Year = 0
+              LL_Doctor = no.
+  IF LC_Type = "#" THEN DO:           /* ID Card# */
+     Assign LC_First = LC_FirstName
+            LC_First = REPLACE(LC_First, " or ",  "^" )
+            LC_First = REPLACE(LC_First, " and ",  " " )
+            LC_First = REPLACE(LC_First, "*", "* ")
+            LC_First = REPLACE(LC_First, "!",  "^" )
+            LC_First = REPLACE(LC_First, "|",  "^" )
+            LC_First = REPLACE(LC_First, "^", " ^ ").
+     RUN lib\AdjIDCrd.p (LC_First, INPUT-OUTPUT LC_Tokens).        
+     ASSIGN LC_String = " (".
+     DO i = 1 TO NUM-ENTRIES(LC_Tokens, " "):
+        IF ENTRY(i, LC_Tokens, " ") = "^" 
+           THEN LC_String = LC_String + " ^ ".
+           ELSE LC_String = LC_String + " %I" + ENTRY(i, LC_Tokens, " ").
+     END.
+     ASSIGN LC_LookFor = "($M^$F) " + LC_String + ")".
+  END.
+  ELSE DO:
+     RUN Set_Tokens.
+     Assign LC_LookFor = LC_String.
+  END.
+
+  Assign LC_Descr  = REPLACE(LC_LookFor, "&", " AND ")
+         LC_Descr  = REPLACE(LC_Descr , "^", " OR ").
+  IF INDEX("PMF", LC_Type) > 0 THEN
+     Assign LC_Descr  = REPLACE(LC_Descr , "%1", " 1st Name= ")
+            LC_Descr  = REPLACE(LC_Descr , "%2_", " ?")
+            LC_Descr  = REPLACE(LC_Descr , "%2", " Father= ")
+            LC_Descr  = REPLACE(LC_Descr , "%3", " Family= ")
+            LC_Descr  = REPLACE(LC_Descr , "%Y_", " ?")
+            LC_Descr  = REPLACE(LC_Descr , "%Y", " Year(Birth)= ")
+            LC_Descr  = REPLACE(LC_Descr , "%M_", " ?")
+            LC_Descr  = REPLACE(LC_Descr , "%M", " Month(Birth)= ")
+            LC_Descr  = REPLACE(LC_Descr , "%D_", " ?")
+            LC_Descr  = REPLACE(LC_Descr , "%D", " Day(Birth)= ").
+  ELSE
+     Assign LC_Descr  = REPLACE(LC_Descr , "%1", " Name= ").
+
+  Assign LC_Descr  = REPLACE(LC_Descr , "#A", " (is an Agent)")
+         LC_Descr  = REPLACE(LC_Descr , "#D", " (is a Doctor)")
+         LC_Descr  = REPLACE(LC_Descr , "#B", " (is Black Listed)")
+         LC_Descr  = REPLACE(LC_Descr , "$O #H", " (is a Hospital)")
+         LC_Descr  = REPLACE(LC_Descr , "$M", " (Male)")
+         LC_Descr  = REPLACE(LC_Descr , "$F", " (Female)")
+         LC_Descr  = REPLACE(LC_Descr , "$J", " (Joint Entity)")
+         LC_Descr  = REPLACE(LC_Descr , "$B", " (Bank)")
+         LC_Descr  = REPLACE(LC_Descr , "$I", " (Insurance)")
+         LC_Descr  = REPLACE(LC_Descr , "$G", " (Holding)")
+         LC_Descr  = REPLACE(LC_Descr , "$O", " (Other Co.)")
+         LC_Descr  = REPLACE(LC_Descr , "%I", " ID Card= ")
+         LC_Editor_String:SCREEN-VALUE = "Searching for: " + LC_Descr +
+            (IF GL_DEVELOP THEN chr(13) + chr(10) + lc_LookFor ELSE "").
+
+   CLOSE QUERY HELP-BRW.
+   /* MESSAGE "Waiting...".  */
+   OPEN  QUERY HELP-BRW FOR EACH PERSONS
+               WHERE Word_Index CONTAINS LC_LookFor NO-LOCK.
+   IF AVAILABLE PERSONS THEN DO:
+      GET FIRST HELP-BRW.
+      REPOSITION HELP-BRW TO RECID RECID(PERSONS).
+      APPLY "VALUE-CHANGED" TO HELP-BRW.
+      APPLY "ENTRY" TO HELP-BRW.
+   END.
+   ELSE
+      APPLY "ENTRY" TO LC_FirstName.
+   RETURN NO-APPLY.
+END.
+
+/* _UIB-CODE-BLOCK-END */
+&ANALYZE-RESUME
+
+
+&Scoped-define SELF-NAME B_Cancel
+&ANALYZE-SUSPEND _UIB-CODE-BLOCK _CONTROL B_Cancel HELP-WIN
+ON CHOOSE OF B_Cancel IN FRAME HELP-FRAME /* Cancel */
+DO:
+  {help\FH-Cancl.i}
+END.
+
+/* _UIB-CODE-BLOCK-END */
+&ANALYZE-RESUME
+
+
+&Scoped-define SELF-NAME B_Help
+&ANALYZE-SUSPEND _UIB-CODE-BLOCK _CONTROL B_Help HELP-WIN
+ON CHOOSE OF B_Help IN FRAME HELP-FRAME /* Help */
+DO:
+  RUN help\AppHelp.p(SELF:PRIVATE-DATA).
+END.
+
+/* _UIB-CODE-BLOCK-END */
+&ANALYZE-RESUME
+
+
+&Scoped-define SELF-NAME B_NEW
+&ANALYZE-SUSPEND _UIB-CODE-BLOCK _CONTROL B_NEW HELP-WIN
+ON CHOOSE OF B_NEW IN FRAME HELP-FRAME /* New Unit */
+DO:
+   DEF VAR LI_NewPIN   AS INT            NO-UNDO.
+
+   ASSIGN FRAME HELP-FRAME:SENSITIVE = no.
+   DO TRANSACTION
+      ON ERROR UNDO, LEAVE
+      ON QUIT  UNDO, LEAVE
+      ON STOP  UNDO, LEAVE:
+      RUN root\AddPers.p (HELP-WIN, OUTPUT LI_NewPIN).
+      IF RETURN-VALUE = "ERROR" THEN DO:
+         ASSIGN LI_NewPIN = 0.
+         UNDO, LEAVE.
+      END.
+   END.
+   ASSIGN CURRENT-WINDOW = THIS-PROCEDURE:CURRENT-WINDOW
+          CURRENT-WINDOW:VISIBLE     = yes
+          FRAME HELP-FRAME:SENSITIVE = yes.
+   
+   IF LI_NewPIN > 0 THEN DO:
+      OPEN QUERY HELP-BRW 
+             FOR EACH {&MAIN-TABLE}
+                 {&WHERE-CLAUSE}
+                 NO-LOCK.
+   END.
+   APPLY "ENTRY" TO HELP-BRW.
+   APPLY "VALUE-CHANGED" TO HELP-BRW.
+END.
+
+/* _UIB-CODE-BLOCK-END */
+&ANALYZE-RESUME
+
+
+&Scoped-define SELF-NAME B_OK
+&ANALYZE-SUSPEND _UIB-CODE-BLOCK _CONTROL B_OK HELP-WIN
+ON CHOOSE OF B_OK IN FRAME HELP-FRAME /* Select */
+DO:
+  APPLY "DEFAULT-ACTION" TO HELP-BRW IN FRAME HELP-FRAME.
+END.
+
+/* _UIB-CODE-BLOCK-END */
+&ANALYZE-RESUME
+
+
+&Scoped-define SELF-NAME DOB-Day
+&ANALYZE-SUSPEND _UIB-CODE-BLOCK _CONTROL DOB-Day HELP-WIN
+ON LEAVE OF DOB-Day IN FRAME HELP-FRAME
+DO:
+   Assign {&SELF-NAME}.
+   IF {&SELF-NAME} > 31 THEN RETURN NO-APPLY.
+END.
+
+/* _UIB-CODE-BLOCK-END */
+&ANALYZE-RESUME
+
+
+&ANALYZE-SUSPEND _UIB-CODE-BLOCK _CONTROL DOB-Day HELP-WIN
+ON RETURN OF DOB-Day IN FRAME HELP-FRAME
+DO:
+   Assign {&SELF-NAME}.
+   IF {&SELF-NAME} <= 31 
+      THEN APPLY "ENTRY" TO DOB-Month.
+   RETURN NO-APPLY.
+END.
+
+/* _UIB-CODE-BLOCK-END */
+&ANALYZE-RESUME
+
+
+&Scoped-define SELF-NAME DOB-Month
+&ANALYZE-SUSPEND _UIB-CODE-BLOCK _CONTROL DOB-Month HELP-WIN
+ON LEAVE OF DOB-Month IN FRAME HELP-FRAME
+DO:
+   Assign {&SELF-NAME}.
+   IF {&SELF-NAME} > 12 THEN RETURN NO-APPLY.
+   APPLY "ENTRY" TO DOB-Year.
+END.
+
+/* _UIB-CODE-BLOCK-END */
+&ANALYZE-RESUME
+
+
+&ANALYZE-SUSPEND _UIB-CODE-BLOCK _CONTROL DOB-Month HELP-WIN
+ON RETURN OF DOB-Month IN FRAME HELP-FRAME
+DO:
+   Assign {&SELF-NAME}.
+   IF {&SELF-NAME} <= 12 
+      THEN APPLY "ENTRY" TO DOB-Year.
+   RETURN NO-APPLY.
+END.
+
+/* _UIB-CODE-BLOCK-END */
+&ANALYZE-RESUME
+
+
+&Scoped-define SELF-NAME DOB-Year
+&ANALYZE-SUSPEND _UIB-CODE-BLOCK _CONTROL DOB-Year HELP-WIN
+ON LEAVE OF DOB-Year IN FRAME HELP-FRAME
+DO:
+   Assign {&SELF-NAME}.
+   IF DOB-Year > 0 THEN DO:
+      IF DOB-Year < 100 THEN DO:
+         Assign DOB-Year = DOB-Year + 1900.
+         DISPLAY DOB-Year
+            WITH FRAME HELP-FRAME.
+      END.
+      ELSE
+         IF DOB-Year < 1900 THEN RETURN NO-APPLY.
+   END.
+   APPLY "ENTRY" TO LL_Agent.
+END.
+
+/* _UIB-CODE-BLOCK-END */
+&ANALYZE-RESUME
+
+
+&ANALYZE-SUSPEND _UIB-CODE-BLOCK _CONTROL DOB-Year HELP-WIN
+ON RETURN OF DOB-Year IN FRAME HELP-FRAME
+DO:
+   Assign {&SELF-NAME}.
+   IF DOB-Year > 0 THEN DO:
+      IF DOB-Year < 100 THEN DO:
+         Assign DOB-Year = DOB-Year + 1900.
+         DISPLAY DOB-Year
+            WITH FRAME HELP-FRAME.
+      END.
+      ELSE
+         IF DOB-Year < 1900 THEN RETURN NO-APPLY.
+   END.
+   APPLY "ENTRY" TO LL_Agent.
+   RETURN NO-APPLY.
+END.
+
+/* _UIB-CODE-BLOCK-END */
+&ANALYZE-RESUME
+
+
+&Scoped-define BROWSE-NAME HELP-BRW
+&Scoped-define SELF-NAME HELP-BRW
+&ANALYZE-SUSPEND _UIB-CODE-BLOCK _CONTROL HELP-BRW HELP-WIN
+ON DEFAULT-ACTION OF HELP-BRW IN FRAME HELP-FRAME
+OR ENTER OF HELP-BRW IN FRAME HELP-FRAME
+DO:
+  {help\FH-Deflt.i}
+END.
+
+/* _UIB-CODE-BLOCK-END */
+&ANALYZE-RESUME
+
+
+&ANALYZE-SUSPEND _UIB-CODE-BLOCK _CONTROL HELP-BRW HELP-WIN
+ON VALUE-CHANGED OF HELP-BRW IN FRAME HELP-FRAME
+DO:
+   IF AVAILABLE PERSONS THEN DO:
+      IF LL_ADDRESS THEN DO:
+         OPEN QUERY BRW_ADR
+                FOR EACH ADDRESS WHERE ADDRESS.PIN = PERSONS.PIN NO-LOCK.
+      END.
+      IF INDEX("MF",PERSONS.Gender) > 0 THEN DO:
+         RUN lib\GetProf.p(PERSONS.Prof_Code, no,
+                           OUTPUT LC_PROF).
+         ASSIGN LC_Prof         = Entry(1, LC_Prof)
+                LC_IDCard:LABEL = "ID Card"
+                LC_IDCard       = PERSONS.ID_Card.
+      END.
+      ELSE DO:
+         RUN lib\GetFull.p("ACTIVITY", PERSONS.BA_Code, "0",no, OUTPUT LC_PROF).
+         ASSIGN LC_IDCard:LABEL = "RCB"
+                LC_IDCard       = PERSONS.ID_Card.
+      END.
+   END.
+   ELSE DO:
+      OPEN QUERY BRW_ADR
+             FOR EACH ADDRESS WHERE ADDRESS.PIN = -1 NO-LOCK.
+      ASSIGN LC_Prof   = ""
+             LC_IDCard = "".
+   END.
+   DISPLAY LC_Prof
+           LC_IDCard
+      WITH FRAME HELP-FRAME.   
+END.
+
+/* _UIB-CODE-BLOCK-END */
+&ANALYZE-RESUME
+
+
+&Scoped-define SELF-NAME lc_DOB
+&ANALYZE-SUSPEND _UIB-CODE-BLOCK _CONTROL lc_DOB HELP-WIN
+ON RETURN OF lc_DOB IN FRAME HELP-FRAME /* Birthdate */
+DO:
+   Assign {&SELF-NAME}.
+   IF LC_DOB 
+      THEN APPLY "ENTRY" TO DOB-Day.
+      ELSE APPLY "ENTRY" TO LL_Agent.
+   RETURN NO-APPLY.
+END.
+
+/* _UIB-CODE-BLOCK-END */
+&ANALYZE-RESUME
+
+
+&ANALYZE-SUSPEND _UIB-CODE-BLOCK _CONTROL lc_DOB HELP-WIN
+ON VALUE-CHANGED OF lc_DOB IN FRAME HELP-FRAME /* Birthdate */
+DO:
+  Assign {&SELF-NAME}.
+  IF NOT LC_DOB THEN DO:
+     Assign DOB-Day:SENSITIVE        = no
+            DOB-Month:SENSITIVE      = no
+            DOB-Year:SENSITIVE       = no.
+  END.
+  ELSE DO:
+     Assign DOB-Day:SENSITIVE        = yes
+            DOB-Month:SENSITIVE      = yes
+            DOB-Year:SENSITIVE       = yes.
+  END.
+END.
+
+/* _UIB-CODE-BLOCK-END */
+&ANALYZE-RESUME
+
+
+&Scoped-define SELF-NAME LC_Family
+&ANALYZE-SUSPEND _UIB-CODE-BLOCK _CONTROL LC_Family HELP-WIN
+ON END-ERROR OF LC_Family IN FRAME HELP-FRAME /* Family */
+DO:
+  RETURN NO-APPLY.
+END.
+
+/* _UIB-CODE-BLOCK-END */
+&ANALYZE-RESUME
+
+
+&ANALYZE-SUSPEND _UIB-CODE-BLOCK _CONTROL LC_Family HELP-WIN
+ON LEAVE OF LC_Family IN FRAME HELP-FRAME /* Family */
+DO:
+   ASSIGN {&SELF-NAME}.
+END.
+
+/* _UIB-CODE-BLOCK-END */
+&ANALYZE-RESUME
+
+
+&ANALYZE-SUSPEND _UIB-CODE-BLOCK _CONTROL LC_Family HELP-WIN
+ON RETURN OF LC_Family IN FRAME HELP-FRAME /* Family */
+DO:
+  Assign LC_Family.
+  APPLY "ENTRY" TO LC_DOB.
+  RETURN NO-APPLY.
+END.
+
+/* _UIB-CODE-BLOCK-END */
+&ANALYZE-RESUME
+
+
+&ANALYZE-SUSPEND _UIB-CODE-BLOCK _CONTROL LC_Family HELP-WIN
+ON TAB OF LC_Family IN FRAME HELP-FRAME /* Family */
+DO:
+  Assign LC_Family.
+  IF LC_DOB:SENSITIVE 
+     THEN APPLY "ENTRY" TO LC_DOB.
+     ELSE APPLY "ENTRY" TO LL_Agent.
+  RETURN NO-APPLY.
+END.
+
+/* _UIB-CODE-BLOCK-END */
+&ANALYZE-RESUME
+
+
+&Scoped-define SELF-NAME LC_Father
+&ANALYZE-SUSPEND _UIB-CODE-BLOCK _CONTROL LC_Father HELP-WIN
+ON END-ERROR OF LC_Father IN FRAME HELP-FRAME /* Father */
+DO:
+  RETURN NO-APPLY.
+END.
+
+/* _UIB-CODE-BLOCK-END */
+&ANALYZE-RESUME
+
+
+&ANALYZE-SUSPEND _UIB-CODE-BLOCK _CONTROL LC_Father HELP-WIN
+ON LEAVE OF LC_Father IN FRAME HELP-FRAME /* Father */
+DO:
+   ASSIGN {&SELF-NAME}.
+END.
+
+/* _UIB-CODE-BLOCK-END */
+&ANALYZE-RESUME
+
+
+&ANALYZE-SUSPEND _UIB-CODE-BLOCK _CONTROL LC_Father HELP-WIN
+ON RETURN OF LC_Father IN FRAME HELP-FRAME /* Father */
+DO:
+  Assign LC_Father.
+  APPLY "ENTRY" TO LC_Family.
+  RETURN NO-APPLY.
+END.
+
+/* _UIB-CODE-BLOCK-END */
+&ANALYZE-RESUME
+
+
+&ANALYZE-SUSPEND _UIB-CODE-BLOCK _CONTROL LC_Father HELP-WIN
+ON TAB OF LC_Father IN FRAME HELP-FRAME /* Father */
+DO:
+  Assign LC_Father.
+  APPLY "ENTRY" TO LC_Family.
+  RETURN NO-APPLY.
+END.
+
+/* _UIB-CODE-BLOCK-END */
+&ANALYZE-RESUME
+
+
+&Scoped-define SELF-NAME LC_FirstName
+&ANALYZE-SUSPEND _UIB-CODE-BLOCK _CONTROL LC_FirstName HELP-WIN
+ON END-ERROR OF LC_FirstName IN FRAME HELP-FRAME /* 1st Name */
+DO:
+  RETURN NO-APPLY.
+END.
+
+/* _UIB-CODE-BLOCK-END */
+&ANALYZE-RESUME
+
+
+&ANALYZE-SUSPEND _UIB-CODE-BLOCK _CONTROL LC_FirstName HELP-WIN
+ON LEAVE OF LC_FirstName IN FRAME HELP-FRAME /* 1st Name */
+DO:
+   ASSIGN {&SELF-NAME}.
+END.
+
+/* _UIB-CODE-BLOCK-END */
+&ANALYZE-RESUME
+
+
+&ANALYZE-SUSPEND _UIB-CODE-BLOCK _CONTROL LC_FirstName HELP-WIN
+ON RETURN OF LC_FirstName IN FRAME HELP-FRAME /* 1st Name */
+DO:
+  Assign LC_FirstName.
+  IF LC_Father:SENSITIVE 
+     THEN APPLY "ENTRY" TO LC_Father.
+     ELSE APPLY "ENTRY" TO BN-Finish.
+  RETURN NO-APPLY.
+END.
+
+/* _UIB-CODE-BLOCK-END */
+&ANALYZE-RESUME
+
+
+&ANALYZE-SUSPEND _UIB-CODE-BLOCK _CONTROL LC_FirstName HELP-WIN
+ON TAB OF LC_FirstName IN FRAME HELP-FRAME /* 1st Name */
+DO:
+  Assign LC_FirstName.
+  IF LC_Father:SENSITIVE 
+     THEN APPLY "ENTRY" TO LC_Father.
+     ELSE APPLY "ENTRY" TO BN-Finish.
+  RETURN NO-APPLY.
+END.
+
+/* _UIB-CODE-BLOCK-END */
+&ANALYZE-RESUME
+
+
+&Scoped-define SELF-NAME LC_Type
+&ANALYZE-SUSPEND _UIB-CODE-BLOCK _CONTROL LC_Type HELP-WIN
+ON RETURN OF LC_Type IN FRAME HELP-FRAME
+DO:
+  ASSIGN {&SELF-NAME}.
+  APPLY "ENTRY" TO LC_FirstName.
+  RETURN NO-APPLY.
+END.
+
+/* _UIB-CODE-BLOCK-END */
+&ANALYZE-RESUME
+
+
+&ANALYZE-SUSPEND _UIB-CODE-BLOCK _CONTROL LC_Type HELP-WIN
+ON VALUE-CHANGED OF LC_Type IN FRAME HELP-FRAME
+DO:
+  Assign LC_Type.
+  CASE LC_Type:
+       WHEN "P" THEN LC_Criteria = "($M^$F)".
+       WHEN "M" THEN LC_Criteria = "$M".
+       WHEN "F" THEN LC_Criteria = "$F".
+       WHEN "J" THEN LC_Criteria = "$J".
+       WHEN "C" THEN LC_Criteria = "($B^$I^$G^$O)".
+       WHEN "B" THEN LC_Criteria = "$B".
+       WHEN "I" THEN LC_Criteria = "$I".
+       WHEN "H" THEN LC_Criteria = "($O #H)".
+       WHEN "G" THEN LC_Criteria = "$G".
+       WHEN "O" THEN LC_Criteria = "$O".
+       WHEN "#" THEN LC_Criteria = "".
+  END CASE.
+  IF INDEX("PMF", LC_Type) = 0 THEN DO:
+     Assign LC_FirstName:LABEL = (IF LC_Type = "#" THEN "ID Card#" 
+                                                   ELSE "Token(s)")
+            LL_Doctor:SCREEN-VALUE = "no"
+            LL_Doctor:SENSITIVE = no
+            LL_Doctor = no
+            LC_DOB:SCREEN-VALUE = "no"
+            LC_DOB:SENSITIVE = no
+            DOB-Day:SENSITIVE = no
+            DOB-Month:SENSITIVE = no
+            DOB-Year:SENSITIVE = no
+            LC_Father:SCREEN-VALUE = ""
+            LC_Father:SENSITIVE = no
+            LC_Family:SCREEN-VALUE = ""
+            LC_Family:SENSITIVE = no.
+     APPLY "ENTRY" TO LC_FirstName.
+  END.
+  ELSE DO:
+     Assign LC_FirstName:LABEL = "1st Name"
+            LC_DOB:SENSITIVE = yes
+            LC_DOB:SCREEN-VALUE = (IF LC_DOB THEN "yes" ELSE "no")
+            LL_Doctor:SENSITIVE = yes
+            LC_Father:SENSITIVE = yes
+            LC_Family:SENSITIVE = yes.
+     DISPLAY LC_Father
+             LC_Family
+        WITH FRAME HELP-FRAME.
+     APPLY "VALUE-CHANGED" TO LC_DOB.
+     APPLY "ENTRY" TO LC_FirstName.
+  END.
+  /* APPLY "CHOOSE" TO BN-Finish. */
+END.
+
+/* _UIB-CODE-BLOCK-END */
+&ANALYZE-RESUME
+
+
+&Scoped-define SELF-NAME LL_Address
+&ANALYZE-SUSPEND _UIB-CODE-BLOCK _CONTROL LL_Address HELP-WIN
+ON VALUE-CHANGED OF LL_Address IN FRAME HELP-FRAME /* w/Addresses */
+DO:
+   ASSIGN LL_ADDRESS.
+   IF LL_ADDRESS THEN DO:
+      BRW_ADR:VISIBLE = yes.
+      OPEN QUERY BRW_ADR
+             FOR EACH ADDRESS WHERE ADDRESS.PIN = PERSONS.PIN NO-LOCK.
+   END.
+   ELSE DO:
+      BRW_ADR:VISIBLE = no.
+      OPEN QUERY BRW_ADR
+             FOR EACH ADDRESS WHERE ADDRESS.PIN = -1 NO-LOCK.
+   END.
+END.
+
+/* _UIB-CODE-BLOCK-END */
+&ANALYZE-RESUME
+
+
+&Scoped-define SELF-NAME LL_Agent
+&ANALYZE-SUSPEND _UIB-CODE-BLOCK _CONTROL LL_Agent HELP-WIN
+ON RETURN OF LL_Agent IN FRAME HELP-FRAME /* Agent */
+DO:
+  ASSIGN {&SELF-NAME}.
+  IF INDEX("PMF", LC_Type) > 0
+     THEN APPLY "ENTRY" TO LL_Doctor.
+     ELSE APPLY "ENTRY" TO LL_BlackListed.
+  RETURN NO-APPLY.
+END.
+
+/* _UIB-CODE-BLOCK-END */
+&ANALYZE-RESUME
+
+
+&Scoped-define SELF-NAME LL_BlackListed
+&ANALYZE-SUSPEND _UIB-CODE-BLOCK _CONTROL LL_BlackListed HELP-WIN
+ON RETURN OF LL_BlackListed IN FRAME HELP-FRAME /* Black Listed */
+DO:
+  {incl/tab-ret.i}
+END.
+
+/* _UIB-CODE-BLOCK-END */
+&ANALYZE-RESUME
+
+
+&Scoped-define SELF-NAME LL_Doctor
+&ANALYZE-SUSPEND _UIB-CODE-BLOCK _CONTROL LL_Doctor HELP-WIN
+ON RETURN OF LL_Doctor IN FRAME HELP-FRAME /* Doctor */
+DO:
+  ASSIGN {&SELF-NAME}.
+  APPLY "ENTRY" TO LL_BlackListed.
+  RETURN NO-APPLY.
+END.
+
+/* _UIB-CODE-BLOCK-END */
+&ANALYZE-RESUME
+
+
+&Scoped-define BROWSE-NAME BRW_ADR
+&UNDEFINE SELF-NAME
+
+&ANALYZE-SUSPEND _UIB-CODE-BLOCK _CUSTOM _MAIN-BLOCK HELP-WIN 
+
+
+/* ***************************  Main Block  *************************** */
+Assign HELP-WIN:STATUS-AREA-FONT   = 4
+       HELP-BRW:NUM-LOCKED-COLUMNS = 1
+       LC_Type = "P"
+       LC_DOB  = no
+       LL_Agent = no
+       LL_Doctor = no
+       LL_BlackListed = no.
+IF P_DEFAULT <> "" THEN DO:
+   IF NUM-ENTRIES(P_DEFAULT) = 1 
+   THEN ASSIGN LC_TYPE = P_DEFAULT.
+   ELSE DO:
+      ASSIGN LC_TYPE   = ENTRY(1, P_DEFAULT)
+             LC_WORK   = ENTRY(2, P_DEFAULT)
+             LL_AGENT  = (INDEX("A", LC_WORK) > 0)
+             LL_DOCTOR = (INDEX("D", LC_WORK) > 0)
+             LL_BlackListed = (INDEX("B", LC_WORK) > 0).
+   END.
+END.
+
+{help\FH-MainB.i}
+
+/* _UIB-CODE-BLOCK-END */
+&ANALYZE-RESUME
+
+
+/* **********************  Internal Procedures  *********************** */
+
+&ANALYZE-SUSPEND _UIB-CODE-BLOCK _PROCEDURE disable_UI HELP-WIN _DEFAULT-DISABLE
+PROCEDURE disable_UI :
+/*------------------------------------------------------------------------------
+  Purpose:     DISABLE the User Interface
+  Parameters:  <none>
+  Notes:       Here we clean-up the user-interface by deleting
+               dynamic widgets we have created and/or hide 
+               frames.  This procedure is usually called when
+               we are ready to "clean-up" after running.
+------------------------------------------------------------------------------*/
+  /* Delete the WINDOW we created */
+  IF SESSION:DISPLAY-TYPE = "GUI":U AND VALID-HANDLE(HELP-WIN)
+  THEN DELETE WIDGET HELP-WIN.
+  IF THIS-PROCEDURE:PERSISTENT THEN DELETE PROCEDURE THIS-PROCEDURE.
+END PROCEDURE.
+
+/* _UIB-CODE-BLOCK-END */
+&ANALYZE-RESUME
+
+
+&ANALYZE-SUSPEND _UIB-CODE-BLOCK _PROCEDURE enable_UI HELP-WIN _DEFAULT-ENABLE
+PROCEDURE enable_UI :
+/*------------------------------------------------------------------------------
+  Purpose:     ENABLE the User Interface
+  Parameters:  <none>
+  Notes:       Here we display/view/enable the widgets in the
+               user-interface.  In addition, OPEN all queries
+               associated with each FRAME and BROWSE.
+               These statements here are based on the "Other 
+               Settings" section of the widget Property Sheets.
+------------------------------------------------------------------------------*/
+  DISPLAY LC_FirstName LC_Father lc_DOB DOB-Day DOB-Month DOB-Year LC_Family 
+          LL_Address LL_Agent LL_Doctor LL_BlackListed LC_Type LC_Prof 
+          lc_Editor_String LC_IDCard 
+      WITH FRAME HELP-FRAME IN WINDOW HELP-WIN.
+  ENABLE B_Help B_NEW B_OK B_Cancel LC_FirstName lc_DOB LL_Address LL_Agent 
+         HELP-BRW LL_BlackListed BN-Finish RECT-7 LC_Type BRW_ADR 
+         lc_Editor_String 
+      WITH FRAME HELP-FRAME IN WINDOW HELP-WIN.
+  {&OPEN-BROWSERS-IN-QUERY-HELP-FRAME}
+  VIEW HELP-WIN.
+END PROCEDURE.
+
+/* _UIB-CODE-BLOCK-END */
+&ANALYZE-RESUME
+
+
+&ANALYZE-SUSPEND _UIB-CODE-BLOCK _PROCEDURE Set_Tokens HELP-WIN 
+PROCEDURE Set_Tokens :
+/* -----------------------------------------------------------
+  Purpose:     
+  Parameters:  <none>
+  Notes:       
+-------------------------------------------------------------*/
+DEF VAR LC_Tokens AS CHAR NO-UNDO.
+DEF VAR LC_First  AS CHAR NO-UNDO.
+DEF VAR i         AS INT  NO-UNDO.
+
+DO WITH FRAME HELP-FRAME:
+  LC_String = "".
+
+  IF INDEX("PMF", LC_Type) > 0 THEN DO:
+     IF TRIM(LC_Family) <> "" THEN DO:
+        Assign LC_First = LC_Family
+               LC_First = REPLACE(LC_First, " or ",  "^" )
+               LC_First = REPLACE(LC_First, " and ",  " " )
+               LC_First = REPLACE(LC_First, "*", "* ")
+               LC_First = REPLACE(LC_First, "!",  "^" )
+               LC_First = REPLACE(LC_First, "|",  "^" )
+               LC_First = REPLACE(LC_First, "^", " ^ ").
+        RUN lib\AdjSTokn.p (LC_First, INPUT-OUTPUT LC_Tokens).
+        ASSIGN LC_String = LC_String + " (".
+        DO i = 1 TO NUM-ENTRIES(LC_Tokens, " "):
+           IF ENTRY(i, LC_Tokens, " ") = "^" 
+              THEN LC_String = LC_String + " ^ ".
+              ELSE LC_String = LC_String + " %3" + ENTRY(i, LC_Tokens, " ").
+        END.
+        ASSIGN LC_String = LC_String + ")".
+     END.
+     
+     IF TRIM(LC_FirstName) <> "" THEN DO:
+        Assign LC_First = LC_FirstName
+               LC_First = REPLACE(LC_First, " or ",  "^" )
+               LC_First = REPLACE(LC_First, " and ",  " " )
+               LC_First = REPLACE(LC_First, "*", "* ")
+               LC_First = REPLACE(LC_First, "!",  "^" )
+               LC_First = REPLACE(LC_First, "|",  "^" )
+               LC_First = REPLACE(LC_First, "^", " ^ ").
+        RUN lib\AdjSTokn.p (LC_First, INPUT-OUTPUT LC_Tokens).
+        ASSIGN LC_String = LC_String + " (".
+        DO i = 1 TO NUM-ENTRIES(LC_Tokens, " "):
+           IF ENTRY(i, LC_Tokens, " ") = "^" 
+              THEN LC_String = LC_String + " ^ ".
+              ELSE LC_String = LC_String + " %1" + ENTRY(i, LC_Tokens, " ").
+        END.
+        ASSIGN LC_String = LC_String + ")".
+
+        IF TRIM(LC_Father) <> "" THEN DO:
+           Assign LC_First = LC_Father
+                  LC_First = REPLACE(LC_First, " or ",  "^" )
+                  LC_First = REPLACE(LC_First, " and ",  " " )
+                  LC_First = REPLACE(LC_First, "*", "* ")
+                  LC_First = REPLACE(LC_First, "!",  "^" )
+                  LC_First = REPLACE(LC_First, "|",  "^" )
+                  LC_First = REPLACE(LC_First, "^", " ^ ").
+           RUN lib\AdjSTokn.p (LC_First, INPUT-OUTPUT LC_Tokens).
+           ASSIGN LC_String = LC_String + " (".
+           DO i = 1 TO NUM-ENTRIES(LC_Tokens, " "):
+              IF ENTRY(i, LC_Tokens, " ") = "^" 
+                 THEN LC_String = LC_String + " ^ ".
+                 ELSE LC_String = LC_String + " %2" + ENTRY(i, LC_Tokens, " ").
+           END.
+           ASSIGN LC_String = LC_String + "^%2_)".
+        END.
+     END.
+
+     IF LC_DOB THEN DO:
+        IF DOB-Year > 0 THEN DO:
+           LC_String = LC_String + " (%Y" + string(DOB-Year, "9999") + "^%Y_)".
+           IF DOB-Month > 0 THEN DO:
+              LC_String = LC_String + " (%M" + string(DOB-Month, "99") + "^%M_)".
+              IF DOB-Day > 0 THEN 
+                 LC_String = LC_String + " (%D" + string(DOB-Day, "99") + "^%D_)".
+           END.
+        END.
+        ELSE DO:
+           IF DOB-Month > 0 THEN DO:
+              LC_String = LC_String + " %M" + string(DOB-Month, "99").
+              IF DOB-Day > 0 THEN 
+                 LC_String = LC_String + " %D" + string(DOB-Day, "99").
+           END.
+        END.
+     END.
+  END.
+  ELSE DO:
+     IF TRIM(LC_FirstName) <> "" THEN DO:
+        Assign LC_First = LC_FirstName
+               LC_First = REPLACE(LC_First, " or ",  "^" )
+               LC_First = REPLACE(LC_First, " and ",  " " )
+               LC_First = REPLACE(LC_First, "*", "* ")
+               LC_First = REPLACE(LC_First, "!",  "^" )
+               LC_First = REPLACE(LC_First, "|",  "^" )
+               LC_First = REPLACE(LC_First, "^", " ^ ").
+        RUN lib\AdjSTokn.p (LC_First, INPUT-OUTPUT LC_Tokens).
+        ASSIGN LC_String = LC_String + " (".
+        DO i = 1 TO NUM-ENTRIES(LC_Tokens, " "):
+           IF ENTRY(i, LC_Tokens, " ") = "^" 
+              THEN LC_String = LC_String + " ^ ".
+              ELSE LC_String = LC_String + " %1" + ENTRY(i, LC_Tokens, " ").
+        END.
+        ASSIGN LC_String = LC_String + ")".
+     END.
+  END.
+
+  IF LL_Agent       THEN LC_String = LC_String + " (#A)".
+  IF LL_BlackListed THEN LC_String = LC_String + " (#B)".
+  IF LL_Doctor      THEN LC_String = LC_String + " (#D)".  
+  LC_String = LC_STRING + " " + LC_Criteria.
+  RETURN "".
+END.
+END PROCEDURE.
+
+/* _UIB-CODE-BLOCK-END */
+&ANALYZE-RESUME
+
+

@@ -1,0 +1,78 @@
+/*
+Create Processed order Summary 
+*/
+
+DEF OUTPUT PARAMETER PI_REFNO AS INT NO-UNDO.
+{incl\sysvar.i}
+DEF VAR LF AS LOG NO-UNDO.
+DEF VAR LI AS INT NO-UNDO.
+DEF VAR Lj AS INT NO-UNDO.
+DEF VAR LD_BID AS DEC NO-UNDO.
+DEF VAR LD_ASK AS DEC NO-UNDO.
+DEF VAR LD_WRK AS DEC NO-UNDO.
+DEF VAR LD_AMT AS DEC NO-UNDO.
+DEF VAR LC_WORK AS CHAR NO-UNDO.
+DEF VAR LL_WORK AS LOG NO-UNDO.
+DEFINE SHARED TEMP-TABLE T-ORDPLACE NO-UNDO LIKE ORDPLACE.
+DEFINE SHARED TEMP-TABLE T-ORDDET   NO-UNDO LIKE ORDdet.
+
+DEFINE BUFFER tt-orddet FOR t-orddet.
+DEFINE BUFFER TT-ORDPLACE FOR T-ORDPLACE.
+
+ORDERING:
+DO TRANSACTION 
+   ON ERROR  UNDO ORDERING, RETURN "ERROR"
+   ON ENDKEY UNDO ORDERING, RETURN "ERROR"
+   ON STOP   UNDO ORDERING, RETURN "ERROR"
+   ON QUIT   UNDO ORDERING, RETURN "ERROR":
+
+   FIND LAST ORDPLACE NO-LOCK NO-ERROR.
+   IF NOT AVAILABLE ORDPLACE THEN LI = 1.
+                             ELSE LI = ORDPLACE_NO + 1.
+   assign lj = 1
+          PI_REFNO = LI.
+   FOR EACH T-ORDPLACE WHERE T-ORDPLACE.ORDPLACE_NO = 0 NO-LOCK:
+       FIND TT-ORDPLACE WHERE RECID(TT-ORDPLACE) = RECID(T-ORDPLACE) NO-WAIT NO-ERROR.
+       CREATE ORDPLACE.
+       buffer-copy T-ordplace to ordplace NO-ERROR.
+       IF ERROR-STATUS:ERROR THEN do:
+          message "could not place fund manager orders".
+          UNDO ORDERING, RETURN "ERROR".
+       end.
+       IF AVAILABLE TT-ORDPLACE THEN assign TT-ordplace.ordplace_no  = li
+                                            TT-ordplace.ordplace_seq = lj.
+       assign ordplace.ordplace_no  = li
+              ordplace.ordplace_seq = lj
+              lj = lj + 1
+              ordplace.ordplace_status = "P"
+              ordplace.ordplace_sdate = today.
+   END.
+END.
+
+FOR EACH T-ORDDET WHERE T-ORDDET.ORDDET_STATUS = "P" NO-LOCK: 
+   /*EACH ORDPLACE WHERE ORDPLACE.ordplace_no = Li and ordplace.fundcode = t-orddet.fundcode 
+                       use-index ordplace no-lock :*/
+    FIND ORDDET WHERE   ORDDET.Fiscal_Year    = T-ORDDET.Fiscal_Year and
+                        ORDDET.Station_No     = T-ORDDET.Station_No  and
+                        ORDDET.Order_No       = T-ORDDET.Order_No    and
+                        ORDDET.Order_Seq      = T-ORDDET.Order_Seq 
+                        exclusive NO-WAIT no-error.
+    IF NOT AVAILABLE ORDDET THEN NEXT.
+    find ordhdr where   ORDHDR.Fiscal_Year    = ORDDET.Fiscal_Year and
+                        ORDHDR.Station_No     = ORDDET.Station_No  and
+                        ORDHDR.Order_No       = ORDDET.Order_No
+                        NO-LOCK no-error.
+    IF NOT AVAILABLE ORDHDR THEN NEXT.
+    ASSIGN ORDDET.ORDDET_STATUS = "L"
+           ORDDET.ORDDET_SDATE  = TODAY
+           ORDDET.ORDPLACE_NO   = LI.
+    RELEASE orddet.
+    FIND tt-orddet WHERE RECID(tt-orddet) = RECID(t-orddet) EXCLUSIVE NO-WAIT NO-ERROR.
+    IF AVAILABLE tt-orddet THEN DO:
+        ASSIGN tt-orddet.ORDDET_STATUS = "L"
+               tt-ORDDET.ORDDET_SDATE  = TODAY
+               tt-ORDDET.ORDPLACE_NO   = LI.
+    END.
+END.
+
+return "".

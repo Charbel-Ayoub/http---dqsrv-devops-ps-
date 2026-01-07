@@ -1,0 +1,30 @@
+/* =======================================================================
+      FILE: lib\ChkDate.p
+   PURPOSE: Validate Date 
+            Note: Use in ON LEAVE as the first test by
+                  Passing the Date field SCREEN-VALUE.
+    AUTHOR: M. Chammas
+==========================================================================*/
+DEF INPUT  PARAMETER In_Date   AS CHAR NO-UNDO.
+DEF OUTPUT PARAMETER P_Result  AS LOG  NO-UNDO.
+
+DEF VAR LD_Date     AS DATE NO-UNDO.
+DEF VAR DD          AS INT  NO-UNDO.
+DEF VAR MM          AS INT  NO-UNDO.
+DEF VAR YY          AS INT  NO-UNDO.
+DEF VAR Last_Day    AS INT  NO-UNDO.
+
+ASSIGN P_Result = False
+       DD  = INTEGER(ENTRY(1, In_Date, "/"))
+       MM  = INTEGER(ENTRY(2, In_Date, "/"))
+       YY  = INTEGER(ENTRY(3, In_Date, "/")).
+IF DD >=0 AND DD <= 31 AND 
+   MM > 0 AND MM < 13  THEN DO:
+   LD_Date = DATE(MM, 1, YY).
+   RUN lib\LastDay.p (LD_Date, Output Last_day).
+   IF DD <= Last_Day 
+      THEN P_Result = True.
+END.
+RETURN "".
+
+/* eof lib\ChkDate.p */

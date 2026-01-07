@@ -1,0 +1,166 @@
+Menu_Name=IMS.2 Insurance Business Processes (IBP)
+Insurance                   |  |
+-Insurance &Portfolio       |H |InsPortf
+-Portfolio Management...    |  |          
+--Expired &Portfolio        |H |DExpired
+--Reinstate Policy          |H |Reinstate
+--Kynetic Data Interchange  |H |Kynetic
+--P.O.S.  Data Interchange  |H |PosImport
+--New POS                   |H |POSimportxml
+-Unpaid by Insurance Product|H |UnpProd
+-Update Cover                |H |UPCVRIR
+-Partners...                |  |
+--&Persons                  |H |Persons
+--&TPA			    |  |
+---Policies extraction      |H |TPAEXTRACTPOL
+---Claims Loading           |H |TPALOADCLAIMS
+--&Agents                   |  |
+---Agents                   |H |Agents
+---AgentsBonus          |H |AgtBonus
+---AgentsPwd             |H |AgtPwd
+---Agent's Override    |H |AgtOvd
+---Replace Agent By Another Agent |H |AgtRepl
+--C&ollectors               |H |Collector
+--E&xperts                  |H |Expert
+--                          |R |
+--&Update Addresses         |H |UpdAdr
+-Printing...                |  |
+-- Batch (&Technical Sheets)|H |BTchShet
+-- &Insurance Documents     |H |PrintDoc
+-- &Print Vignette          |H |Vignette
+-- &Agent Renewals List     |H |AgtRenewal
+-- &GR Renewal Forms        |H |RenewalForm
+-- Other Documents          |H |
+-- Monthly &Statistics      |H |PRODSTAT
+-- Agents &Productions      |H |AgDoc
+-- Portfolio Analysis       |H |POLANAL
+-- Portfolio Details	    |H |PolDet
+-- Production Details	    |H |ProdPol
+-- Production by Date /Pin / Agent |H |ProdDate
+-- Compulsory Report            |H |compulsory 
+-- Balsam Report            |H |balsam_report
+-- Balsam For Next Renewal  |H |balsamrep
+-- Balsam Claims Report    |H|MedicalClaimReport
+-- Monthly Agent Commission |H|AgtCom
+-- Travel Report            |H |TRVREP   
+-- In Force Travel Policies Report   |H |InForceTRVREP   
+-- Report For Mechanic Payment Date  |H |MotorPlate
+-Setup...                   |  |
+--Defined &Products         |H |Product
+--&General Conditions       |H |GenCond
+--Products &Underwriters    |H |ProdUWrs
+--U/W &Requirements         |H |UWReq
+--Re&quirements/SI          |H |UWRGrill
+--Medical E&xclusions       |H |MedExcl
+--&Short Period Policies    |H |ShortPrem
+--                          |R |
+--&Branches                 |H |Branch 
+--C&lasses of Business      |H |ClofBus
+--&Coverages                |H |Coverage
+-                           |R |
+-&View Text/Print Files     |H |ViewText
+-                           |R |
+-E&xit                      |  |
+Monthly                     |  |
+-Premium &Receipts          |H |Receipts
+-&Renewals Management       |H |Renewals
+-&ALP Renewals Management    |H |ALPRNW
+-&Tentative ALP Renewals     |H |TALPRNW
+-Anniversary SOP Letters     |H |SopLetters
+-ALP Coverage &Increase      |H |CvrIncr
+-E&XPORT to Agent            |H |expagent
+-Dump Kynetic contracts      |H|DumpALP
+-Deceased/Disabled Policies  |H |DISPOL
+-Kynetic Persistency Analysis |H |KYNPERS
+-Group Registry |H |REGISTER
+-                           |R |
+-&Warnings Management        |H |Warnings
+-&Letters                    |H |Letters
+-Pioneer Fund                |H |Pio-Fund
+-&Transaction List           |H |trn-lst
+-ALP Cancellation List       |H |canc-lst
+-ALP Mathematical Reserves   |H |MReserves
+-ALP Monthly Statistics      |H |KYNDUMP
+-ALP Loan Report             |H |Inv-loan
+-Extraction of SAFIR Bonds   |H |BONDS
+-Evaluation and Statistics   |H |EVALSTA
+-Premium Details By Plan     |H |PRMDET
+-                           |R |
+-&Road Assistance           |H |Roadass
+Accounting                  |  |
+-Payable/Receivable &Invoice|H |Invoices
+-&Cash Operation            |H |CashOpr
+-C&hart of Accounts         |H |Chart
+-Accounting &Documents      |H |GLDocHdr
+-                           |R |
+-C&redit Cards              |H |CCardsP
+-&Bank list as per BDL      |H |BANKS
+-                           |R |
+-&Subscriptions Query       |H |SubQuery
+--Subscription &Journals    |H |Journal
+--Monthly Producttion       |H |EomSubAc
+-                           |R |
+-Reports...                 |  |
+-&O/S Premiums by Agent     |H |UnpByAgt
+Reinsurance                 |  |
+-&Reinsurance Engine        |H |REQuery
+-&Insurance Companies       |H |InsurCo
+-&R/I Bordereaux            |H |RIBord
+-&ALP R/I Bordereaux        |H |ALPRIBord
+-                           |R |
+-&EarthQuake Exposure	|H|EQExposure
+-&No Claim Bonus	|H|NoClaim
+-                           |R |
+-&Cession Profile           |H |CProfile
+-&Treaty Management         |H |RiPath
+-Medical Insured Number     |H |MEDINSUR
+- Group Life R/I Premium Report  |H |GRPLIFEPRM
+- Group Life R/I Claims Report  |H |GRPLIFECLAIMS
+-                           |R |
+-&Unearned R/I Commissions  |H |UnRICom
+
+Claims                      |  |
+-Insurance &Portfolio       |H |InsPortf
+-Claim Settlement &Authority |H |GrantClm
+-Claim Settlement &Limits   |H |ClaimStl
+-                           |R |
+-Loss Ratio Report   |H |LossRatio
+-Group Loss Ratio Report    |H |GrpLossRatio
+-O/S Claims Bord/&Product   |H |OSClaims
+-O/S Claims Bord/&Journal   |H |OSClmOJ
+-Claims By  Prod/Policy     |H |ClmByPol
+-Medical Claims Report      |H |CLMEDEX
+-Medical Claims Stat        |H |CLMEDSTAT
+-Paid Medical Claims        |H |CLMEDPAID
+-&Schedule of claims        |H |ClaimJour
+-Claims O/Patient Paid Amt. |H |ClaimOpAmt
+-                           |R |
+-Medical Claims...          |  |
+--&Manage Claims            |H |MClmMgt
+--Claims Received Analysis  |H |MCLRecv
+--Burnig Cost Analysis      |H |BurnCost
+--                          |R |
+--Receive P/Holder Claims   |H |GetPHClm
+--&Setup...                 |  |
+---Medical &illnesses       |H |Illness
+---Medical &Cases           |H |MedCase
+---Medical E&xclusions      |H |MedExcl
+---Medical &General Exclusions|H |GenExcl
+---E&xperts                 |H |Expert
+---&Hospitals               |H |Hospital
+---                         |R |
+---Medical IBNR Database    |H |MedIBNR
+Tables                      |  |
+-&System Tables             |H |Tables
+-&Professions               |H |Profession
+-&Locations                 |H |Location
+-                           |R |
+-&Events Viewer             |H |EViewer
+Help                        |  |
+-&Contents                  |N |IMS2HLP
+-&Search for Help on...     |N |
+-                           |R |
+-&Menu Commands             |N |
+-&How to Use Help           |N |HowToHlp
+-                           |R |
+-About IMS Setup...         |H |Liscence

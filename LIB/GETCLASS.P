@@ -1,0 +1,24 @@
+/* =======================================================================
+      FILE: lib\GetClass.p
+   PURPOSE: Get Class of Business Description given the class_Code
+    AUTHOR: N. Salloum
+==========================================================================*/
+DEF INPUT  PARAMETER P_Class_Code LIKE CLOFBUS.Class_Code NO-UNDO.
+DEF INPUT  PARAMETER P_Message    AS LOG                  NO-UNDO.
+DEF OUTPUT PARAMETER P_Class_Desc LIKE CLOFBUS.Class_Desc NO-UNDO.
+
+DEF SHARED VAR DQ-LIB1 AS HANDLE NO-UNDO.
+DEF        VAR LC_WORK AS CHAR   NO-UNDO.
+
+FIND CLOFBUS WHERE CLOFBUS.Class_Code = P_Class_Code NO-LOCK NO-ERROR.
+IF NOT AVAILABLE CLOFBUS THEN DO:
+   P_Class_Desc = "*** ERROR ***".
+   IF P_Message THEN 
+      {\dqprog\incl\Message.i "RS0113"}  /* Class of Bus. not found */
+   RETURN "ERROR".
+END.    
+P_Class_Desc = CLOFBUS.Class_Desc.
+   
+RETURN "".
+
+/* EOF lib\GetClass.p */

@@ -1,0 +1,9 @@
+/* File: Insur\Funds\Order.vld */
+
+IF ORDDET.FUNDCODE = "" THEN DO:
+   RUN ErrorMsg ("Invalid Fund Code!").
+   APPLY "ENTRY" TO ORDDET.FUNDCODE .
+   RETURN "ERROR".
+END.
+
+

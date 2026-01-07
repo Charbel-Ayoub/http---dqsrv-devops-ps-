@@ -1,0 +1,260 @@
+/*---------------------------------------------------------------------
+   File: insur\tech\MedTarif.msc
+----------------------------------------------------------------------*/
+
+/*  BEFORE the MAIN ----------------------------------*/
+PROCEDURE MAIN-START-CODE:
+
+END PROCEDURE.
+
+/*  BEFORE Running Enable_UI in the MAIN-BLOCK -------*/
+PROCEDURE BEFORE-ENABLE_UI:
+DO WITH FRAME MAIN-UPDATE-FRAME:
+   ASSIGN LL_Work = MEDTARIF.IPBSIper:MOVE-AFTER-TAB(MEDTARIF.TarifDesc:handle)
+          LL_Work = MEDTARIF.TarifBase:MOVE-AFTER-TAB(MEDTARIF.IPBSIPer:handle)
+          LL_Work = MEDTARIF.AgeBrackets:MOVE-AFTER-TAB(MEDTARIF.TarifBase:handle)
+          LL_Work = MEDTARIF.MinEntryAge:MOVE-AFTER-TAB(MEDTARIF.AgeBrackets:handle)
+          LL_Work = CB_MEAin:MOVE-AFTER-TAB(MEDTARIF.MinEntryAge:handle)
+          LL_Work = MEDTARIF.MaxEntryAge:MOVE-AFTER-TAB(CB_MEAin:handle)
+          LL_Work = MEDTARIF.MaxCoverAge:MOVE-AFTER-TAB(MEDTARIF.MaxEntryAge:handle)
+          LL_Work = MEDTARIF.MaxSpouses:MOVE-AFTER-TAB(MEDTARIF.MaxCoverAge:handle)
+          LL_Work = MEDTARIF.MaxChildren:MOVE-AFTER-TAB(MEDTARIF.MaxSpouses:handle)
+          LL_Work = MEDTARIF.MaxParent:MOVE-AFTER-TAB(MEDTARIF.MaxChildren:handle)
+          LL_Work = MEDTARIF.MaxOthers:MOVE-AFTER-TAB(MEDTARIF.MaxParent:handle)
+          LL_Work = MEDTARIF.ForcePlan:MOVE-AFTER-TAB(MEDTARIF.MaxOthers:handle)
+          LL_Work = MEDTARIF.FamDisc:MOVE-AFTER-TAB(MEDTARIF.ForcePlan:handle)
+          LL_Work = MEDTARIF.RnewDisc:MOVE-AFTER-TAB(MEDTARIF.FamDisc:handle)
+          LL_Work = MEDTARIF.IPDedPer:MOVE-AFTER-TAB(MEDTARIF.RnewDisc:handle)
+          LL_Work = MEDTARIF.IPDedList:MOVE-AFTER-TAB(MEDTARIF.IPDedPer:handle)
+          LL_Work = MEDTARIF.IPClasses:MOVE-AFTER-TAB(MEDTARIF.IPDedList:handle)
+          LL_Work = SEL-IPClasses:MOVE-AFTER-TAB(MEDTARIF.IPClasses:handle)
+          LL_Work = MEDTARIF.OPCover:MOVE-AFTER-TAB(SEL-IPClasses:handle)
+          LL_Work = MEDTARIF.OPOptional:MOVE-AFTER-TAB(MEDTARIF.OPCover:handle)
+          LL_Work = MEDTARIF.OPTarifBenefit:MOVE-AFTER-TAB(MEDTARIF.OPOptional:handle)
+          LL_Work = MEDTARIF.OPBenefitList:MOVE-AFTER-TAB(MEDTARIF.OPTarifBenefit:handle).
+          
+END.
+END PROCEDURE.
+
+/*  AFTER Running Enable_UI in the MAIN-BLOCK --------*/
+PROCEDURE AFTER-ENABLE_UI:
+DO WITH FRAME MAIN-FRAME:
+   IF LL_GroupTarif THEN DO:
+      HIDE LC_Product PRODUCT.Prod_Desc.
+      DISPLAY GROUPS.Group_ID 
+              GRPPOL.Grp_Serial
+              PERSONS.PIN
+              PERSONS.FirstName.
+   END.
+   ELSE DO:
+      HIDE GROUPS.Group_ID   GRPPOL.Grp_Serial PERSONS.PIN
+           PERSONS.FirstName.
+      DISPLAY LC_Product
+              PRODUCT.Prod_Desc.
+   END.
+   RUN Open_Query.
+END.      
+END PROCEDURE.
+
+/*  BEFORE DISPLAYING &LIST-1 IN MAIN-FRAME ----------*/
+PROCEDURE PRE-MAIN-DISPLAY:
+ DO WITH FRAME MAIN-UPDATE-FRAME:
+    ASSIGN MEDTARIF.AgeBrackets:LIST-ITEMS     = MEDTARIF.AgeBrackets
+           MEDTARIF.AgeBrackets:SCREEN-VALUE   = ?
+           MEDTARIF.OPBenefitList:LIST-ITEMS   = MEDTARIF.OPBenefitList
+           MEDTARIF.OPBenefitList:SCREEN-VALUE = ?
+           MEDTARIF.IPDedList:LIST-ITEMS       = MEDTARIF.IPDedList
+           MEDTARIF.IPDedList:SCREEN-VALUE     = ?
+           MEDTARIF.IPClasses:LIST-ITEMS       = MEDTARIF.IPClasses
+           MEDTARIF.IPClasses:SCREEN-VALUE     = ?.
+ END.
+END PROCEDURE.
+
+/*  AFTER MOVE IN MAIN-UPDATE-FRAME ------------------*/
+PROCEDURE MAIN-AFTER-MOVE:
+   RUN PRE-MAIN-DISPLAY.
+END PROCEDURE.
+
+/*  BEFORE ADDING a MAIN -----------------------------*/
+PROCEDURE MAIN-PRE-ADD:
+ DO WITH FRAME MAIN-UPDATE-FRAME:
+   ASSIGN MEDTARIF.Product = LC_Product
+          MEDTARIF.MEAin   = "1".           /* in days */
+   FIND LAST MAIN-BUFFER USE-INDEX MTSERNO EXCLUSIVE-LOCK NO-ERROR NO-WAIT.
+   IF NOT AVAILABLE MAIN-BUFFER THEN
+      ASSIGN MEDTARIF.MTrfSerNo = 1.
+   ELSE
+      ASSIGN MEDTARIF.MTrfSerNo = MAIN-BUFFER.MTrfSerNo + 1.
+
+   IF NOT LL_GroupTarif THEN DO:            /* Individual Product Tarif */
+      IF NOT AVAILABLE MAIN-BUFFER THEN
+         ASSIGN LD_MinTarifDate = DATE(01,01,1901).
+      ELSE
+         ASSIGN LD_MinTarifDate = MAIN-BUFFER.TarifDate + 1.
+      ASSIGN MEDTARIF.SerialNo  = MEDTARIF.MTrfSerNo
+             MEDTARIF.TarifDate = TODAY.
+   END.
+   ELSE DO:                                 /* Group Policy */
+      FIND FIRST MAIN-BUFFER WHERE MAIN-BUFFER.Product  =  LC_Product
+                               AND MAIN-BUFFER.SerialNo >  LI_FromPolSerNo 
+                               AND MAIN-BUFFER.SerialNo <= LI_ToPolSerNo 
+                             EXCLUSIVE-LOCK NO-ERROR NO-WAIT.
+      IF NOT AVAILABLE MAIN-BUFFER THEN
+         ASSIGN MEDTARIF.SerialNo  = LI_FromPolSerNo + 1.
+      ELSE DO:
+         IF MAIN-BUFFER.SerialNo = LI_ToPolSerNo  THEN DO:
+            MESSAGE "You have Created 999 Tarifs for this Policy" SKIP
+                    "which is the System's Limit. Sorry, that was" SKIP
+                    "too much to consider!"
+               VIEW-AS ALERT-BOX ERROR
+              TITLE "System Limit was Reached".
+            RETURN "ERROR".
+         END.
+         ASSIGN MEDTARIF.SerialNo  = MAIN-BUFFER.SerialNo + 1.
+      END.
+
+      ASSIGN LD_MinTarifDate    = GRPPOL.Inception
+             MEDTARIF.TarifDate = GRPPOL.Inception
+             MEDTARIF.TarifDate:SENSITIVE = no
+             MEDTARIF.TarifDesc = PERSONS.FirstName.
+   END.
+      
+   DISPLAY MEDTARIF.MTrfSerNo.
+END.
+END PROCEDURE.
+
+/*  AFTER  ADDING a MAIN -----------------------------*/
+PROCEDURE MAIN-AFTER-ADD:
+   RUN MAIN-AFTER-EDIT.
+END PROCEDURE.
+
+/*  BEFORE EDITING a MAIN ----------------------------*/
+PROCEDURE MAIN-PRE-EDIT:
+
+END PROCEDURE.
+
+/*  AFTER  EDITING a MAIN ----------------------------*/
+PROCEDURE MAIN-AFTER-EDIT:
+DEF VAR LI_NbrKtg        AS INT   NO-UNDO.
+DEF VAR LI_NbrClasses    AS INT   NO-UNDO.
+DEF VAR LC_Ktg           AS CHAR  NO-UNDO.
+DEF VAR LC_Class         AS CHAR  NO-UNDO.
+DEF VAR LI_Deductible    AS INT   NO-UNDO.
+DEF VAR LC_RecList       AS CHAR  NO-UNDO.
+DEF VAR i                AS INT   NO-UNDO.
+DEF VAR j                AS INT   NO-UNDO.
+
+DO ON ERROR  UNDO, RETURN "ERROR"
+   ON ENDKEY UNDO, RETURN "ERROR"
+   ON STOP   UNDO, RETURN "ERROR"
+   ON QUIT   UNDO, RETURN "ERROR":
+   ASSIGN MEDTARIF.IsLocked = no.
+   IF MEDTARIF.TarifBase = "2" THEN /* per Dependant */
+      ASSIGN MEDTARIF.AgeBrackets = "".
+   IF MEDTARIF.OPCover = "1" THEN 
+      ASSIGN MEDTARIF.OPBenefitList = "".    /* No O/Patient Cover */
+
+   /* Check MEDCVR and MEDPREM Tables
+      Start with I/P Coverages */
+   ASSIGN LI_NbrKtg     = NUM-ENTRIES(MEDTARIF.IPDedList)
+          LI_NbrClasses = NUM-ENTRIES(MEDTARIF.IPClasses)
+          LC_RecList    = "".
+   DO i = 1 TO LI_NbrKtg:
+      ASSIGN LC_Ktg = SUBSTR("ABCDEFGHIJKLMNOPQRSTUVWXY",i,1)
+             LI_Deductible = INTEGER(ENTRY(i, MEDTARIF.IPDedList)).
+      /* For each Deductible Category Create 1 record/Class */
+      DO j = 1 TO LI_NbrClasses:
+         ASSIGN LC_Class   = "I" + ENTRY(j,MEDTARIF.IPClasses)
+                LC_RecList = LC_RecList + "," + LC_Ktg + LC_Class.
+      END.
+   END.
+
+   /* O/P Coverages */
+   IF MEDTARIF.OPCover <> "1" THEN DO:
+      IF NOT MEDTARIF.OPTarifBenefit THEN    /* One O/P Premium */
+         ASSIGN LC_RecList = LC_RecList + "," + "Z00".
+      ELSE DO:
+         DO i = 1 TO NUM-ENTRIES(MEDTARIF.OPBenefitList):
+            ASSIGN LC_RecList = LC_RecList + "," + 
+                                "Z" + ENTRY(i,MEDTARIF.OPBenefitList).
+         END.
+      END.
+   END.
+   
+   ASSIGN LC_RecList = SUBSTR(LC_RecList,2).
+   MESSAGE LC_RecList.
+   /* Delete All MEDCVR and Related MEDPREM in Not Applicable Any More */
+   FOR EACH MEDCVR WHERE MEDCVR.MTrfSerNo = MEDTARIF.MTrfSerNo:
+       ASSIGN LC_Work = MEDCVR.MTrfKtg + MEDCVR.MedCover.
+       /* MESSAGE "Looking For:" LC_Work. */
+       IF LOOKUP(LC_Work, LC_RecList) = 0 THEN DO:
+          FOR EACH MEDPREM WHERE MEDPREM.MTrfSerNo = MEDTARIF.MTrfSerNo
+                             AND MEDPREM.MTrfKtg   = MEDCVR.MTrfKtg
+                             AND MEDPREM.MedCover  = MEDCVR.MedCover:
+              DELETE MEDPREM.
+              /* MESSAGE "DELETING MEDPREM:" 
+                      MEDPREM.MTrfSerNo MEDPREM.MTrfKtg MEDPREM.MedCover. */
+          END.
+          DELETE MEDCVR.
+          /* MESSAGE "DELETING MEDCVR:" 
+                  MEDCVR.MTrfSerNo MEDCVR.MTrfKtg MEDCVR.MedCover. */
+       END.
+   END.
+   /* Check O/P Benefit Records in MEDPREM */
+   IF MEDTARIF.OPCover <> "1" THEN DO:
+      ASSIGN LC_RecList = "".
+      IF NOT MEDTARIF.OPTarifBenefit THEN    /* One O/P Premium */
+         ASSIGN LC_RecList = LC_RecList + "," + "0" + "00".
+      ELSE DO:
+         DO i = 1 TO NUM-ENTRIES(MEDTARIF.OPBenefitList):
+            ASSIGN LC_RecList = LC_RecList + "," + 
+                                "0" + ENTRY(i,MEDTARIF.OPBenefitList).
+         END.
+      END.
+      ASSIGN LC_RecList = SUBSTR(LC_RecList,2).
+      FOR EACH MEDPREM WHERE MEDPREM.MTrfSerNo = MEDTARIF.MTrfSerNo
+                         AND MEDPREM.MTrfKtg   = "0":
+          ASSIGN LC_Work = MEDPREM.MTrfKtg + MEDPREM.MedCover.
+          /* MESSAGE "Looking For:" LC_Work. */
+          IF LOOKUP(LC_Work, LC_RecList) = 0 THEN DO:
+             DELETE MEDPREM.
+             /* MESSAGE "DELETING O/P MEDPREM:" 
+                      MEDPREM.MTrfSerNo MEDPREM.MTrfKtg MEDPREM.MedCover. */
+          END.
+      END.
+   END.
+   
+END.
+RETURN "".
+END PROCEDURE.
+
+/*  BEFORE DELETING a MAIN ---------------------------*/
+PROCEDURE MAIN-PRE-DELETE:
+DO ON ERROR  UNDO, RETURN "ERROR"
+   ON ENDKEY UNDO, RETURN "ERROR"
+   ON STOP   UNDO, RETURN "ERROR"
+   ON QUIT   UNDO, RETURN "ERROR":
+   IF CAN-FIND(FIRST MEDCVR WHERE MEDCVR.MTrfSerNo = MEDTARIF.MTrfSerNo) THEN DO:
+      FOR EACH MEDCVR WHERE MEDCVR.MTrfSerNo = MEDTARIF.MTrfSerNo:
+          DELETE MEDCVR.
+      END.
+      FOR EACH MEDPREM WHERE MEDPREM.MTrfSerNo = MEDTARIF.MTrfSerNo:
+          DELETE MEDPREM.
+      END.
+   END.
+END.
+RETURN "".
+END PROCEDURE.
+
+/*  AFTER  DELETING a MAIN----------------------------*/
+PROCEDURE MAIN-AFTER-DELETE:
+
+END PROCEDURE.
+
+
+/*  BEFORE CLOSING THIS-PROCEDURE --------------------*/
+PROCEDURE MAIN-CLOSE-CODE:
+
+END PROCEDURE.
+
+/* EOF */

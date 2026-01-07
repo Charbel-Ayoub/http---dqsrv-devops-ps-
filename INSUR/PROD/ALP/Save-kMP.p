@@ -1,0 +1,7 @@
+/*
+   SAVE KYN1 kynetic products
+*/
+
+RUN INSUR\PROD\ALP\SAVE-KYN2.P.
+RETURN RETURN-VALUE.
+

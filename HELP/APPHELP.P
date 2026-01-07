@@ -1,0 +1,71 @@
+/* =======================================================================
+         FILE: util\AppHelp.p
+      PURPOSE: Application Help Engine.
+        CALLS: 
+   PARAMETERS: widget:PRIVATE-DATA    
+==========================================================================*/
+
+{incl\sysvar.i}
+
+DEF INPUT PARAMETER Help_Topic AS CHAR NO-UNDO.
+DEF VAR             LC_Topic   AS CHAR NO-UNDO.
+DEF VAR             LI_Context AS INT  NO-UNDO.
+
+DEF VAR             LL_Work    AS LOG  NO-UNDO.
+
+LC_Topic = REPLACE(Help_Topic, "-", "_").
+FIND CODES WHERE CODES.Tbl_Name = "_HELP-TOPICS"
+             AND CODES.Code     = LC_Topic NO-LOCK NO-ERROR.
+IF NOT AVAILABLE CODES THEN DO:
+   IF NOT GL_DEVELOP THEN DO:
+      MESSAGE SKIP(1)
+              "Help Engine not yet Implemented" SKIP(1)
+              "Called for: " + Help_Topic SKIP(1)
+         VIEW-AS ALERT-BOX INFORMATION
+        TITLE "HELP Message"
+           IN WINDOW ACTIVE-WINDOW.
+      RETURN "".
+   END.
+   CREATE CODES.
+   ASSIGN CODES.Tbl_Name    = "_HELP-TOPICS"
+          CODES.Code        = LC_Topic
+          CODES.Eng_Full    = ""
+          CODES.Eng_Short   = "0"
+          CODES.Code_Status = yes
+          CODES.Protected   = yes.
+   RETURN "".
+END.
+ASSIGN LI_Context = INTEGER(CODES.Eng_Short).
+IF  LI_Context > 0 THEN DO:
+    SYSTEM-HELP "IMS2.hlp"
+          CONTEXT LI_Context.
+    SYSTEM-HELP "IMS2.hlp" 
+                POSITION X 10 Y 20 WIDTH 700 HEIGHT 850.
+END.
+ELSE DO:
+    IF GL_Develop THEN DO:
+       MESSAGE SKIP(1)
+               "Help Context not yet Implemented" SKIP(1)
+               "Called for: " + Help_Topic SKIP(1)
+          VIEW-AS ALERT-BOX QUESTION BUTTONS YES-NO
+         TITLE "HELP Developer Option"
+        UPDATE LL_Work
+            IN WINDOW ACTIVE-WINDOW.
+       IF LL_Work THEN DO:
+          RUN util\DQHelp.w (
+LC_Topic).
+       END.
+    END.
+    ELSE DO:
+       MESSAGE SKIP(1)
+               "Help Context not yet Implemented" SKIP(1)
+               "Called for: " + Help_Topic SKIP(1)
+          VIEW-AS ALERT-BOX INFORMATION
+         TITLE "HELP Message"
+            IN WINDOW ACTIVE-WINDOW.
+    END.
+END.
+   
+RETURN.
+
+/* END OF APPHELP.P */

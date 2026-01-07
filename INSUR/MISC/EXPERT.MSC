@@ -1,0 +1,97 @@
+/*---------------------------------------------------------------------
+     TEMPLATE: TBLMAINT.W
+       AUTHOR: N. Salloum
+         DATE: NOVEMBER 15,  1996.
+         File: insur\misc\Expert.msc
+----------------------------------------------------------------------*/
+
+/*  BEFORE the MAIN ----------------------------------*/
+PROCEDURE MAIN-START-CODE:
+
+END PROCEDURE.
+
+/*  BEFORE Running Enable_UI in the MAIN-BLOCK -------*/
+PROCEDURE BEFORE-ENABLE_UI:
+
+END PROCEDURE.
+
+/*  AFTER Running Enable_UI in the MAIN-BLOCK --------*/
+PROCEDURE AFTER-ENABLE_UI:
+
+END PROCEDURE.
+
+/*  BEFORE DISPLAYING &LIST-1 IN MAIN-FRAME ----------*/
+PROCEDURE PRE-MAIN-DISPLAY:
+  IF AVAILABLE EXPERT THEN DO:
+    RUN lib\GetPName.p (EXPERT.PIN, no,    OUTPUT LC_ExpertName). 
+    RUN lib\GetCyDes.P (EXPERT.Cur_Code,YES,OUTPUT LC_WORK).
+    LC_CurDesc = ENTRY(2,LC_WORK).
+    RUN lib\GetBrnch.P (EXPERT.Br_Code, no,OUTPUT LC_BranchDesc).
+  END.
+  ELSE 
+    ASSIGN LC_ExpertName = ""
+           LC_BranchDesc = ""
+           LC_CurDesc    = "".
+END PROCEDURE.
+
+/*  AFTER MOVE IN MAIN-UPDATE-FRAME ------------------*/
+PROCEDURE MAIN-AFTER-MOVE:
+    RUN  PRE-MAIN-DISPLAY.
+END PROCEDURE.
+
+/*  BEFORE ADDING a MAIN -----------------------------*/
+PROCEDURE MAIN-PRE-ADD:
+    DO WITH FRAME MAIN-UPDATE-FRAME:
+       ASSIGN LC_ExpertName = ""
+              LC_BranchDesc = ""
+              EXPERT.StatusDate = TODAY.
+    END.
+END PROCEDURE.
+
+/*  AFTER  ADDING a MAIN -----------------------------*/
+PROCEDURE MAIN-AFTER-ADD:
+
+END PROCEDURE.
+
+/*  BEFORE EDITING a MAIN ----------------------------*/
+PROCEDURE MAIN-PRE-EDIT:
+    RUN  PRE-MAIN-DISPLAY.
+END PROCEDURE.
+
+/*  AFTER  EDITING a MAIN ----------------------------*/
+PROCEDURE MAIN-AFTER-EDIT:
+
+END PROCEDURE.
+
+/*  BEFORE DELETING a MAIN ---------------------------*/
+PROCEDURE MAIN-PRE-DELETE:
+DEF VAR cString  AS CHAR NO-UNDO.
+DEF VAR lFound   AS LOG  NO-UNDO.
+IF EXPERT.Br_Code = "H" THEN DO:
+   lFound = no.
+   cString = "CP$" + TRIM(STRING(EXPERT.PIN,">>>>>>>9")) + "$*".
+   FOR EACH CLAIMS WHERE CLAIMS.MedIndex CONTAINS cString NO-LOCK:
+       lFound = yes.
+       LEAVE.
+   END.
+   IF lFound THEN DO:
+      MESSAGE LC_ExpertName + " Has Related Medical Claims!" SKIP(1)
+              "       Cannot be Deleted!" SKIP(1)
+         VIEW-AS ALERT-BOX ERROR.
+      RETURN "ERROR".
+   END.
+END.
+RETURN "".
+END PROCEDURE.
+
+/*  AFTER  DELETING a MAIN----------------------------*/
+PROCEDURE MAIN-AFTER-DELETE:
+
+END PROCEDURE.
+
+/*  BEFORE CLOSING THIS-PROCEDURE --------------------*/
+PROCEDURE MAIN-CLOSE-CODE:
+
+END PROCEDURE.
+
+/* EOF */

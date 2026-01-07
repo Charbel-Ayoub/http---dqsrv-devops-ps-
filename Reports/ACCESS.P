@@ -1,0 +1,100 @@
+/*
+
+ * Program: \r_eoplet.p
+ *  Author: N.Salloum
+ *    Date: Feb. 19, 1994
+ * Remarks:
+ *
+
+*/
+
+{incl\sysvar.i}
+
+/*** Variables du rapport ****/
+
+def var lc_data1  as   char format "x(30)" no-undo.
+def var lc_data2  as   char format "x(30)" no-undo.
+def var OUT-File  as   char format "x(30)" no-undo.
+def var LL_Stop_Print as log init no no-undo.
+
+/*****************************/
+
+ASSIGN OUT-File = GC_Dir + "Access.prn".
+
+def var li_From as int format "99" init 1.
+def var li_To   as int format "99" init 12.
+
+  FORM HEADER
+       "Access Report" 
+       "Date" TO 60
+       TODAY 
+       STRING(TIME, "HH:MM:SS") SKIP(1)
+       WITH FRAME PAGE_HEADER PAGE-TOP NO-BOX NO-LABELS WIDTH 132.
+
+
+  FORM HEADER " " skip
+	      "END OF REPORT: "
+	      TODAY
+	      STRING(TIME, "HH:MM:SS") NO-LABEL
+       with frame PAGE_FOOTER PAGE-BOTTOM.
+
+  DEFINE STREAM To-Print.
+
+  OUTPUT STREAM To-Print to VALUE(OUT-File) page-size 55.
+
+  VIEW STREAM To-Print FRAME PAGE_HEADER.
+  
+  DETAIL-LOOP:
+  For each ACCESS NO-LOCK
+      break by module
+      while not LL_Stop_Print:                 
+
+      ASSIGN LC_Data1 = "Module: " + Module.
+      Assign LC_Data2 = "Button: " + Button.
+
+      DISPLAY lc_Data1 SKIP
+              lc_Data2
+         WITH FRAME PRINT-STATUS ROW 5 NO-LABEL 1 DOWN CENTERED
+              Title " Printing Status ".
+      IF FIRST-OF(module) THEN
+         DO:
+            
+         END.
+      PAUSE 0.
+      DISPLAY STREAM To-Print
+              space(5)
+              ACCESS.Module       COLUMN-LABEL "Process"
+                                  WHEN FIRST-OF(module)
+              ACCESS.Button       COLUMN-LABEL "Task"
+	        ACCESS.Button_Desc COLUMN-LABEL "Task Desciption"
+         with frame DETAIL_LINE DOWN WIDTH 132 no-box.
+      DOWN STREAM To-Print WITH FRAME DETAIL_LINE.
+
+      IF LAST-OF(module) THEN
+         DO:
+            DOWN STREAM To-Print WITH FRAME DETAIL_LINE.
+            DISPLAY STREAM To-Print
+                    space(5)
+               with frame DETAIL_LINE DOWN WIDTH 132 no-box.
+         END.
+         
+      READKEY PAUSE 0.
+      IF KEYFUNCTION(LASTKEY) = "END-ERROR" THEN 
+         DO:
+            LL_STOP_PRINT = yes.
+            DISPLAY STREAM To-Print
+                    skip(1)
+                    "*** Interrupted bu user ***"
+               WITH FRAME STOP-PRINT DOWN WIDTH 132 no-box.
+            PAUSE 0.
+         END.
+  End.
+
+  DISPLAY STREAM To-Print " "
+
+            WITH FRAME PAGE_FOOTER.
+            
+  PAGE STREAM To-Print.
+
+  OUTPUT STREAM To-Print CLOSE.
+

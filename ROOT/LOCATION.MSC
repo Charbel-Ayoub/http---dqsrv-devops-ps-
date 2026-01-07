@@ -1,0 +1,172 @@
+/*---------------------------------------------------------------------
+     TEMPLATE: TBLMAINT.W
+       AUTHOR: DATA QUEST - Nabil J. Salloum
+         DATE: October 11, 1995.
+
+         File: root\Location.msc
+----------------------------------------------------------------------*/
+
+/*  BEFORE the MAIN ----------------------------------*/
+PROCEDURE MAIN-START-CODE:
+   RUN lib\SysParam.p ("_SYSTEM.INI", "_INSTALLED-IN", OUTPUT cHostCountry).
+END PROCEDURE.
+
+/*  BEFORE Running Enable_UI in the MAIN-BLOCK -------*/
+PROCEDURE BEFORE-ENABLE_UI:
+
+END PROCEDURE.
+
+/*  AFTER Running Enable_UI in the MAIN-BLOCK --------*/
+PROCEDURE AFTER-ENABLE_UI:
+
+END PROCEDURE.
+
+/*  BEFORE DISPLAYING &LIST-1 IN MAIN-FRAME ----------*/
+PROCEDURE PRE-MAIN-DISPLAY:
+DO WITH FRAME MAIN-UPDATE-FRAME:
+   ASSIGN LI_LEN = LENGTH(TRIM(LOCATION.Loc_Code))
+          LC_Mouhafazat = ""
+          LC_Caza       = ""
+          LC_Zone       = "".
+   IF SUBSTR(LOCATION.Loc_Code,1,1) = "0" THEN DO:
+      ASSIGN LC_Mouhafazat:LABEL = "World"
+             LC_Caza:LABEL       = "Country No"
+             LC_Zone:LABEL       = "Country"
+             LC_Mouhafazat       = "Countries as per United Nations List".
+      IF SUBSTR(LOCATION.Loc_Code,1,4) = "0000" THEN
+         ASSIGN LC_Caza       = SUBSTR(LOCATION.Loc_Code,5,3)
+                LC_Zone       = "".
+      ELSE DO:
+         ASSIGN LC_Work       = SUBSTR(LOCATION.Loc_Code,2,3)
+                LC_Caza       = LC_Work.
+         RUN lib\GetLoc.p("0000" + LC_Work, no, OUTPUT LC_Zone).
+      END.
+   END.
+   ELSE DO:
+      ASSIGN LC_Mouhafazat:LABEL = "Mouhafazat"
+             LC_Caza:LABEL       = "Caza"
+             LC_Zone:LABEL       = "Zone".
+      IF LI_LEN > 1 THEN 
+         RUN lib\GetLoc.p(SUBSTR(LOCATION.Loc_Code,1,1), no, OUTPUT LC_Mouhafazat).
+      IF LI_LEN > 2 THEN       
+         RUN lib\GetLoc.p(SUBSTR(LOCATION.Loc_Code,1,2), no, OUTPUT LC_Caza).
+      IF LI_LEN > 3 THEN 
+         RUN lib\GetLoc.p(SUBSTR(LOCATION.Loc_Code,1,3), no, OUTPUT LC_Zone).
+   END.
+END.
+END PROCEDURE.
+
+/*  AFTER MOVE IN MAIN-UPDATE-FRAME ------------------*/
+PROCEDURE MAIN-AFTER-MOVE:
+    RUN PRE-MAIN-DISPLAY.
+END PROCEDURE.
+
+/*  BEFORE ADDING a MAIN -----------------------------*/
+PROCEDURE MAIN-PRE-ADD:
+
+END PROCEDURE.
+
+/*  AFTER  ADDING a MAIN -----------------------------*/
+PROCEDURE MAIN-AFTER-ADD:
+  RUN MAIN-AFTER-EDIT.
+END PROCEDURE.
+
+/*  BEFORE EDITING a MAIN ----------------------------*/
+PROCEDURE MAIN-PRE-EDIT:
+
+END PROCEDURE.
+
+/*  AFTER  EDITING a MAIN ----------------------------*/
+PROCEDURE MAIN-AFTER-EDIT:
+   DEF VAR LC_INDEX AS CHAR NO-UNDO.
+   DEF VAR LC_LIST  AS CHAR NO-UNDO.
+   DEF VAR I AS INT NO-UNDO.
+   DEF VAR J AS INT NO-UNDO.
+   DEF VAR LC_SOUND AS CHAR NO-UNDO.
+   ASSIGN LOCATION.Latin_Name  = REPLACE(LOCATION.Latin_Name, ",", "-")
+          LOCATION.Arabic_Name = REPLACE(LOCATION.Arabic_Name, ",", "-")
+          LOCATION.Loc_Word = "$C" + LOCATION.Loc_Code + " $T" + LOCATION.Loc_Type
+          LC_LIST = "".
+   IF LOCATION.Loc_Type > "3" THEN DO:
+      ASSIGN LC_INDEX = LOCATION.Latin_Name + " " + LOCATION.Arabic_Name
+             LC_INDEX = REPLACE(LC_INDEX, "-", " ")
+             LC_INDEX = REPLACE(LC_INDEX, ",", " ")
+             LC_INDEX = REPLACE(LC_INDEX, "*", " ")
+             LC_INDEX = REPLACE(LC_INDEX, "|", " ")
+             LC_INDEX = REPLACE(LC_INDEX, "(", " ")
+             LC_INDEX = REPLACE(LC_INDEX, ")", " ")
+             LC_INDEX = REPLACE(LC_INDEX, ".", " ")
+             LC_INDEX = REPLACE(LC_INDEX, "&", " ")
+             LC_INDEX = REPLACE(LC_INDEX, "/", " ")
+             LC_INDEX = REPLACE(LC_INDEX, " and ", " ")
+             LC_INDEX = REPLACE(LC_INDEX, " or ", " ")
+             LC_INDEX = REPLACE(LC_INDEX, " et ", " ")
+             LC_INDEX = REPLACE(LC_INDEX, " ou ", " ")
+             J = NUM-ENTRIES(LC_INDEX, " ").
+      DO I = 1 TO J:
+          LC_WORK = ENTRY(I, LC_INDEX, " ").
+          IF LENGTH(LC_WORK) > 2 THEN DO:
+             RUN LIB\SOUNDEX.P(LC_WORK, OUTPUT LC_SOUND).
+             LC_LIST = LC_LIST + " " + LC_SOUND.
+          END.
+      END.
+      ASSIGN LOCATION.Loc_Word = LOCATION.Loc_Word + " " + LC_LIST.
+   END.
+
+   
+   IF SUBSTR(LOCATION.Loc_Code,1,4) = "0000" THEN DO:
+      FIND CODES WHERE CODES.Tbl_Name = "_COUNTRIES"
+                   AND CODES.Code = SUBSTR(LOCATION.Loc_Code,5,3) EXCLUSIVE-LOCK NO-WAIT NO-ERROR.
+      IF NOT AVAILABLE CODES THEN DO:
+         CREATE CODES.
+         ASSIGN CODES.Tbl_Name = "_COUNTRIES"
+                CODES.Code = SUBSTR(LOCATION.Loc_Code,5,3).
+      END.
+      ASSIGN CODES.Eng_Full = LOCATION.Latin_Name
+             CODES.Arb_Full = LOCATION.Arabic_Name.
+
+             CODES.WordIndex = "%" + CODES.Tbl_Name + "% " +
+            (IF GC_APPLANG = "0" THEN CODES.Eng_Full
+                                 ELSE (IF GC_APPLANG = "1" THEN CODES.Frn_Full
+                                                           ELSE CODES.Arb_Full)).
+   END.
+RETURN "".
+END PROCEDURE.
+
+/*  BEFORE DELETING a MAIN ---------------------------*/
+PROCEDURE MAIN-PRE-DELETE:
+DEF VAR cString   AS CHAR NO-UNDO.
+DO WITH FRAME MAIN-FRAME:
+   IF CAN-FIND(FIRST ADDRESS WHERE ADDRESS.Loc_Code = LOCATION.Loc_Code NO-LOCK) THEN DO:
+      MESSAGE "Location have Related Address(es), Cannot Delete!" SKIP(1)
+         VIEW-AS ALERT-BOX ERROR.
+      RETURN "ERROR".
+   END.
+   cString = "L$" + LOCATION.Loc_Code.
+   FOR EACH POLSMA WHERE POLSMA.WordIndex CONTAINS cString NO-LOCK:
+      MESSAGE "Location have Related Insured Site(s), Cannot Delete!" SKIP(1)
+         VIEW-AS ALERT-BOX ERROR.
+      RETURN "ERROR".
+   END.
+   
+IF SUBSTR(LOCATION.Loc_Code,1,4) = "0000" THEN DO:
+      FIND CODES WHERE CODES.Tbl_Name = "_COUNTRIES"
+                   AND CODES.Code = LOCATION.Loc_Code EXCLUSIVE-LOCK NO-WAIT NO-ERROR.
+      IF AVAILABLE CODES THEN DELETE CODES.
+   END.
+END.
+RETURN "".
+END PROCEDURE.
+
+/*  AFTER  DELETING a MAIN----------------------------*/
+PROCEDURE MAIN-AFTER-DELETE:
+
+END PROCEDURE.
+
+
+/*  BEFORE CLOSING THIS-PROCEDURE --------------------*/
+PROCEDURE MAIN-CLOSE-CODE:
+
+END PROCEDURE.
+
+/* EOF */

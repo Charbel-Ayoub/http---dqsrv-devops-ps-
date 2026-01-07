@@ -1,0 +1,39 @@
+/* =======================================================================
+      FILE: lib\AddMth.p
+   PURPOSE: Date Input-Output as date,  
+                 Month number Input as Integer.
+    AUTHOR: N.Salloum
+==========================================================================*/
+DEF INPUT-OUTPUT PARAMETER In_Date   AS DATE    NO-UNDO.
+DEF INPUT        PARAMETER Add_Month AS INTEGER NO-UNDO.
+
+DEF VAR  In_Day      AS INTEGER NO-UNDO.
+DEF VAR  In_Month    AS INTEGER NO-UNDO.
+DEF VAR  In_Year     AS INTEGER NO-UNDO.
+DEF VAR  i           AS INTEGER NO-UNDO.
+DEF VAR  Last_Day    AS INTEGER NO-UNDO.
+
+ASSIGN In_Day    = DAY(in_date)
+       In_Month  = MONTH(in_date)
+       In_Year   = YEAR(in_date).
+DO i = 1 TO Add_Month:
+   IF In_Month = 12 
+      THEN ASSIGN In_Month = 1
+                  In_Year  = In_Year + 1.
+      ELSE ASSIGN In_Month = In_Month + 1.
+END.
+IF In_Day < 29
+   THEN In_Date = DATE(In_Month, In_Day, In_Year).
+ELSE DO:
+   i = In_Day.
+   In_Date = DATE(In_Month, i, In_Year) NO-ERROR.
+   REPEAT WHILE ERROR-STATUS:ERROR:
+      i = i - 1.
+      In_Date = DATE(In_Month, i, In_Year) NO-ERROR.
+   END.
+   /*
+   In_Date = DATE(In_Month, 1, In_Year).
+   RUN lib\LastDay.p (In_Date, OUTPUT Last_day).
+   In_Date = DATE(In_Month, Last_Day, In_Year). */
+END.
+/* eof lib\AddMth.p */

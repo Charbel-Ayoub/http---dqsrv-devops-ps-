@@ -1,0 +1,62 @@
+{INCL\SYSVAR.I}
+{thecompanyname.i}
+&SCOPED-DEFINE REPORT_LTR-PRL       "INSUR\letters\" + "{&thecompanyname}" + "\LETTERS.PRL" /*"INSUR\LETTERS\Letters.prl"*/
+&SCOPED-DEFINE REPORT-LETTER        "ALP-L" + GC_STATION
+
+DEF INPUT PARAMETER PC_TYPE     AS CHAR NO-UNDO.
+DEF VAR LC_RepName              AS CHAR NO-UNDO.
+DEF VAR LC_Filter               AS CHAR NO-UNDO.
+DEF VAR LC_Program              AS CHAR NO-UNDO.
+DEF VAR LC_Title                AS CHAR NO-UNDO.
+DEF VAR LC_Type                 AS CHAR NO-UNDO.
+DEF VAR lcReport                AS CHAR NO-UNDO.
+DEF VAR LC_LtrTyp               AS CHAR NO-UNDO.
+DEF VAR LC_LtrRef               AS CHAR NO-UNDO.
+def var LC_DESC                 AS CHAR NO-UNDO.
+def var LC_language             AS CHAR NO-UNDO.
+    MESSAGE "PC_TYPE: " PC_TYPE.
+    IF PC_Type = "" OR NUM-ENTRIES(PC_TYPE,"/") < 2  THEN RETURN "PARAMETER ERROR:" + PC_TYPE.
+    ASSIGN LC_LtrTyp = TRIM(ENTRY(1,PC_TYPE,"/"))
+           LC_LtrRef = substring(PC_TYPE, length(ENTRY(1,PC_TYPE,"/")) + 2).
+   
+
+    FIND FIRST LETTERS WHERE Letters.Ltrtype = LC_LtrTyp
+                         and Letters.LtrRef  = LC_LtrRef NO-LOCK NO-ERROR.
+    IF NOT AVAILABLE LETTERS THEN RETURN "LETTER NOT FOUND:" + PC_TYPE.
+    
+    RUN LIB\GETFULL.P("_LETTERS_TYPE",LC_LtrTyp,"0",NO, OUTPUT LC_DESC).
+    IF RETURN-VALUE = "ERROR" OR LC_DESC = "" THEN LC_DESC = "<<" + LC_LtrTyp + ">>".
+
+    ASSIGN LC_RepName = Letters.Ltrtype + "-" + Letters.COR_LANG
+           LC_Type    = {&REPORT-LETTER} + ":" + LC_RepName. 
+    MESSAGE "Letters.COR_LANG: " Letters.COR_LANG.
+    ASSIGN LC_language = "(" + ENTRY(LOOKUP(Letters.COR_LANG,"0,1,2"),"English,Frensh,Arabic") + ")" NO-ERROR.
+    FOR EACH DOCDET WHERE DOCDET.DocType BEGINS {&REPORT-LETTER}:
+        DELETE DOCDET.
+    END.
+    FOR EACH ALPDOCDET WHERE ALPDOCDET.ALPDocType BEGINS {&REPORT-LETTER}:
+        DELETE ALPDOCDET.
+    END. 
+
+    LcReport = "INSUR\Letters\Ltr-Rep.P".
+    RUN VALUE (lcReport) (PC_TYPE).
+    IF RETURN-VALUE <> "" THEN RETURN RETURN-VALUE.
+
+    ASSIGN LC_Program = {&REPORT_LTR-PRL}
+           LC_Title   = LC_DESC + " Letter " + LC_language
+           LC_Filter  = "DOCDET.DocType = '" + LC_Type + "'". 
+   /* IF gl_develop THEN MESSAGE "LC_Program : " LC_Program SKIP
+                           "LC_RepName : " LC_RepName SKIP
+                           "LC_Title   : " LC_Title  .  */
+   
+    IF GL_NetWork THEN DO: 
+       RUN util\R-Print.w (LC_Program,         /* Library Name */
+                           LC_RepName,         /* Report Name */
+                           LC_Title,
+                           "O",                /* Override Filter */
+                           LC_Filter,          /* Filter */
+                           "",                 /* Parameters */
+                           0).                 /* #Copies */
+    END.
+    
+return "".

@@ -1,0 +1,115 @@
+/*---------------------------------------------------------------------
+     TEMPLATE: TBLMAINT.W
+       AUTHOR: DATA QUEST - Nabil J. Salloum
+         DATE: October 11, 1995.
+
+         File: insur\re\grptty.msc
+      Purpose: insur\re\grptty.w MAIN Special Code
+                 
+----------------------------------------------------------------------*/
+
+/*  BEFORE the MAIN ----------------------------------*/
+PROCEDURE MAIN-START-CODE:
+
+END PROCEDURE.
+
+/*  BEFORE Running Enable_UI in the MAIN-BLOCK -------*/
+PROCEDURE BEFORE-ENABLE_UI:
+
+END PROCEDURE.
+
+/*  AFTER Running Enable_UI in the MAIN-BLOCK --------*/
+PROCEDURE AFTER-ENABLE_UI:
+
+END PROCEDURE.
+
+/*  BEFORE DISPLAYING &LIST-1 IN MAIN-FRAME ----------*/
+PROCEDURE PRE-MAIN-DISPLAY:
+   RUN lib\GetQxTbl.p ("1", GRPTTY.Dth_Qx, no, OUTPUT LC_Death).
+   IF GRPTTY.DrdAcl_Qx = "" 
+      THEN LC_DDAccl = "*** Not Applicable ***".
+      ELSE RUN lib\GetQxTbl.p ("3", GRPTTY.DrdAcl_Qx, no, OUTPUT LC_DDAccl).
+   IF GRPTTY.Drd_Qx = ""
+      THEN LC_Dread = "*** Not Applicable ***".
+      ELSE RUN lib\GetQxTbl.p ("3", GRPTTY.Drd_Qx, no, OUTPUT LC_Dread).
+   IF GRPTTY.LTD_Qx = ""
+      THEN LC_LTD = "*** Not Applicable ***".
+      ELSE RUN lib\GetQxTbl.p ("4", GRPTTY.LTD_Qx, no, OUTPUT LC_LTD).
+   IF GRPTTY.LOL_Qx = ""
+      THEN LC_LOL = "*** Not Applicable ***".
+      ELSE RUN lib\GetQxTbl.p ("5", GRPTTY.LOL_Qx, no, OUTPUT LC_LOL).
+   RUN lib\GetUGril.p (GRPTTY.UR_Grill, no, OUTPUT LC_URGrill).
+END PROCEDURE.
+
+/*  AFTER MOVE IN MAIN-UPDATE-FRAME ------------------*/
+PROCEDURE MAIN-AFTER-MOVE:
+   RUN PRE-MAIN-DISPLAY.
+END PROCEDURE.
+
+/*  BEFORE ADDING a MAIN -----------------------------*/
+PROCEDURE MAIN-PRE-ADD:
+   ASSIGN GRPTTY.Dth_Loading = 1
+          GRPTTY.Dth_Qx = ""
+          GRPTTY.DrdAcl_Loading = 1 
+          GRPTTY.DrdAcl_Qx = ""
+          GRPTTY.Drd_Loading = 1
+          GRPTTY.Drd_Qx = ""
+          GRPTTY.LTD_Loading = 1 
+          GRPTTY.LTD_Qx = ""
+          GRPTTY.LOL_Loading = 1
+          GRPTTY.LOL_Qx = ""
+          GRPTTY.UR_Grill = "".
+END PROCEDURE.
+
+/*  AFTER  ADDING a MAIN -----------------------------*/
+PROCEDURE MAIN-AFTER-ADD:
+DO WITH FRAME MAIN-UPDATE-FRAME:
+   FOR EACH GBOPTION NO-LOCK:
+       CREATE GTTYRATE.
+       ASSIGN GTTYRATE.GT_Year      = GRPTTY.GT_Year
+              GTTYRATE.GB_Minor     = GBOPTION.GB_Minor
+              GTTYRATE.GB_OptID     = GBOPTION.GB_OptID 
+              GTTYRATE.RI_Bord_Rate = 1
+              GTTYRATE.GB_Rates     = 0.
+   END.
+END.
+RETURN "".
+END PROCEDURE.
+
+/*  BEFORE EDITING a MAIN ----------------------------*/
+PROCEDURE MAIN-PRE-EDIT:
+
+END PROCEDURE.
+
+/*  AFTER  EDITING a MAIN ----------------------------*/
+PROCEDURE MAIN-AFTER-EDIT:
+
+END PROCEDURE.
+
+/*  BEFORE DELETING a MAIN ---------------------------*/
+PROCEDURE MAIN-PRE-DELETE:
+   ASSIGN LD_Date = DATE(1,1,GRPTTY.GT_Year).
+   IF CAN-FIND(FIRST GROUPS WHERE GROUPS.R_Inception >= LD_Date 
+                 AND YEAR(GROUPS.R_Inception) = GRPTTY.GT_Year) THEN
+      {incl\MsgErr.i "GR0821"}
+   ASSIGN LI_DelKey = GRPTTY.GT_Year.
+   FOR EACH GVOLDISC WHERE GVOLDISC.GT_Year = LI_DelKey:
+       DELETE GVOLDISC.
+   END.
+   FOR EACH GEOGADJR WHERE GEOGADJR.GT_Year = LI_DelKey:
+       DELETE GEOGADJR.
+   END.
+END PROCEDURE.
+
+/*  AFTER  DELETING a MAIN----------------------------*/
+PROCEDURE MAIN-AFTER-DELETE:
+
+END PROCEDURE.
+
+
+/*  BEFORE CLOSING THIS-PROCEDURE --------------------*/
+PROCEDURE MAIN-CLOSE-CODE:
+
+END PROCEDURE.
+
+/* EOF */

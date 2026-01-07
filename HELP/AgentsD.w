@@ -1,0 +1,1050 @@
+&ANALYZE-SUSPEND _VERSION-NUMBER UIB_v8r12 GUI
+&ANALYZE-RESUME
+/* Connected Databases 
+          ims              PROGRESS
+*/
+&Scoped-define WINDOW-NAME CURRENT-WINDOW
+&Scoped-define FRAME-NAME HELP-FRAME
+&ANALYZE-SUSPEND _UIB-CODE-BLOCK _CUSTOM _DEFINITIONS HELP-FRAME 
+/*----------------------------------------------------------------------------
+         File:  help\Agents.w
+  Description:  Help on Agents by Persons Name (Single Selection)
+   Parameters:  
+       Author:  Nabil J. Salloum
+      Created:  09/15/95 -  7:39 pm
+------------------------------------------------------------------------------*/
+
+CREATE WIDGET-POOL.
+
+/* ***************************  Definitions  ************************** */
+
+/*** DQ-CHANGE:  Define MAIN-TABLE and 
+                        CALLED-MODULE & BUTTON For Called Module              */
+
+&SCOPED-DEFINE CALLED-MODULE    PERSONS
+&SCOPED-DEFINE CALLED-BUTTON    ADD
+&SCOPED-DEFINE CALL-SEQUENCE    root\persons.w
+&SCOPED-DEFINE MAIN-TABLE       PERSONS
+&SCOPED-DEFINE MAIN-KEY         LC_AgtCode
+&SCOPED-DEFINE MAIN-DESC        {incl\FullName.i}
+&SCOPED-DEFINE NO-FIND-KEY      yes
+&SCOPED-DEFINE WHERE-CLAUSE     WHERE PERSONS.Word_Index CONTAINS lc_LookFor
+&SCOPED-DEFINE SELECTION        SINGLE
+&SCOPED-DEFINE CHILD-REC        False
+
+&SCOPED-DEFINE BEFORE-WAIT      SetFrame
+&SCOPED-DEFINE SET-FOCUS        HELP-BRW
+
+/* PARAMETERS DEFINITIONS:
+       *** Do Not Change This Line ***             <---------- DNC */
+
+&IF DEFINED(UIB_is_Running) NE 0 &THEN
+    {incl\sysvar.i "NEW" "GLOBAL"}.                         /* DNC */
+    DEF VAR P_NEW     AS LOG  INIT False NO-UNDO.           /* DNC */
+    DEF VAR P_RETURN  AS CHAR            NO-UNDO.           /* DNC */
+&ELSE
+    {incl\sysvar.i}                                         /* DNC */
+    DEF INPUT  PARAMETER P_NEW     AS LOG  NO-UNDO.         /* DNC */
+    DEF INPUT-OUTPUT PARAMETER P_RETURN AS CHAR NO-UNDO.    /* DNC */
+&ENDIF
+
+/* TEMPLATE VARIABLES:                                             */
+
+{help\FH-Vars.i}                                            /* DNC */
+
+/* APPLICATION LOCAL VARIABLES:                                    */
+DEF VAR P_DEFAULT   AS CHAR INIT "P,A" NO-UNDO.
+DEF VAR LC_LookFor  AS CHAR INIT ""    NO-UNDO.
+DEF VAR LC_String   AS CHAR no-undo.
+DEF VAR LC_Criteria AS CHAR no-undo.
+
+/* _UIB-CODE-BLOCK-END */
+&ANALYZE-RESUME
+
+
+&ANALYZE-SUSPEND _UIB-PREPROCESSOR-BLOCK 
+
+/* ********************  Preprocessor Definitions  ******************** */
+
+&Scoped-define PROCEDURE-TYPE DIALOG-BOX
+
+/* Name of first Frame and/or Browse and/or first Query                 */
+&Scoped-define FRAME-NAME HELP-FRAME
+&Scoped-define BROWSE-NAME HELP-BRW
+
+/* Internal Tables (found by Frame, Query & Browse Queries)             */
+&Scoped-define INTERNAL-TABLES PERSONS
+
+/* Definitions for BROWSE HELP-BRW                                      */
+&Scoped-define FIELDS-IN-QUERY-HELP-BRW ~
+(PERSONS.FirstName +  " "  + PERSONS.Father +  " " + PERSONS.Family +  IF (TRIM(PERSONS.Maiden) = "") THEN ("") ELSE (" (" + PERSONS.Maiden + ")")) ~
+PERSONS.PIN PERSONS.Gender 
+&Scoped-define ENABLED-FIELDS-IN-QUERY-HELP-BRW 
+&Scoped-define FIELD-PAIRS-IN-QUERY-HELP-BRW
+&Scoped-define OPEN-QUERY-HELP-BRW OPEN QUERY HELP-BRW FOR EACH PERSONS ~
+      WHERE PERSONS.Word_index CONTAINS lc_LookFor NO-LOCK.
+&Scoped-define TABLES-IN-QUERY-HELP-BRW PERSONS
+&Scoped-define FIRST-TABLE-IN-QUERY-HELP-BRW PERSONS
+
+
+/* Definitions for DIALOG-BOX HELP-FRAME                                */
+&Scoped-define OPEN-BROWSERS-IN-QUERY-HELP-FRAME ~
+    ~{&OPEN-QUERY-HELP-BRW}
+
+/* Standard List Definitions                                            */
+&Scoped-Define ENABLED-OBJECTS B_NEW B_OK B_Cancel B_Help LC_FirstName ~
+LL_BlackListed HELP-BRW BN-Finish LC_Type LL_Status lc_Editor_String ~
+LL_AgtTax 
+&Scoped-Define DISPLAYED-OBJECTS LC_FirstName LC_Father LL_Doctor LL_Agent ~
+LC_Family LL_BlackListed LC_Type LC_AgtCode LL_Status lc_Editor_String ~
+LC_AgtType LL_AgtTax 
+
+/* Custom List Definitions                                              */
+/* List-1,List-2,List-3,List-4,List-5,List-6                            */
+&Scoped-define List-1 LL_Agent LC_AgtCode LL_Status LC_AgtType LL_AgtTax 
+&Scoped-define List-2 LC_FirstName 
+
+/* _UIB-PREPROCESSOR-BLOCK-END */
+&ANALYZE-RESUME
+
+
+
+/* ***********************  Control Definitions  ********************** */
+
+/* Define a dialog box                                                  */
+
+/* Definitions of the field level widgets                               */
+DEFINE BUTTON BN-Finish 
+     LABEL "&Search":L 
+     SIZE 18.4 BY 1.24 TOOLTIP "Start Searching".
+
+DEFINE BUTTON B_Cancel AUTO-END-KEY DEFAULT 
+     IMAGE-UP FILE "icons/cancl1_u":U
+     IMAGE-DOWN FILE "icons/cancl1_d":U
+     IMAGE-INSENSITIVE FILE "icons/cancl1_h":U
+     LABEL "Cancel":L 
+     SIZE 5.6 BY 1.38
+     BGCOLOR 8 .
+
+DEFINE BUTTON B_Help DEFAULT 
+     IMAGE-UP FILE "icons/help_u":U
+     IMAGE-DOWN FILE "icons/help_d":U
+     IMAGE-INSENSITIVE FILE "icons/help_h":U
+     LABEL "&Help":L 
+     SIZE 5.6 BY 1.38
+     BGCOLOR 8 .
+
+DEFINE BUTTON B_NEW 
+     IMAGE-UP FILE "icons/new_u":U
+     IMAGE-DOWN FILE "icons/new_d":U
+     IMAGE-INSENSITIVE FILE "icons/new_h":U
+     LABEL "New Unit":L 
+     SIZE 5.6 BY 1.38.
+
+DEFINE BUTTON B_OK DEFAULT 
+     IMAGE-UP FILE "icons/ok1_u":U
+     IMAGE-DOWN FILE "icons/ok1_d":U
+     IMAGE-INSENSITIVE FILE "icons/ok1_h":U
+     LABEL "Select":L 
+     SIZE 5.6 BY 1.38 TOOLTIP "Return Selected Agent"
+     BGCOLOR 8 .
+
+DEFINE VARIABLE lc_Editor_String AS CHARACTER 
+     VIEW-AS EDITOR SCROLLBAR-VERTICAL
+     SIZE 59.2 BY 2.67 TOOLTIP "Search Criteria"
+     BGCOLOR 15 FGCOLOR 9 FONT 4 NO-UNDO.
+
+DEFINE VARIABLE LC_AgtCode AS CHARACTER FORMAT "X(4)":U 
+     LABEL "Agent Code" 
+     VIEW-AS FILL-IN NATIVE 
+     SIZE 9.8 BY 1.05
+     BGCOLOR 7 FGCOLOR 14  NO-UNDO.
+
+DEFINE VARIABLE LC_AgtType AS CHARACTER FORMAT "X(8)" 
+     LABEL "Type" 
+     VIEW-AS FILL-IN NATIVE 
+     SIZE 5.4 BY 1.05
+     BGCOLOR 7 FGCOLOR 14 .
+
+DEFINE VARIABLE LC_Family AS CHARACTER FORMAT "X(256)":U 
+     LABEL "Family" 
+     VIEW-AS FILL-IN 
+     SIZE 56 BY 1.05
+     BGCOLOR 15 FGCOLOR 9  NO-UNDO.
+
+DEFINE VARIABLE LC_Father AS CHARACTER FORMAT "X(80)":U 
+     LABEL "Father" 
+     VIEW-AS FILL-IN 
+     SIZE 56 BY 1.05
+     BGCOLOR 15 FGCOLOR 9  NO-UNDO.
+
+DEFINE VARIABLE LC_FirstName AS CHARACTER FORMAT "X(256)":U 
+     LABEL "1st Name" 
+     VIEW-AS FILL-IN 
+     SIZE 64.6 BY 1.05
+     BGCOLOR 15 FGCOLOR 9 FONT 4 NO-UNDO.
+
+DEFINE VARIABLE LC_Type AS CHARACTER 
+     VIEW-AS RADIO-SET VERTICAL
+     RADIO-BUTTONS 
+          "PERSON", "P",
+"- Male", "M",
+"- Female", "F",
+"JOINT", "J",
+"INSTITUTE", "C",
+"- Bank", "B",
+"- Insurance", "I",
+"- Hospital", "H",
+"- Holding", "G",
+"- Other Co.", "O"
+     SIZE 15.8 BY 9.81 TOOLTIP "Select Agent Entity type"
+     BGCOLOR 8 FGCOLOR 1 FONT 4 NO-UNDO.
+
+DEFINE RECTANGLE RECT-7
+     EDGE-PIXELS 3 GRAPHIC-EDGE  NO-FILL 
+     SIZE 18.8 BY 11.52.
+
+DEFINE VARIABLE LL_Agent AS LOGICAL INITIAL yes 
+     LABEL "Agents":L 
+     VIEW-AS TOGGLE-BOX
+     SIZE 13.4 BY .95
+     FGCOLOR 1 FONT 23 NO-UNDO.
+
+DEFINE VARIABLE LL_AgtTax AS LOGICAL INITIAL no 
+     LABEL "Deduce Tax":L 
+     VIEW-AS TOGGLE-BOX
+     SIZE 16 BY 1.05
+     FGCOLOR 9 FONT 4.
+
+DEFINE VARIABLE LL_BlackListed AS LOGICAL INITIAL no 
+     LABEL "Black Listed":L 
+     VIEW-AS TOGGLE-BOX
+     SIZE 16 BY 1.05
+     FGCOLOR 1 FONT 4 NO-UNDO.
+
+DEFINE VARIABLE LL_Doctor AS LOGICAL INITIAL no 
+     LABEL "Doctor":L 
+     VIEW-AS TOGGLE-BOX
+     SIZE 12.4 BY 1.05
+     FGCOLOR 1 FONT 4 NO-UNDO.
+
+DEFINE VARIABLE LL_Status AS LOGICAL INITIAL no 
+     LABEL "Stopped":L 
+     VIEW-AS TOGGLE-BOX
+     SIZE 15.2 BY 1.05 TOOLTIP "Active if Agent is Stopped"
+     FGCOLOR 4 FONT 23.
+
+/* Query definitions                                                    */
+&ANALYZE-SUSPEND
+DEFINE QUERY HELP-BRW FOR 
+      PERSONS SCROLLING.
+&ANALYZE-RESUME
+
+/* Browse definitions                                                   */
+DEFINE BROWSE HELP-BRW
+&ANALYZE-SUSPEND _UIB-CODE-BLOCK _DISPLAY-FIELDS HELP-BRW HELP-FRAME _STRUCTURED
+  QUERY HELP-BRW NO-LOCK DISPLAY
+      (PERSONS.FirstName +  " "  + PERSONS.Father +  " " + PERSONS.Family +  IF (TRIM(PERSONS.Maiden) = "") THEN ("") ELSE (" (" + PERSONS.Maiden + ")")) COLUMN-LABEL "Full Name" FORMAT "x(60)"
+            COLUMN-FONT 4
+      PERSONS.PIN FORMAT ">>>>>>>9" COLUMN-FGCOLOR 4 COLUMN-FONT 4
+      PERSONS.Gender COLUMN-LABEL "Type" FORMAT " X(1)" COLUMN-FONT 4
+/* _UIB-CODE-BLOCK-END */
+&ANALYZE-RESUME
+    WITH SEPARATORS SIZE 80 BY 12.95
+         BGCOLOR 15 FGCOLOR 1 FONT 8.
+
+
+/* ************************  Frame Definitions  *********************** */
+
+DEFINE FRAME HELP-FRAME
+     B_NEW AT ROW 1.24 COL 2.2 HELP
+          "Add a New User"
+     B_OK AT ROW 1.24 COL 7.8 HELP
+          "Return Selected Item(s)"
+     B_Cancel AT ROW 1.24 COL 13.4
+     B_Help AT ROW 1.24 COL 96 HELP
+          "Help"
+     LC_FirstName AT ROW 1.38 COL 28.6 COLON-ALIGNED HELP
+          "Enter First Name token(s) to search for" DEBLANK  AUTO-RETURN 
+     LC_Father AT ROW 2.48 COL 28.6 COLON-ALIGNED HELP
+          "Enter Father name token(s)" DEBLANK  AUTO-RETURN 
+     LL_Doctor AT ROW 2.48 COL 87.8 HELP
+          "Check this BOX if you are Searching for a Doctor/Physician"
+     LL_Agent AT ROW 3.57 COL 5.4 HELP
+          "Check this BOX if you are Searching for an Agent"
+     LC_Family AT ROW 3.57 COL 28.6 COLON-ALIGNED HELP
+          "Enter Family Name Token(s)" DEBLANK  AUTO-RETURN 
+     LL_BlackListed AT ROW 3.57 COL 87.8 HELP
+          "Check this BOX to Search in the BLACK LIST"
+     HELP-BRW AT ROW 4.81 COL 1.6 HELP
+          "Select Agent and press [ Enter ]"
+     BN-Finish AT ROW 4.81 COL 82.8 HELP
+          "Start Searching"
+     LC_Type AT ROW 7.48 COL 84.4 HELP
+          "Select Entity Type you are searching for" NO-LABEL
+     LC_AgtCode AT ROW 17.95 COL 14.4 COLON-ALIGNED
+     LL_Status AT ROW 17.95 COL 26.6 HELP
+          "You cannot change this setting from here"
+     lc_Editor_String AT ROW 17.95 COL 43.4 HELP
+          "This is what was searched for..." NO-LABEL
+     LC_AgtType AT ROW 19.05 COL 14.4 COLON-ALIGNED
+     LL_AgtTax AT ROW 19.05 COL 26.6 HELP
+          "You cannot change this setting from here"
+     " Alpha Search" VIEW-AS TEXT
+          SIZE 19.6 BY .95 AT ROW 2.62 COL 1.6
+          FGCOLOR 1 FONT 23
+     RECT-7 AT ROW 6.24 COL 82.8
+     "Entity" VIEW-AS TEXT
+          SIZE 9 BY .95 AT ROW 6.48 COL 86.4
+          FGCOLOR 4 FONT 23
+     SPACE(8.39) SKIP(13.51)
+    WITH VIEW-AS DIALOG-BOX KEEP-TAB-ORDER 
+         SIDE-LABELS NO-UNDERLINE THREE-D  SCROLLABLE 
+         FONT 8
+         TITLE "Help on Agents / Brokers by Name".
+
+
+/* *********************** Procedure Settings ************************ */
+
+&ANALYZE-SUSPEND _PROCEDURE-SETTINGS
+/* Settings for THIS-PROCEDURE
+   Type: DIALOG-BOX
+   Allow: Basic,Browse,DB-Fields,Query
+ */
+&ANALYZE-RESUME _END-PROCEDURE-SETTINGS
+
+
+/* ***************  Runtime Attributes and UIB Settings  ************** */
+
+&ANALYZE-SUSPEND _RUN-TIME-ATTRIBUTES
+/* SETTINGS FOR DIALOG-BOX HELP-FRAME
+   NOT-VISIBLE                                                          */
+/* BROWSE-TAB HELP-BRW LL_BlackListed HELP-FRAME */
+ASSIGN 
+       FRAME HELP-FRAME:SCROLLABLE       = FALSE.
+
+ASSIGN 
+       B_Help:PRIVATE-DATA IN FRAME HELP-FRAME     = 
+                "HLP-PERSONS".
+
+/* SETTINGS FOR FILL-IN LC_AgtCode IN FRAME HELP-FRAME
+   NO-ENABLE 1                                                          */
+/* SETTINGS FOR FILL-IN LC_AgtType IN FRAME HELP-FRAME
+   NO-ENABLE 1                                                          */
+ASSIGN 
+       lc_Editor_String:READ-ONLY IN FRAME HELP-FRAME        = TRUE.
+
+/* SETTINGS FOR FILL-IN LC_Family IN FRAME HELP-FRAME
+   NO-ENABLE                                                            */
+/* SETTINGS FOR FILL-IN LC_Father IN FRAME HELP-FRAME
+   NO-ENABLE                                                            */
+/* SETTINGS FOR FILL-IN LC_FirstName IN FRAME HELP-FRAME
+   2                                                                    */
+/* SETTINGS FOR TOGGLE-BOX LL_Agent IN FRAME HELP-FRAME
+   NO-ENABLE 1                                                          */
+/* SETTINGS FOR TOGGLE-BOX LL_AgtTax IN FRAME HELP-FRAME
+   1                                                                    */
+/* SETTINGS FOR TOGGLE-BOX LL_Doctor IN FRAME HELP-FRAME
+   NO-ENABLE                                                            */
+/* SETTINGS FOR TOGGLE-BOX LL_Status IN FRAME HELP-FRAME
+   1                                                                    */
+/* SETTINGS FOR RECTANGLE RECT-7 IN FRAME HELP-FRAME
+   NO-ENABLE                                                            */
+/* _RUN-TIME-ATTRIBUTES-END */
+&ANALYZE-RESUME
+
+
+/* Setting information for Queries and Browse Widgets fields            */
+
+&ANALYZE-SUSPEND _QUERY-BLOCK BROWSE HELP-BRW
+/* Query rebuild information for BROWSE HELP-BRW
+     _TblList          = "ims.PERSONS"
+     _Options          = "NO-LOCK"
+     _Where[1]         = "PERSONS.Word_index CONTAINS lc_LookFor"
+     _FldNameList[1]   > "_<CALC>"
+"(PERSONS.FirstName +  "" ""  + PERSONS.Father +  "" "" + PERSONS.Family +  IF (TRIM(PERSONS.Maiden) = """") THEN ("""") ELSE ("" ("" + PERSONS.Maiden + "")""))" "Full Name" "x(60)" ? ? ? 4 ? ? ? no ?
+     _FldNameList[2]   > ims.PERSONS.PIN
+"PERSONS.PIN" ? ">>>>>>>9" "integer" ? 4 4 ? ? ? no ?
+     _FldNameList[3]   > ims.PERSONS.Gender
+"PERSONS.Gender" "Type" " X(1)" "character" ? ? 4 ? ? ? no ?
+     _Query            is OPENED
+*/  /* BROWSE HELP-BRW */
+&ANALYZE-RESUME
+
+&ANALYZE-SUSPEND _QUERY-BLOCK DIALOG-BOX HELP-FRAME
+/* Query rebuild information for DIALOG-BOX HELP-FRAME
+     _Options          = "SHARE-LOCK"
+     _Query            is NOT OPENED
+*/  /* DIALOG-BOX HELP-FRAME */
+&ANALYZE-RESUME
+
+ 
+
+
+
+
+/* ************************  Control Triggers  ************************ */
+
+&Scoped-define SELF-NAME HELP-FRAME
+&ANALYZE-SUSPEND _UIB-CODE-BLOCK _CONTROL HELP-FRAME HELP-FRAME
+ON WINDOW-CLOSE OF FRAME HELP-FRAME /* Help on Agents / Brokers by Name */
+DO:
+  APPLY "END-ERROR":U TO SELF.
+END.
+
+/* _UIB-CODE-BLOCK-END */
+&ANALYZE-RESUME
+
+
+&Scoped-define SELF-NAME BN-Finish
+&ANALYZE-SUSPEND _UIB-CODE-BLOCK _CONTROL BN-Finish HELP-FRAME
+ON CHOOSE OF BN-Finish IN FRAME HELP-FRAME /* Search */
+DO:
+  DEF VAR LC_First      AS CHAR NO-UNDO.
+  DEF VAR LC_Tokens     AS CHAR NO-UNDO.
+  DEF VAR LC_Descr      AS CHAR NO-UNDO.
+  DEF VAR i             AS INT  NO-UNDO.
+  
+  Assign LC_FirstName
+         LL_Agent
+         LL_BlackListed.
+
+  IF LC_Father:SENSITIVE THEN DO:
+     Assign LC_Father
+            LC_Family
+            LL_Doctor.
+  END.
+  ELSE Assign LL_Doctor = no.
+  IF LC_Type = "#" THEN DO:           /* ID Card# */
+     Assign LC_First = LC_FirstName
+            LC_First = REPLACE(LC_First, " or ",  "^" )
+            LC_First = REPLACE(LC_First, " and ",  " " )
+            LC_First = REPLACE(LC_First, "*", "* ")
+            LC_First = REPLACE(LC_First, "!",  "^" )
+            LC_First = REPLACE(LC_First, "|",  "^" )
+            LC_First = REPLACE(LC_First, "^", " ^ ").
+     RUN lib\AdjIDCrd.p (LC_First, INPUT-OUTPUT LC_Tokens).        
+     ASSIGN LC_String = " (".
+     DO i = 1 TO NUM-ENTRIES(LC_Tokens, " "):
+        IF ENTRY(i, LC_Tokens, " ") = "^" 
+           THEN LC_String = LC_String + " ^ ".
+           ELSE LC_String = LC_String + " %I" + ENTRY(i, LC_Tokens, " ").
+     END.
+     ASSIGN LC_LookFor = "($M^$F) " + LC_String + ")".
+  END.
+  ELSE DO:
+     RUN Set_Tokens.
+     Assign LC_LookFor = LC_String.
+  END.
+
+  Assign LC_Descr  = REPLACE(LC_LookFor, "&", " and ")
+         LC_Descr  = REPLACE(LC_Descr , "^", " or ").
+  IF INDEX("PMF", LC_Type) > 0 THEN
+     Assign LC_Descr  = REPLACE(LC_Descr , "%1", "FirstName= ")
+            LC_Descr  = REPLACE(LC_Descr , "%2_", " ?")
+            LC_Descr  = REPLACE(LC_Descr , "%2", "Father= ")
+            LC_Descr  = REPLACE(LC_Descr , "%3", "Family= ")
+            LC_Descr  = REPLACE(LC_Descr , "%Y_", " ?")
+            LC_Descr  = REPLACE(LC_Descr , "%Y", " Year(Birth)= ")
+            LC_Descr  = REPLACE(LC_Descr , "%M_", " ?")
+            LC_Descr  = REPLACE(LC_Descr , "%M", " Month(Birth)= ")
+            LC_Descr  = REPLACE(LC_Descr , "%D_", " ?")
+            LC_Descr  = REPLACE(LC_Descr , "%D", " Day(Birth)= ").
+  ELSE
+     Assign LC_Descr  = REPLACE(LC_Descr , "%1", " Name= ").
+
+  Assign LC_Descr  = REPLACE(LC_Descr , "#A", "Agent")
+         LC_Descr  = REPLACE(LC_Descr , "#D", "Doctor")
+         LC_Descr  = REPLACE(LC_Descr , "#B", "Blacklisted")
+         LC_Descr  = REPLACE(LC_Descr , "$O #H", "Hospital")
+         LC_Descr  = REPLACE(LC_Descr , "$M", "Male")
+         LC_Descr  = REPLACE(LC_Descr , "$F", "Female")
+         LC_Descr  = REPLACE(LC_Descr , "$J", "Joint Entity")
+         LC_Descr  = REPLACE(LC_Descr , "$B", "Bank")
+         LC_Descr  = REPLACE(LC_Descr , "$I", "Insurance")
+         LC_Descr  = REPLACE(LC_Descr , "$G", "Holding")
+         LC_Descr  = REPLACE(LC_Descr , "$O", "Other Co.")
+         LC_Descr  = REPLACE(LC_Descr , "%I", "ID Card= ")
+         LC_Editor_String:SCREEN-VALUE = "Searching for: " + LC_Descr +
+            (IF GL_DEVELOP THEN chr(13) + chr(10) + lc_LookFor ELSE "").
+
+   CLOSE QUERY HELP-BRW.
+   /* MESSAGE "Waiting...".  */
+   OPEN  QUERY HELP-BRW FOR EACH PERSONS
+               WHERE PERSONS.Word_Index CONTAINS LC_LookFor NO-LOCK.
+   IF AVAILABLE PERSONS THEN DO:
+      ASSIGN B_OK:SENSITIVE = yes.
+      GET FIRST HELP-BRW.
+      REPOSITION HELP-BRW TO RECID RECID(PERSONS).
+      APPLY "VALUE-CHANGED" TO HELP-BRW.
+      APPLY "ENTRY" TO HELP-BRW.
+   END.
+   ELSE DO:
+      ASSIGN B_OK:SENSITIVE = no.
+      APPLY "ENTRY" TO LC_FirstName.
+   END.
+   RETURN NO-APPLY.
+END.
+
+/* _UIB-CODE-BLOCK-END */
+&ANALYZE-RESUME
+
+
+&Scoped-define SELF-NAME B_Cancel
+&ANALYZE-SUSPEND _UIB-CODE-BLOCK _CONTROL B_Cancel HELP-FRAME
+ON CHOOSE OF B_Cancel IN FRAME HELP-FRAME /* Cancel */
+DO:
+  {help\FH-Cancl.i}
+END.
+
+/* _UIB-CODE-BLOCK-END */
+&ANALYZE-RESUME
+
+
+&Scoped-define SELF-NAME B_Help
+&ANALYZE-SUSPEND _UIB-CODE-BLOCK _CONTROL B_Help HELP-FRAME
+ON CHOOSE OF B_Help IN FRAME HELP-FRAME /* Help */
+DO:
+  RUN help\AppHelp.p(SELF:PRIVATE-DATA).
+END.
+
+/* _UIB-CODE-BLOCK-END */
+&ANALYZE-RESUME
+
+
+&Scoped-define SELF-NAME B_NEW
+&ANALYZE-SUSPEND _UIB-CODE-BLOCK _CONTROL B_NEW HELP-FRAME
+ON CHOOSE OF B_NEW IN FRAME HELP-FRAME /* New Unit */
+DO:
+  {help\FH-New.i}
+END.
+
+/* _UIB-CODE-BLOCK-END */
+&ANALYZE-RESUME
+
+
+&Scoped-define SELF-NAME B_OK
+&ANALYZE-SUSPEND _UIB-CODE-BLOCK _CONTROL B_OK HELP-FRAME
+ON CHOOSE OF B_OK IN FRAME HELP-FRAME /* Select */
+DO:
+  APPLY "DEFAULT-ACTION" TO HELP-BRW IN FRAME HELP-FRAME.
+END.
+
+/* _UIB-CODE-BLOCK-END */
+&ANALYZE-RESUME
+
+
+&Scoped-define BROWSE-NAME HELP-BRW
+&Scoped-define SELF-NAME HELP-BRW
+&ANALYZE-SUSPEND _UIB-CODE-BLOCK _CONTROL HELP-BRW HELP-FRAME
+ON DEFAULT-ACTION OF HELP-BRW IN FRAME HELP-FRAME
+OR ENTER OF HELP-BRW IN FRAME HELP-FRAME
+DO:
+  {help\FH-Deflt.i}
+END.
+
+/* _UIB-CODE-BLOCK-END */
+&ANALYZE-RESUME
+
+
+&ANALYZE-SUSPEND _UIB-CODE-BLOCK _CONTROL HELP-BRW HELP-FRAME
+ON VALUE-CHANGED OF HELP-BRW IN FRAME HELP-FRAME
+DO:
+   IF AVAILABLE PERSONS THEN DO:
+      FIND AGENTS WHERE AGENTS.PIN = PERSONS.PIN NO-LOCK NO-ERROR.
+      IF AVAILABLE AGENTS THEN DO:
+         ASSIGN LC_AgtCode = AGENTS.Agt_Code
+                LC_AgtType = AGENTS.Agt_Type
+                LL_Status  = AGENTS.Agt_Status
+                LL_AgtTax  = AGENTS.Agt_Tax.
+      END.
+      ELSE
+         ASSIGN LC_AgtCode = "****"
+                LC_AgtType = "*"
+                LL_Status  = no
+                LL_AgtTax  = no.
+      DISPLAY LC_AgtCode
+              LC_AgtType
+              LL_Status
+              LL_AgtTax
+         WITH FRAME HELP-FRAME.      
+   END.
+END.
+
+/* _UIB-CODE-BLOCK-END */
+&ANALYZE-RESUME
+
+
+&Scoped-define SELF-NAME LC_Family
+&ANALYZE-SUSPEND _UIB-CODE-BLOCK _CONTROL LC_Family HELP-FRAME
+ON END-ERROR OF LC_Family IN FRAME HELP-FRAME /* Family */
+DO:
+  RETURN NO-APPLY.
+END.
+
+/* _UIB-CODE-BLOCK-END */
+&ANALYZE-RESUME
+
+
+&ANALYZE-SUSPEND _UIB-CODE-BLOCK _CONTROL LC_Family HELP-FRAME
+ON LEAVE OF LC_Family IN FRAME HELP-FRAME /* Family */
+DO:
+   ASSIGN {&SELF-NAME}.
+END.
+
+/* _UIB-CODE-BLOCK-END */
+&ANALYZE-RESUME
+
+
+&ANALYZE-SUSPEND _UIB-CODE-BLOCK _CONTROL LC_Family HELP-FRAME
+ON RETURN OF LC_Family IN FRAME HELP-FRAME /* Family */
+DO:
+  Assign LC_Family.
+  APPLY "ENTRY" TO LL_Doctor.
+  RETURN NO-APPLY.
+END.
+
+/* _UIB-CODE-BLOCK-END */
+&ANALYZE-RESUME
+
+
+&ANALYZE-SUSPEND _UIB-CODE-BLOCK _CONTROL LC_Family HELP-FRAME
+ON TAB OF LC_Family IN FRAME HELP-FRAME /* Family */
+DO:
+  Assign LC_Family.
+  APPLY "ENTRY" TO LL_Doctor.
+  RETURN NO-APPLY.
+END.
+
+/* _UIB-CODE-BLOCK-END */
+&ANALYZE-RESUME
+
+
+&Scoped-define SELF-NAME LC_Father
+&ANALYZE-SUSPEND _UIB-CODE-BLOCK _CONTROL LC_Father HELP-FRAME
+ON END-ERROR OF LC_Father IN FRAME HELP-FRAME /* Father */
+DO:
+  RETURN NO-APPLY.
+END.
+
+/* _UIB-CODE-BLOCK-END */
+&ANALYZE-RESUME
+
+
+&ANALYZE-SUSPEND _UIB-CODE-BLOCK _CONTROL LC_Father HELP-FRAME
+ON LEAVE OF LC_Father IN FRAME HELP-FRAME /* Father */
+DO:
+   ASSIGN {&SELF-NAME}.
+END.
+
+/* _UIB-CODE-BLOCK-END */
+&ANALYZE-RESUME
+
+
+&ANALYZE-SUSPEND _UIB-CODE-BLOCK _CONTROL LC_Father HELP-FRAME
+ON RETURN OF LC_Father IN FRAME HELP-FRAME /* Father */
+DO:
+  Assign LC_Father.
+  APPLY "ENTRY" TO LC_Family.
+  RETURN NO-APPLY.
+END.
+
+/* _UIB-CODE-BLOCK-END */
+&ANALYZE-RESUME
+
+
+&ANALYZE-SUSPEND _UIB-CODE-BLOCK _CONTROL LC_Father HELP-FRAME
+ON TAB OF LC_Father IN FRAME HELP-FRAME /* Father */
+DO:
+  Assign LC_Father.
+  APPLY "ENTRY" TO LC_Family.
+  RETURN NO-APPLY.
+END.
+
+/* _UIB-CODE-BLOCK-END */
+&ANALYZE-RESUME
+
+
+&Scoped-define SELF-NAME LC_FirstName
+&ANALYZE-SUSPEND _UIB-CODE-BLOCK _CONTROL LC_FirstName HELP-FRAME
+ON END-ERROR OF LC_FirstName IN FRAME HELP-FRAME /* 1st Name */
+DO:
+  RETURN NO-APPLY.
+END.
+
+/* _UIB-CODE-BLOCK-END */
+&ANALYZE-RESUME
+
+
+&ANALYZE-SUSPEND _UIB-CODE-BLOCK _CONTROL LC_FirstName HELP-FRAME
+ON LEAVE OF LC_FirstName IN FRAME HELP-FRAME /* 1st Name */
+DO:
+   ASSIGN {&SELF-NAME}.
+END.
+
+/* _UIB-CODE-BLOCK-END */
+&ANALYZE-RESUME
+
+
+&ANALYZE-SUSPEND _UIB-CODE-BLOCK _CONTROL LC_FirstName HELP-FRAME
+ON RETURN OF LC_FirstName IN FRAME HELP-FRAME /* 1st Name */
+DO:
+  Assign LC_FirstName.
+  IF LC_Father:SENSITIVE 
+     THEN APPLY "ENTRY" TO LC_Father.
+     ELSE APPLY "ENTRY" TO BN-Finish.
+  RETURN NO-APPLY.
+END.
+
+/* _UIB-CODE-BLOCK-END */
+&ANALYZE-RESUME
+
+
+&ANALYZE-SUSPEND _UIB-CODE-BLOCK _CONTROL LC_FirstName HELP-FRAME
+ON TAB OF LC_FirstName IN FRAME HELP-FRAME /* 1st Name */
+DO:
+  Assign LC_FirstName.
+  IF LC_Father:SENSITIVE 
+     THEN APPLY "ENTRY" TO LC_Father.
+     ELSE APPLY "ENTRY" TO BN-Finish.
+  RETURN NO-APPLY.
+END.
+
+/* _UIB-CODE-BLOCK-END */
+&ANALYZE-RESUME
+
+
+&Scoped-define SELF-NAME LC_Type
+&ANALYZE-SUSPEND _UIB-CODE-BLOCK _CONTROL LC_Type HELP-FRAME
+ON RETURN OF LC_Type IN FRAME HELP-FRAME
+DO:
+  ASSIGN {&SELF-NAME}.
+  APPLY "ENTRY" TO LC_FirstName.
+  RETURN NO-APPLY.
+END.
+
+/* _UIB-CODE-BLOCK-END */
+&ANALYZE-RESUME
+
+
+&ANALYZE-SUSPEND _UIB-CODE-BLOCK _CONTROL LC_Type HELP-FRAME
+ON VALUE-CHANGED OF LC_Type IN FRAME HELP-FRAME
+DO:
+  Assign LC_Type.
+  CASE LC_Type:
+       WHEN "P" THEN LC_Criteria = "($M^$F)".
+       WHEN "M" THEN LC_Criteria = "$M".
+       WHEN "F" THEN LC_Criteria = "$F".
+       WHEN "J" THEN LC_Criteria = "$J".
+       WHEN "C" THEN LC_Criteria = "($B^$I^$G^$O)".
+       WHEN "B" THEN LC_Criteria = "$B".
+       WHEN "I" THEN LC_Criteria = "$I".
+       WHEN "H" THEN LC_Criteria = "($O #H)".
+       WHEN "G" THEN LC_Criteria = "$G".
+       WHEN "O" THEN LC_Criteria = "$O".
+       WHEN "A" THEN LC_Criteria = "".
+  END CASE.
+  IF INDEX("PMF", LC_Type) = 0 THEN DO:
+     Assign LC_FirstName:LABEL = (IF LC_Type = "#" THEN "ID Card#" 
+                                                   ELSE "Token(s)")
+            LL_Doctor:SCREEN-VALUE = "no"
+            LL_Doctor:SENSITIVE = no
+            LL_Doctor = no
+            LC_Father:SCREEN-VALUE = ""
+            LC_Father:SENSITIVE = no
+            LC_Family:SCREEN-VALUE = ""
+            LC_Family:SENSITIVE = no.
+  END.
+  ELSE DO:
+     Assign LC_FirstName:LABEL = "1st Name"
+            LL_Doctor:SENSITIVE = yes
+            LC_Father:SENSITIVE = yes
+            LC_Family:SENSITIVE = yes.
+     DISPLAY LC_Father
+             LC_Family
+        WITH FRAME HELP-FRAME.
+  END.
+END.
+
+/* _UIB-CODE-BLOCK-END */
+&ANALYZE-RESUME
+
+
+&Scoped-define SELF-NAME LL_Agent
+&ANALYZE-SUSPEND _UIB-CODE-BLOCK _CONTROL LL_Agent HELP-FRAME
+ON RETURN OF LL_Agent IN FRAME HELP-FRAME /* Agents */
+DO:
+  ASSIGN {&SELF-NAME}.
+  IF INDEX("PMF", LC_Type) > 0
+     THEN APPLY "ENTRY" TO LL_Doctor.
+     ELSE APPLY "ENTRY" TO LL_BlackListed.
+  RETURN NO-APPLY.
+END.
+
+/* _UIB-CODE-BLOCK-END */
+&ANALYZE-RESUME
+
+
+&Scoped-define SELF-NAME LL_AgtTax
+&ANALYZE-SUSPEND _UIB-CODE-BLOCK _CONTROL LL_AgtTax HELP-FRAME
+ON VALUE-CHANGED OF LL_AgtTax IN FRAME HELP-FRAME /* Deduce Tax */
+DO:
+   ASSIGN {&SELF-NAME}:SCREEN-VALUE = STRING({&SELF-NAME},"yes/no").
+END.
+
+/* _UIB-CODE-BLOCK-END */
+&ANALYZE-RESUME
+
+
+&Scoped-define SELF-NAME LL_BlackListed
+&ANALYZE-SUSPEND _UIB-CODE-BLOCK _CONTROL LL_BlackListed HELP-FRAME
+ON RETURN OF LL_BlackListed IN FRAME HELP-FRAME /* Black Listed */
+DO:
+  ASSIGN {&SELF-NAME}.
+  APPLY "ENTRY" TO BN-Finish.
+  RETURN NO-APPLY.
+END.
+
+/* _UIB-CODE-BLOCK-END */
+&ANALYZE-RESUME
+
+
+&Scoped-define SELF-NAME LL_Doctor
+&ANALYZE-SUSPEND _UIB-CODE-BLOCK _CONTROL LL_Doctor HELP-FRAME
+ON RETURN OF LL_Doctor IN FRAME HELP-FRAME /* Doctor */
+DO:
+  ASSIGN {&SELF-NAME}.
+  APPLY "ENTRY" TO LL_BlackListed.
+  RETURN NO-APPLY.
+END.
+
+/* _UIB-CODE-BLOCK-END */
+&ANALYZE-RESUME
+
+
+&Scoped-define SELF-NAME LL_Status
+&ANALYZE-SUSPEND _UIB-CODE-BLOCK _CONTROL LL_Status HELP-FRAME
+ON VALUE-CHANGED OF LL_Status IN FRAME HELP-FRAME /* Stopped */
+DO:
+   ASSIGN {&SELF-NAME}:SCREEN-VALUE = STRING({&SELF-NAME},"yes/no").
+END.
+
+/* _UIB-CODE-BLOCK-END */
+&ANALYZE-RESUME
+
+
+&UNDEFINE SELF-NAME
+
+&ANALYZE-SUSPEND _UIB-CODE-BLOCK _CUSTOM _MAIN-BLOCK HELP-FRAME 
+
+
+/* ***************************  Main Block  *************************** */
+
+{help\FH-MainD.i}
+
+/* _UIB-CODE-BLOCK-END */
+&ANALYZE-RESUME
+
+
+/* **********************  Internal Procedures  *********************** */
+
+&ANALYZE-SUSPEND _UIB-CODE-BLOCK _PROCEDURE disable_UI HELP-FRAME _DEFAULT-DISABLE
+PROCEDURE disable_UI :
+/*------------------------------------------------------------------------------
+  Purpose:     DISABLE the User Interface
+  Parameters:  <none>
+  Notes:       Here we clean-up the user-interface by deleting
+               dynamic widgets we have created and/or hide 
+               frames.  This procedure is usually called when
+               we are ready to "clean-up" after running.
+------------------------------------------------------------------------------*/
+  /* Hide all frames. */
+  HIDE FRAME HELP-FRAME.
+END PROCEDURE.
+
+/* _UIB-CODE-BLOCK-END */
+&ANALYZE-RESUME
+
+
+&ANALYZE-SUSPEND _UIB-CODE-BLOCK _PROCEDURE enable_UI HELP-FRAME _DEFAULT-ENABLE
+PROCEDURE enable_UI :
+/*------------------------------------------------------------------------------
+  Purpose:     ENABLE the User Interface
+  Parameters:  <none>
+  Notes:       Here we display/view/enable the widgets in the
+               user-interface.  In addition, OPEN all queries
+               associated with each FRAME and BROWSE.
+               These statements here are based on the "Other 
+               Settings" section of the widget Property Sheets.
+------------------------------------------------------------------------------*/
+  DISPLAY LC_FirstName LC_Father LL_Doctor LL_Agent LC_Family LL_BlackListed 
+          LC_Type LC_AgtCode LL_Status lc_Editor_String LC_AgtType LL_AgtTax 
+      WITH FRAME HELP-FRAME.
+  ENABLE B_NEW B_OK B_Cancel B_Help LC_FirstName LL_BlackListed HELP-BRW 
+         BN-Finish LC_Type LL_Status lc_Editor_String LL_AgtTax 
+      WITH FRAME HELP-FRAME.
+  {&OPEN-BROWSERS-IN-QUERY-HELP-FRAME}
+END PROCEDURE.
+
+/* _UIB-CODE-BLOCK-END */
+&ANALYZE-RESUME
+
+
+&ANALYZE-SUSPEND _UIB-CODE-BLOCK _PROCEDURE SetFrame HELP-FRAME 
+PROCEDURE SetFrame :
+/*------------------------------------------------------------------------------
+  Purpose:     
+------------------------------------------------------------------------------*/
+DO WITH FRAME HELP-FRAME:
+    ASSIGN FRAME HELP-FRAME:TITLE = "Help on Agents / Brokers by Name"
+           LC_Type = "P"
+           LL_Agent = no
+           LL_Doctor = no
+           LL_BlackListed = no.
+    IF P_DEFAULT <> "" THEN DO:
+       IF NUM-ENTRIES(P_DEFAULT) = 1 THEN
+          ASSIGN LC_TYPE = P_DEFAULT.
+       ELSE DO:
+          ASSIGN LC_TYPE   = ENTRY(1, P_DEFAULT)
+                 LC_WORK   = ENTRY(2, P_DEFAULT)
+             LL_AGENT  = (INDEX("A", LC_WORK) > 0)
+             LL_DOCTOR = (INDEX("D", LC_WORK) > 0)
+             LL_BlackListed = (INDEX("B", LC_WORK) > 0).
+      END.
+   END.
+   APPLY "VALUE-CHANGED" TO LC_Type.
+END.
+RETURN "".
+END PROCEDURE.
+
+/* _UIB-CODE-BLOCK-END */
+&ANALYZE-RESUME
+
+
+&ANALYZE-SUSPEND _UIB-CODE-BLOCK _PROCEDURE Set_Tokens HELP-FRAME 
+PROCEDURE Set_Tokens :
+/* -----------------------------------------------------------
+  Purpose:     
+  Parameters:  <none>
+  Notes:       
+-------------------------------------------------------------*/
+DEF VAR LC_Tokens AS CHAR NO-UNDO.
+DEF VAR LC_First  AS CHAR NO-UNDO.
+DEF VAR i         AS INT  NO-UNDO.
+
+DO WITH FRAME HELP-FRAME:
+  LC_String = "".
+
+  IF INDEX("PMF", LC_Type) > 0 THEN DO:
+     IF TRIM(LC_Family) <> "" THEN DO:
+        Assign LC_First = LC_Family
+               LC_First = REPLACE(LC_First, " or ",  "^" )
+               LC_First = REPLACE(LC_First, " and ", " " )
+               LC_First = REPLACE(LC_First, " ou ",  "^" )
+               LC_First = REPLACE(LC_First, " et ",  "^" )
+               LC_First = REPLACE(LC_First, "*", "* ")
+               LC_First = REPLACE(LC_First, "!",  "^" )
+               LC_First = REPLACE(LC_First, "|",  "^" )
+               LC_First = REPLACE(LC_First, "^", " ^ ").
+        RUN lib\AdjSTokn.p (LC_First, INPUT-OUTPUT LC_Tokens).
+        ASSIGN LC_String = LC_String + " (".
+        DO i = 1 TO NUM-ENTRIES(LC_Tokens, " "):
+           IF ENTRY(i, LC_Tokens, " ") = "^" 
+              THEN LC_String = LC_String + " ^ ".
+              ELSE LC_String = LC_String + " %3" + ENTRY(i, LC_Tokens, " ").
+        END.
+        ASSIGN LC_String = LC_String + ")".
+     END.
+     
+     IF TRIM(LC_FirstName) <> "" THEN DO:
+        Assign LC_First = LC_FirstName
+               LC_First = REPLACE(LC_First, " or ",  "^" )
+               LC_First = REPLACE(LC_First, " and ",  " " )
+               LC_First = REPLACE(LC_First, " ou ",  "^" )
+               LC_First = REPLACE(LC_First, " et ",  "^" )
+               LC_First = REPLACE(LC_First, "*", "* ")
+               LC_First = REPLACE(LC_First, "!",  "^" )
+               LC_First = REPLACE(LC_First, "|",  "^" )
+               LC_First = REPLACE(LC_First, "^", " ^ ").
+        RUN lib\AdjSTokn.p (LC_First, INPUT-OUTPUT LC_Tokens).
+        ASSIGN LC_String = LC_String + " (".
+        DO i = 1 TO NUM-ENTRIES(LC_Tokens, " "):
+           IF ENTRY(i, LC_Tokens, " ") = "^" 
+              THEN LC_String = LC_String + " ^ ".
+              ELSE LC_String = LC_String + " %1" + ENTRY(i, LC_Tokens, " ").
+        END.
+        ASSIGN LC_String = LC_String + ")".
+
+        IF TRIM(LC_Father) <> "" THEN DO:
+           Assign LC_First = LC_Father
+                  LC_First = REPLACE(LC_First, " or ",  "^" )
+                  LC_First = REPLACE(LC_First, " and ",  " " )
+                 LC_First = REPLACE(LC_First, " ou ",  "^" )
+                 LC_First = REPLACE(LC_First, " et ",  "^" )
+                  LC_First = REPLACE(LC_First, "*", "* ")
+                  LC_First = REPLACE(LC_First, "!",  "^" )
+                  LC_First = REPLACE(LC_First, "|",  "^" )
+                  LC_First = REPLACE(LC_First, "^", " ^ ").
+           RUN lib\AdjSTokn.p (LC_First, INPUT-OUTPUT LC_Tokens).
+           ASSIGN LC_String = LC_String + " (".
+           DO i = 1 TO NUM-ENTRIES(LC_Tokens, " "):
+              IF ENTRY(i, LC_Tokens, " ") = "^" 
+                 THEN LC_String = LC_String + " ^ ".
+                 ELSE LC_String = LC_String + " %2" + ENTRY(i, LC_Tokens, " ").
+           END.
+           ASSIGN LC_String = LC_String + "^%2_)".
+        END.
+     END.
+     /*
+     IF LC_DOB THEN DO:
+        IF DOB-Year > 0 THEN DO:
+           LC_String = LC_String + " (%Y" + string(DOB-Year, "9999") + "^%Y_)".
+           IF DOB-Month > 0 THEN DO:
+              LC_String = LC_String + " (%M" + string(DOB-Month, "99") + "^%M_)".
+              IF DOB-Day > 0 THEN 
+                 LC_String = LC_String + " (%D" + string(DOB-Day, "99") + "^%D_)".
+           END.
+        END.
+        ELSE DO:
+           IF DOB-Month > 0 THEN DO:
+              LC_String = LC_String + " %M" + string(DOB-Month, "99").
+              IF DOB-Day > 0 THEN 
+                 LC_String = LC_String + " %D" + string(DOB-Day, "99").
+           END.
+        END.
+     END. */
+  END.
+  ELSE DO:
+     IF TRIM(LC_FirstName) <> "" THEN DO:
+        Assign LC_First = LC_FirstName
+               LC_First = REPLACE(LC_First, " or ",  "^" )
+               LC_First = REPLACE(LC_First, " and ",  " " )
+               LC_First = REPLACE(LC_First, " ou ",  "^" )
+               LC_First = REPLACE(LC_First, " et ",  "^" )
+               LC_First = REPLACE(LC_First, "*", "* ")
+               LC_First = REPLACE(LC_First, "!",  "^" )
+               LC_First = REPLACE(LC_First, "|",  "^" )
+               LC_First = REPLACE(LC_First, "^", " ^ ").
+        RUN lib\AdjSTokn.p (LC_First, INPUT-OUTPUT LC_Tokens).
+        ASSIGN LC_String = LC_String + " (".
+        DO i = 1 TO NUM-ENTRIES(LC_Tokens, " "):
+           IF ENTRY(i, LC_Tokens, " ") = "^" 
+              THEN LC_String = LC_String + " ^ ".
+              ELSE LC_String = LC_String + " %1" + ENTRY(i, LC_Tokens, " ").
+        END.
+        ASSIGN LC_String = LC_String + ")".
+     END.
+  END.
+
+  IF LL_Agent       THEN LC_String = LC_String + " (#A)".
+  IF LL_BlackListed THEN LC_String = LC_String + " (#B)".
+  IF LL_Doctor      THEN LC_String = LC_String + " (#D)".  
+  LC_String = LC_STRING + " " + LC_Criteria.
+  RETURN "".
+END.
+END PROCEDURE.
+
+/* _UIB-CODE-BLOCK-END */
+&ANALYZE-RESUME
+
+

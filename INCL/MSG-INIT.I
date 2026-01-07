@@ -1,0 +1,1 @@
+{\DQPROG\INCL\MSG-INIT.i}

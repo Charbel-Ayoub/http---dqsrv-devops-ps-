@@ -1,0 +1,21 @@
+DEF INPUT        PARAMETER P_Table    AS CHAR NO-UNDO.
+DEF INPUT-OUTPUT PARAMETER P_List     AS CHAR NO-UNDO.
+DEF INPUT        PARAMETER P_Language AS CHAR NO-UNDO.
+DEF VAR LC_Codes                      AS CHAR NO-UNDO.   
+
+ASSIGN P_List   = ""
+       LC_Codes = "".
+FOR EACH Codes WHERE Codes.Tbl_Name = P_Table NO-LOCK:
+    ASSIGN LC_Codes = LC_Codes + "," + CODES.Code
+           P_List   = P_List   + "," + 
+                      (IF P_Language = "0" OR P_Language = "" 
+                          THEN CODES.Eng_Full
+                          ELSE (IF P_Language = "1" 
+                                   THEN CODES.Frn_Full
+                                   ELSE CODES.Arb_Full)).
+END.
+IF LC_Codes <> "" 
+THEN ASSIGN LC_Codes = SUBSTR(LC_Codes,2)
+            P_List   = SUBSTR(P_List,  2) + "," + LC_Codes.
+RETURN.
+

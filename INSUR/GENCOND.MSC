@@ -1,0 +1,88 @@
+/*---------------------------------------------------------------------
+         File: insur\GenCond.msc
+      Purpose: insur\GenCond.w MAIN Special Code
+----------------------------------------------------------------------*/
+
+/*  BEFORE the MAIN ----------------------------------*/
+PROCEDURE MAIN-START-CODE:
+
+END PROCEDURE.
+
+/*  BEFORE Running Enable_UI in the MAIN-BLOCK -------*/
+PROCEDURE BEFORE-ENABLE_UI:
+
+END PROCEDURE.
+
+/*  AFTER Running Enable_UI in the MAIN-BLOCK --------*/
+PROCEDURE AFTER-ENABLE_UI:
+
+END PROCEDURE.
+
+/*  BEFORE DISPLAYING &LIST-1 IN MAIN-FRAME ----------*/
+PROCEDURE PRE-MAIN-DISPLAY:
+DO:
+   ASSIGN LC_GenCondNote = (IF GENCOND.RecType = "0" AND NOT GENCOND.PhysicalAttachement
+                               THEN "ATTENTION! No Reference will be made to General Conditions."
+                               ELSE "")
+          LC_GenCondNote1 = LC_GenCondNote.
+END.
+END PROCEDURE.
+
+/*  AFTER MOVE IN MAIN-UPDATE-FRAME ------------------*/
+PROCEDURE MAIN-AFTER-MOVE:
+   RUN PRE-MAIN-DISPLAY.
+   DISPLAY {&MAIN-DISPLAY} WITH FRAME MAIN-UPDATE-FRAME.
+END PROCEDURE.
+
+/*  BEFORE ADDING a MAIN -----------------------------*/
+PROCEDURE MAIN-PRE-ADD:
+
+END PROCEDURE.
+
+/*  AFTER  ADDING a MAIN -----------------------------*/
+PROCEDURE MAIN-AFTER-ADD:
+
+END PROCEDURE.
+
+/*  BEFORE EDITING a MAIN ----------------------------*/
+PROCEDURE MAIN-PRE-EDIT:
+
+END PROCEDURE.
+
+/*  AFTER  EDITING a MAIN ----------------------------*/
+PROCEDURE MAIN-AFTER-EDIT:
+
+END PROCEDURE.
+
+/*  BEFORE DELETING a MAIN ---------------------------*/
+PROCEDURE MAIN-PRE-DELETE:
+   IF GENCOND.RecType = "0" THEN DO:
+      IF CAN-FIND (FIRST PRODCOND WHERE PRODCOND.GCondRef = GENCOND.GCondRef) THEN DO:
+         MESSAGE "At leat one Product is Using this Record" SKIP
+                 "Cannot Delete!".
+         RETURN "ERROR".
+      END.
+   END.
+   ELSE DO:
+      IF CAN-FIND (FIRST PRODSPCL WHERE PRODSPCL.RecType = GENCOND.RecType
+                                    AND PRODSPCL.GCondRef = GENCOND.GCondRef) THEN DO:
+         MESSAGE "At leat one Product is Using this Record" SKIP
+                 "Cannot Delete!".
+         RETURN "ERROR".
+      END.
+   END.
+   RETURN "".
+END PROCEDURE.
+
+/*  AFTER  DELETING a MAIN----------------------------*/
+PROCEDURE MAIN-AFTER-DELETE:
+
+END PROCEDURE.
+
+
+/*  BEFORE CLOSING THIS-PROCEDURE --------------------*/
+PROCEDURE MAIN-CLOSE-CODE:
+
+END PROCEDURE.
+
+/* EOF */

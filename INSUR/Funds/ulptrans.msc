@@ -1,0 +1,141 @@
+/*---------------------------------------------------------------------
+     TEMPLATE: TBLMAINT.W
+       AUTHOR: DATA QUEST - J. Roukoz
+         DATE: December 03,2001.
+
+         File: Insur\Funds\ulptrans.msc
+                
+----------------------------------------------------------------------*/
+
+/*  BEFORE the MAIN ----------------------------------*/
+PROCEDURE MAIN-START-CODE:
+
+END PROCEDURE.
+
+/*  BEFORE Running Enable_UI in the MAIN-BLOCK -------*/
+PROCEDURE BEFORE-ENABLE_UI:
+DO WITH FRAME MAIN-FRAME:
+      ASSIGN LC_WORK = ""
+             LC_LIST = "".
+      FOR EACH ims.TYP_CODES WHERE TYP_CODES.Tbl_Name = "ULPTRS_TYPE" no-lock:
+          ASSIGN LC_WORK = LC_WORK + "," + TYP_CODES.Eng_full
+                 LC_LIST = LC_LIST + "," + TYP_CODES.Code.
+      END.
+      ASSIGN CB-TRANS:PRIVATE-DATA = "All" + LC_WORK + "|" + "*" + LC_LIST
+             {INCL\INICOMBO.I CB-TRANS}
+             {INCL\SETCOMBO.I LCB_TRANS CB-TRANS}
+             CB-TRANS:screen-value = CB-TRANS.
+      ASSIGN LC_WORK = ""
+             LC_LIST = "".
+      FOR EACH product WHERE product.ulproduct no-lock:
+          ASSIGN LC_WORK = LC_WORK + "," + PRODUCT.Prod_Desc
+                 LC_LIST = LC_LIST + "," + product.product.
+      END.
+      ASSIGN LI_POL1 = 0
+             LI_POL2 = 999999999.
+      IF PI_PIN <> 0 AND PC_PROD <> "" THEN DO:
+         LC_prod = PC_PROD.
+         IF PI_POL <> 0 THEN  ASSIGN F_POL   = PI_POL
+                                     LI_POL1 = PI_POL
+                                     LI_POL2 = PI_POL.
+      END.
+      ASSIGN CB-prod:PRIVATE-DATA = "All" + LC_WORK + "|" + "*" + LC_LIST
+             {INCL\INICOMBO.I CB-prod}
+             {INCL\SETCOMBO.I LC_prod CB-prod}
+             CB-prod:screen-value = CB-prod.
+END.
+END PROCEDURE.
+
+/*  AFTER Running Enable_UI in the MAIN-BLOCK --------*/
+PROCEDURE AFTER-ENABLE_UI:
+DO WITH FRAME MAIN-FRAME:
+   IF PI_PIN <> 0 THEN DO:
+      ASSIGN F_PIN:SENSITIVE = NO
+             F_PIN:SCREEN-VALUE = STRING(PI_PIN).
+      APPLY "LEAVE" TO F_PIN.
+      IF F_POL <> 0 THEN F_POL:SCREEN-VALUE = STRING(F_POL).
+      IF PC_PROD <> "*" THEN ASSIGN F_POL:VISIBLE = YES
+                                    F_POL:SENSITIVE = YES.
+      IF PI_POL <> 0 THEN ASSIGN CB-prod:SENSITIVE = NO
+                                 F_POL:SENSITIVE = NO.
+   END.
+END.
+END PROCEDURE.
+
+/*  BEFORE DISPLAYING &LIST-1 IN MAIN-FRAME ----------*/
+PROCEDURE PRE-MAIN-DISPLAY:
+DO WITH FRAME MAIN-FRAME:
+   ASSIGN F_name = {incl\fullname.i}.
+END.
+DO WITH FRAME MAIN-UPDATE-FRAME:
+   ASSIGN F_TRN_TYPE:SCREEN-VALUE = TYP_CODES.ENG_FULL
+          F_Cur:screen-value    = currency.Cur_Short
+          F_pname:screen-value  = {incl\fullname.i}
+          F_rectyp:screen-value = entry(lookup(RS-typ,RS-typ:radio-buttons) - 1,RS-typ:radio-buttons)
+          F_Sur:SCREEN-VALUE    = "".
+   IF lookup(ULPTRANS.TRN_TYPE,"9,T,D,F") > 0 THEN DO:
+      F_Sur:SCREEN-VALUE    = "in " + ENTRY(INT(ENTRY(1,ULPTRANS.Surr_out_Acc)), "Fund C/y,Policy C/y, C/y").
+      IF ENTRY(1,ULPTRANS.Surr_out_Acc) = "3" AND ENTRY(2,ULPTRANS.Surr_out_Acc) <> "" then do:
+         RUN Lib\GetCydes.p(ENTRY(2,ULPTRANS.Surr_out_Acc),no, output lc_work).
+         F_Sur:SCREEN-VALUE = F_Sur:SCREEN-VALUE + " " + entry(2,lc_work).
+      END.
+      IF ENTRY(1,ULPTRANS.Surr_out_Acc) = "3" AND ENTRY(3,ULPTRANS.Surr_out_Acc) <> "" then do:
+         F_Sur:SCREEN-VALUE = F_Sur:SCREEN-VALUE + "  A/c:" + ENTRY(3,ULPTRANS.Surr_out_Acc).
+      END.
+      IF NUM-ENTRIES(ULPTRANS.Surr_out_Acc) > 6 AND ENTRY(7,ULPTRANS.Surr_out_Acc) = "C" THEN DO:
+         F_Sur:SCREEN-VALUE = F_Sur:SCREEN-VALUE + "  (Cash) ".
+      END.      
+      IF NUM-ENTRIES(ULPTRANS.Surr_out_Acc) > 6 AND ENTRY(7,ULPTRANS.Surr_out_Acc) = "E" THEN DO:
+         F_Sur:SCREEN-VALUE = F_Sur:SCREEN-VALUE + "  (Check) ".
+      END.      
+      IF NUM-ENTRIES(ULPTRANS.Surr_out_Acc) > 3 AND ENTRY(4,ULPTRANS.Surr_out_Acc) <> "0" THEN DO:
+         FIND ALPDPND WHERE ALPDPND.POL_SERNO = ULPTRANS.Pol_SerNo
+                        AND ALPDPND.Dp_Seq    = INT(ENTRY(4,ULPTRANS.Surr_out_Acc)) NO-LOCK NO-ERROR.
+         IF AVAILABLE ALPDPND THEN F_Sur:SCREEN-VALUE = F_Sur:SCREEN-VALUE + "       Dependent: " + alpdpnd.Dp_name 
+                                                                           + "   (" + ENTRY(5,ULPTRANS.Surr_out_Acc) + "%)".
+      END.
+   END.      
+      
+   RUN FILL_OUT.
+   RUN FILL_IN.
+   run fill_ord.
+END.
+END PROCEDURE.
+
+/*  AFTER MOVE IN MAIN-UPDATE-FRAME ------------------*/
+PROCEDURE MAIN-AFTER-MOVE:
+    RUN PRE-MAIN-DISPLAY.
+END PROCEDURE.
+
+/*  BEFORE ADDING a MAIN -----------------------------*/
+PROCEDURE MAIN-PRE-ADD:
+END PROCEDURE.
+
+/*  AFTER  ADDING a MAIN -----------------------------*/
+PROCEDURE MAIN-AFTER-ADD:
+END PROCEDURE.
+
+/*  BEFORE EDITING a MAIN ----------------------------*/
+PROCEDURE MAIN-PRE-EDIT:
+END PROCEDURE.
+
+/*  AFTER  EDITING a MAIN ----------------------------*/
+PROCEDURE MAIN-AFTER-EDIT:
+END PROCEDURE.
+
+/*  BEFORE DELETING a MAIN ---------------------------*/
+PROCEDURE MAIN-PRE-DELETE:
+
+END PROCEDURE.
+
+/*  AFTER  DELETING a MAIN----------------------------*/
+PROCEDURE MAIN-AFTER-DELETE:
+
+END PROCEDURE.
+
+/*  BEFORE CLOSING THIS-PROCEDURE --------------------*/
+PROCEDURE MAIN-CLOSE-CODE:
+
+END PROCEDURE.
+
+/* EOF */

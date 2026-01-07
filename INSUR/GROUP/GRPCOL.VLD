@@ -1,0 +1,9 @@
+/* File: \insur\group\grpcol.vld */
+
+IF GRPCOL.Col_Desc[1] + GRPCOL.Col_Desc[2] + GRPCOL.Col_Desc[3] = "" THEN 
+DO WITH FRAME MAIN-UPDATE-FRAME:
+   {incl\Message.i "GN8001"}
+   APPLY "ENTRY" TO GRPCOL.Col_Desc[1].
+   RETURN "ERROR".
+END.
+   

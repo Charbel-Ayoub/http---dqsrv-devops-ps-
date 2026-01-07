@@ -1,0 +1,104 @@
+/*---------------------------------------------------------------------
+     TEMPLATE: TBLMAINT.W
+       AUTHOR: DATA QUEST - Nabil J. Salloum
+         DATE: October 11, 1995.
+         File: insur\re\treaty.msc
+      Purpose: insur\re\treaty.w MAIN Special Code
+                 
+----------------------------------------------------------------------*/
+
+/*  BEFORE the MAIN ----------------------------------*/
+PROCEDURE MAIN-START-CODE:
+
+END PROCEDURE.
+
+/*  BEFORE Running Enable_UI in the MAIN-BLOCK -------*/
+PROCEDURE BEFORE-ENABLE_UI:
+
+END PROCEDURE.
+
+/*  AFTER Running Enable_UI in the MAIN-BLOCK --------*/
+PROCEDURE AFTER-ENABLE_UI:
+DO WITH FRAME MAIN-UPDATE-FRAME:
+   ASSIGN LL_Work = TREATY.Prm_Deposit:MOVE-AFTER-TAB(TREATY.ReleaseFrq:handle)
+          LL_Work = TREATY.Loss_Deposit:MOVE-AFTER-TAB(TREATY.Prm_Deposit:handle)
+          LL_Work = TREATY.IntRate:MOVE-AFTER-TAB(TREATY.Loss_Deposit:handle)
+          LL_Work = TREATY.PremReserves:MOVE-AFTER-TAB(TREATY.IntRate:handle)
+          LL_Work = TREATY.LossReserves:MOVE-AFTER-TAB(TREATY.PremReserves:handle)
+          LL_Work = TREATY.ComRate:MOVE-AFTER-TAB(TREATY.LossReserves:handle)
+          LL_Work = TREATY.Brokerage:MOVE-AFTER-TAB(TREATY.ComRate:handle)
+          LL_Work = TREATY.Overriding:MOVE-AFTER-TAB(TREATY.Brokerage:handle)
+          LL_Work = TREATY.Mgt_Exp:MOVE-AFTER-TAB(TREATY.Overriding:handle)
+          LL_Work = TREATY.PCAdjustment:MOVE-AFTER-TAB(TREATY.Mgt_Exp:handle)
+          LL_Work = TREATY.Profit_Com:MOVE-AFTER-TAB(TREATY.PCAdjustment:handle)
+          LL_Work = TREATY.LCF_Yrs:MOVE-AFTER-TAB(TREATY.Profit_Com:handle)
+          LL_Work = TREATY.XoLMDP:MOVE-AFTER-TAB(TREATY.LCF_Yrs:handle)
+          LL_Work = TREATY.PrmPerIns:MOVE-AFTER-TAB(TREATY.XoLMDP:handle)
+          LL_Work = TREATY.NFreeReinst:MOVE-AFTER-TAB(TREATY.PrmPerIns:handle)
+          LL_Work = TREATY.NReinstMDP:MOVE-AFTER-TAB(TREATY.NFreeReinst:handle)
+          LL_Work = TREATY.XoLMinPct:MOVE-AFTER-TAB(TREATY.NReinstMDP:handle)
+          LL_Work = TREATY.XoLMaxPct:MOVE-AFTER-TAB(TREATY.XoLMinPct:handle)
+          LL_Work = TREATY.XoLoading:MOVE-AFTER-TAB(TREATY.XoLMaxPct:handle).
+END.
+END PROCEDURE.
+
+/*  BEFORE DISPLAYING &LIST-1 IN MAIN-FRAME ----------*/
+PROCEDURE PRE-MAIN-DISPLAY:
+
+END PROCEDURE.
+
+/*  AFTER MOVE IN MAIN-UPDATE-FRAME ------------------*/
+PROCEDURE MAIN-AFTER-MOVE:
+  RUN PRE-MAIN-DISPLAY.
+END PROCEDURE.
+
+/*  BEFORE ADDING a MAIN -----------------------------*/
+PROCEDURE MAIN-PRE-ADD:
+DO TRANSACTION
+   ON ERROR  UNDO, RETURN "ERROR"
+   ON ENDKEY UNDO, RETURN "ERROR"
+   ON STOP   UNDO, RETURN "ERROR"
+   ON QUIT   UNDO, RETURN "ERROR":
+   ASSIGN TREATY.Class_Code = RIPATH.Class_Code
+          TREATY.Path_Seq = RIPATH.Path_Seq
+          TREATY.Type = TTY-Type
+          TREATY.Acc_Seq = LI_Seq
+          TREATY.PCScale = "".
+   DISPLAY TREATY.Acc_Seq
+      WITH FRAME MAIN-UPDATE-FRAME IN WINDOW MAIN-WIN.
+END.
+RETURN "".
+END PROCEDURE.
+
+/*  AFTER  ADDING a MAIN -----------------------------*/
+PROCEDURE MAIN-AFTER-ADD:
+
+END PROCEDURE.
+
+/*  BEFORE EDITING a MAIN ----------------------------*/
+PROCEDURE MAIN-PRE-EDIT:
+
+END PROCEDURE.
+
+/*  AFTER  EDITING a MAIN ----------------------------*/
+PROCEDURE MAIN-AFTER-EDIT:
+
+END PROCEDURE.
+
+/*  BEFORE DELETING a MAIN ---------------------------*/
+PROCEDURE MAIN-PRE-DELETE:
+
+END PROCEDURE.
+
+/*  AFTER  DELETING a MAIN----------------------------*/
+PROCEDURE MAIN-AFTER-DELETE:
+
+END PROCEDURE.
+
+
+/*  BEFORE CLOSING THIS-PROCEDURE --------------------*/
+PROCEDURE MAIN-CLOSE-CODE:
+
+END PROCEDURE.
+
+/* EOF */

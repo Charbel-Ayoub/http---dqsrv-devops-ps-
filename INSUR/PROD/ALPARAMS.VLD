@@ -1,0 +1,24 @@
+/* File: INSUR\PROD\ALPARAMS.vld */
+IF ALPARAMS.VARID = "" THEN DO:
+   MESSAGE "Variable ID is Mandatory".
+   APPLY "ENTRY" TO ALPARAMS.VARID.
+   RETURN "ERROR".
+END.
+IF ALPARAMS.VARdesc = "" THEN DO:
+   MESSAGE "Description is Mandatory".
+   APPLY "ENTRY" TO ALPARAMS.VARdesc.
+   RETURN "ERROR".
+END.
+IF ALPARAMS.Category = "F" and ALPARAMS.Relatedkey = 0 THEN DO:
+   MESSAGE "Related Key is Mandatory".
+   APPLY "ENTRY" TO ALPARAMS.Relatedkey.
+   RETURN "ERROR".
+END.
+IF ALPARAMS.Category = "F" and LC_Type = "C" THEN DO:
+   IF NUM-ENTRIES(ALPARAMS.LabelsList) <> NUM-ENTRIES(ALPARAMS.ValuesList) THEN DO:
+      MESSAGE "Invalid Values / Labels".
+      APPLY "ENTRY" TO ALPARAMS.ValuesList.
+      RETURN "ERROR".
+   END.
+END.
+

@@ -1,0 +1,7 @@
+DEF INPUT  PARAMETER Pd_amount    AS DEC  NO-UNDO.
+DEF INPUT  PARAMETER Pd_ndecimals AS INT NO-UNDO.
+DEF OUTPUT PARAMETER Pd_retamt    AS DEC NO-UNDO.
+
+ASSIGN Pd_retamt = ROUND(Pd_amount - 0.0000000001 ,Pd_ndecimals).
+
+RETURN "".

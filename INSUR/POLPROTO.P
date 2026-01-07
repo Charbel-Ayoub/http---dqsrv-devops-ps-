@@ -1,0 +1,180 @@
+/*   File: insur\PolProto.p
+  Purpose: Create Proposal Prototype
+    Notes: IF PRODUCT.TemplateCode  is Empty then
+              THEN No SMA Record Exists
+              ELSE RUN insur\prod\XXXXXCPY.p   where
+                   XXXXX = TRIM(PRODUCT.TemplateCode).
+*/
+
+DEF PARAMETER BUFFER POLCOM FOR  POLCOM.
+
+DEF OUTPUT PARAMETER PI_PolSerNo AS INT    NO-UNDO.
+DEF VAR LC_Program               AS CHAR   NO-UNDO.
+DEF VAR LI_PolicyNo              AS INT    NO-UNDO.
+DEF VAR iRepeat                  AS INT    NO-UNDO.
+
+{incl\sysvar.i}
+{incl\GetProg.i}
+
+DEF BUFFER S-POLCOM   FOR POLCOM.
+DEF BUFFER B-POLCOM   FOR POLCOM.
+DEF BUFFER B-POLATM   FOR POLATM.
+DEF BUFFER B-POLSPCL  FOR POLSPCL.
+DEF BUFFER B-POLSMA   FOR POLSMA.
+DEF BUFFER B-POLSDATA FOR POLSDATA.
+
+CREATE-PROTOTYPE:
+DO TRANSACTION
+   ON ERROR  UNDO CREATE-PROTOTYPE, RETURN "ERROR"
+   ON QUIT   UNDO CREATE-PROTOTYPE, RETURN "ERROR"
+   ON ENDKEY UNDO CREATE-PROTOTYPE, RETURN "ERROR"
+   ON STOP   UNDO CREATE-PROTOTYPE, RETURN "ERROR":
+   
+   FIND PRODUCT WHERE PRODUCT.Product = POLCOM.Product NO-LOCK NO-ERROR.
+   IF NOT AVAILABLE PRODUCT THEN RETURN "ERROR".
+   LC_Program = "".
+   IF PRODUCT.TemplateCode <> "" THEN DO:
+      ASSIGN LC_Program = "insur\prod\" + TRIM(PRODUCT.TemplateCode) + "Cpy.p"
+             LC_Program = GetProgram(LC_Program, GL_Develop).
+
+      IF SEARCH(LC_Program) = ? THEN DO:
+         MESSAGE "Copy Program for Product SMA" SKIP
+                 "is Not Found - Cannot Copy Policy"
+            VIEW-AS ALERT-BOX ERROR.
+         UNDO CREATE-PROTOTYPE, RETURN "ERROR".
+      END.
+   END.
+
+   FIND LAST B-POLCOM WHERE B-POLCOM.PIN      = 1    /* Prototypes' PIN */
+                        AND B-POLCOM.Rec_Type = "0" 
+                        AND B-POLCOM.Product  = POLCOM.Product
+                         NO-LOCK NO-ERROR.
+   IF NOT AVAILABLE B-POLCOM THEN
+      ASSIGN LI_PolicyNo = 1.
+   ELSE
+      ASSIGN LI_PolicyNo = B-POLCOM.Policy_No + 1.   
+  
+   CREATE B-POLCOM.
+   BUFFER-COPY   POLCOM
+            TO B-POLCOM
+        ASSIGN B-POLCOM.Pol_SerNo    = - ((GI_UserNo * 1000) + INTEGER(GC_Station))
+               B-POLCOM.PIN          = 1            /* Prototypes' PIN */
+               B-POLCOM.InsPIN       = 0
+               B-POLCOM.Rec_Type     = "0"
+               B-POLCOM.Product      = POLCOM.Product
+               B-POLCOM.Policy_No    = LI_PolicyNo
+               B-POLCOM.Policy_Seq   = 0
+               B-POLCOM.Proposal     = LI_PolicyNo
+               B-POLCOM.NbrAmend     = 0
+               B-POLCOM.Change_Date  = ?
+               B-POLCOM.Endors_No    = 0
+               B-POLCOM.Status_Code  = "0"
+               B-POLCOM.Status_Date  = TODAY
+               B-POLCOM.PropSigned   = no
+               B-POLCOM.PolicySigned = no
+               B-POLCOM.User_No      = GI_UserNo
+               B-POLCOM.UWLevel      = 0
+               B-POLCOM.EndPrem      = ""
+               B-POLCOM.UWReq        = ","
+               B-POLCOM.OldSystem    = no
+               B-POLCOM.Level        = "4"
+               B-POLCOM.Str_No         = PRODUCT.Prod_Str
+               B-POLCOM.Issued         = ?
+               B-POLCOM.FirstInception = ?
+               B-POLCOM.Inception      = ?
+               B-POLCOM.Expiry         = ?
+               B-POLCOM.EndInception   = ?
+               B-POLCOM.Next_Premium   = ?
+               B-POLCOM.Agt_Code       = ""
+               B-POLCOM.Spc_Com        = no
+               B-POLCOM.Col_Code       = ""
+               B-POLCOM.IntrodAgt      = ""
+               B-POLCOM.IntrodCom[1]   = 0
+               B-POLCOM.IntrodCom[2]   = 0
+               B-POLCOM.Lang           = "0"
+               B-POLCOM.Und_Yr         = 0
+               B-POLCOM.Pay_Mode       = "C"
+               B-POLCOM.Who_Pays       = "C"
+               B-POLCOM.Acc_PIN        = 0
+               B-POLCOM.Acc_PIN_Seq    = 0
+               B-POLCOM.CC_Seq         = 0.
+   iRepeat = 0.
+   GET-POLSERNO:
+   REPEAT:
+      FIND LAST S-POLCOM USE-INDEX POLSERNO NO-LOCK NO-ERROR.
+      IF AVAILABLE S-POLCOM THEN DO:
+         ASSIGN PI_PolSerNo = S-POLCOM.Pol_SerNo + 1.
+         ASSIGN B-POLCOM.Pol_SerNo = PI_PolSerNo NO-ERROR.
+         IF NOT ERROR-STATUS:ERROR AND 
+            PI_PolSerNo > 0 THEN LEAVE GET-POLSERNO.
+      END.
+      iRepeat = iRepeat + 1.
+      IF iRepeat > 1000 THEN DO:
+         MESSAGE "Something Wrong is taking place!" SKIP(1)
+                  "1,000 retries were made to Create" SKIP
+                  "a Proposal without Success.!" SKIP(1)
+               VIEW-AS ALERT-BOX WARNING
+              TITLE "Contention on Policy File".
+         PI_PolSerNo = 0.
+         UNDO CREATE-PROTOTYPE, RETURN "CONTENTION".
+      END.
+   END.      
+
+   FOR EACH POLATM  WHERE POLATM.Pol_SerNo  = POLCOM.Pol_SerNo NO-LOCK:
+       CREATE B-POLATM.
+       BUFFER-COPY   POLATM
+                TO B-POLATM
+            ASSIGN B-POLATM.Pol_SerNo = PI_PolSerNo.
+   END.
+
+   /* Limit Propototype to the following Components:
+        - Special Condition     "1"
+        - Exclusion             "2"
+        - Special Clause        "3"
+        - Beneficiary           "8"  */
+   FOR EACH POLSPCL WHERE POLSPCL.Pol_SerNo = POLCOM.Pol_SerNo 
+                      AND INDEX("1238", POLSPCL.RecType) > 0 NO-LOCK:
+       CREATE B-POLSPCL.
+       BUFFER-COPY   POLSPCL
+                TO B-POLSPCL
+            ASSIGN B-POLSPCL.Pol_SerNo = PI_PolSerNo.
+   END.      
+
+   /* Limit Propototype to First Subject Matter Assured */
+   FOR EACH POLSMA WHERE POLSMA.Pol_SerNo = POLCOM.Pol_SerNo 
+                     AND POLSMA.SMA_No    = 1 NO-LOCK:
+       CREATE B-POLSMA.
+       BUFFER-COPY   POLSMA
+                TO B-POLSMA
+            ASSIGN B-POLSMA.Pol_SerNo = PI_PolSerNo.
+   END.      
+
+   FOR EACH POLSDATA WHERE POLSDATA.Pol_SerNo = POLCOM.Pol_SerNo 
+                       AND POLSDATA.SMA_No    = 1 NO-LOCK:
+       CREATE B-POLSDATA.
+       BUFFER-COPY   POLSDATA
+                TO B-POLSDATA
+            ASSIGN B-POLSDATA.Pol_SerNo = PI_PolSerNo.
+   END.      
+
+   IF LC_Program = "" THEN RETURN "".
+
+   /* Template Based Programs has their Special Copy Routines */
+   RUN VALUE(LC_Program) (POLCOM.Pol_SerNo, PI_PolSerNo, no).
+   IF RETURN-VALUE = "LOCKED" THEN DO:
+      MESSAGE "Record is Locked by Another User" SKIP
+              "Please, Try Sometimes Later."
+         VIEW-AS ALERT-BOX ERROR.
+      UNDO CREATE-PROTOTYPE, RETURN "ERROR".
+   END.
+   ELSE DO:
+      IF RETURN-VALUE = "NOT-FOUND" THEN DO:
+         MESSAGE "No Subject Matter Assured Record was Found!"
+            VIEW-AS ALERT-BOX ERROR.
+         UNDO CREATE-PROTOTYPE, RETURN "ERROR".
+      END.
+   END.
+END.
+RETURN "".
+
+/* eof insur\PolProto.p */

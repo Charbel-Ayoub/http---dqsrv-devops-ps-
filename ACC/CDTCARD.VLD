@@ -1,0 +1,21 @@
+/* File: CCARDSP
+*/
+
+DO WITH FRAME MAIN-UPDATE-FRAME:
+  IF INT(CCARDSP.CC_Rate:Screen-Value) > 100 AND CCARDSP.CC_Per = 100 THEN     
+          DO:   
+             APPLY "ENTRY" to CCARDSP.CC_Per.
+             {incl\MESSAGE.i "GN2003"}
+             RETURN "ERROR".
+          END.     
+END.      
+                  
+DO WITH FRAME MAIN-UPDATE-FRAME:
+   IF INT(CCARDSP.CC_Minimum:Screen-Value) > 100 AND CCARDSP.CC_Per = 100 THEN     
+          DO:   
+             APPLY "ENTRY" to CCARDSP.CC_Minimum.
+             {incl\MESSAGE.i "GN2004"}
+             RETURN "ERROR".
+          END.                   
+END.
+

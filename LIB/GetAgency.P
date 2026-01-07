@@ -1,0 +1,24 @@
+/* =======================================================================
+      FILE: lib\GetAgency.p
+   PURPOSE: Get Agency Name.
+    AUTHOR: N. Salloum
+==========================================================================*/
+DEF INPUT  PARAMETER P_Agency   LIKE AGENCY.AgencyNo NO-UNDO.
+DEF INPUT  PARAMETER P_Message  AS LOG  NO-UNDO.
+DEF OUTPUT PARAMETER P_NAME     AS CHAR NO-UNDO.
+
+DEF        VAR LC_WORK AS CHAR   NO-UNDO.
+   
+FIND AGENCY WHERE AGENCY.AgencyNo = P_Agency NO-LOCK NO-ERROR.
+IF NOT AVAILABLE AGENCY THEN DO:
+   P_NAME = "*** ERROR ***".
+   IF P_Message THEN
+      MESSAGE "Agency:" P_Agency "Not Found!" SKIP(1)
+         VIEW-AS ALERT-BOX ERROR.
+   RETURN "ERROR".
+END.
+ASSIGN P_NAME = AGENCY.AgencyName.
+   
+RETURN "".
+
+/* EOF lib\GetAgency.p */

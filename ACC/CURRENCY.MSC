@@ -1,0 +1,164 @@
+/*---------------------------------------------------------------------
+     TEMPLATE: TBLMAINT.W
+       AUTHOR: DATA QUEST - Nabil J. Salloum
+         DATE: October 11, 1995.
+
+         File: acc\currency.msc
+                
+----------------------------------------------------------------------*/
+
+/*  BEFORE the MAIN ----------------------------------*/
+PROCEDURE MAIN-START-CODE:
+
+END PROCEDURE.
+
+/*  BEFORE Running Enable_UI in the MAIN-BLOCK -------*/
+PROCEDURE BEFORE-ENABLE_UI:
+
+END PROCEDURE.
+
+/*  AFTER Running Enable_UI in the MAIN-BLOCK --------*/
+PROCEDURE AFTER-ENABLE_UI:
+/*** DISABLED CODE
+/*** Check Last Update Dates of All Currencies */
+{incl\wait.i}
+LC_WORK = "Checking Currency Rates Last Update".
+RUN lib\Message.p (MAIN-WIN, LC_WORK,
+                   MSG-FONT, MSG-COLOR, yes, yes, 
+                   INPUT-OUTPUT WH_WORK). 
+***/
+Assign LC_Work = "Currencies to be Updated,,Code Last Update,---- -----------"
+       LL_WORK = False
+       LD_Rates [1] = 1.
+/****
+RUN lib\Message.p (MAIN-WIN, LC_WORK, 
+                   0, MSG-COLOR, yes, yes, 
+                   input-output WH_WORK). 
+****/
+FOR EACH MAIN-BUFFER WHERE MAIN-BUFFER.Cur_Code > "01" NO-LOCK:
+    FIND CYRATES WHERE CYRATES.Fiscal_Year = GC_Fiscal 
+                   AND CYRATES.Cur_Code    = MAIN-BUFFER.Cur_Code
+                   AND CYRATES.Cur_Month   = Month(TODAY) NO-LOCK NO-ERROR.
+    IF AVAILABLE CYRATES
+       THEN LD_Rates[INTEGER(MAIN-BUFFER.Cur_Code)] = CYRATES.Cur_Rate[Day(TODAY)].
+    /*****
+    IF (TODAY - MAIN-BUFFER.Last_Update) > 1 THEN DO:
+       Assign LC_WORK = LC_WORK + "," + 
+                        string(MAIN-BUFFER.Cur_Short,"x(4)") + " " + 
+                        string(MAIN-BUFFER.Last_Update,"99/99/9999")
+              LL_WORK = True.
+       RUN lib\Message.p (MAIN-WIN, LC_WORK, 
+                          0, MSG-COLOR, yes, yes, 
+                          input-output WH_WORK).
+    END. *****/
+END.
+/*****
+DO LI_WORK = 1 TO 10000:
+END.
+RUN lib\Message.p (MAIN-WIN, "", 
+                   MSG-FONT, MSG-COLOR, yes, yes, 
+                   INPUT-OUTPUT WH_WORK). 
+*****/
+END PROCEDURE.
+
+/*  BEFORE DISPLAYING &LIST-1 IN MAIN-FRAME ----------*/
+PROCEDURE PRE-MAIN-DISPLAY:
+
+END PROCEDURE.
+
+/*  AFTER MOVE IN MAIN-UPDATE-FRAME ------------------*/
+PROCEDURE MAIN-AFTER-MOVE:
+
+END PROCEDURE.
+
+/*  BEFORE ADDING a MAIN -----------------------------*/
+PROCEDURE MAIN-PRE-ADD:
+
+END PROCEDURE.
+
+/*  AFTER  ADDING a MAIN -----------------------------*/
+PROCEDURE MAIN-AFTER-ADD:
+DEF VAR i AS INT NO-UNDO.
+DEF VAR j AS INT NO-UNDO.
+DO TRANSACTION
+   ON ENDKEY UNDO, RETURN "ERROR"
+   ON ERROR  UNDO, RETURN "ERROR"
+   ON STOP   UNDO, RETURN "ERROR"
+   ON QUIT   UNDO, RETURN "ERROR":   
+   ASSIGN CURRENCY.Last_Update = TODAY - 5
+          CURRENCY.User_No     = GI_UserNo.
+          
+   DO i = 1 TO 12: 
+      CREATE CYRATES.
+      ASSIGN CYRATES.Fiscal_Year = GC_Fiscal
+             CYRATES.Cur_Code    = CURRENCY.Cur_Code
+             CYRATES.Cur_Month   = i.
+      DO j = 1 TO 31:
+         ASSIGN Cur_Rate[j] = (IF CURRENCY.Cur_Code = "01" THEN 1 ELSE 0).
+      END.
+   END.
+   IF LL_NextYear THEN DO:
+      DO i = 1 TO 12: 
+         CREATE CYRATES.
+         ASSIGN CYRATES.Fiscal_Year = LC_NextYear
+                CYRATES.Cur_Code    = CURRENCY.Cur_Code
+                CYRATES.Cur_Month   = i.
+         DO j = 1 TO 31:
+            ASSIGN Cur_Rate[j] = 0.
+         END.
+      END.
+   END.
+END.
+END PROCEDURE.
+
+/*  BEFORE EDITING a MAIN ----------------------------*/
+PROCEDURE MAIN-PRE-EDIT:
+
+END PROCEDURE.
+
+/*  AFTER  EDITING a MAIN ----------------------------*/
+PROCEDURE MAIN-AFTER-EDIT:
+   
+END PROCEDURE.
+
+/*  BEFORE DELETING a MAIN ---------------------------*/
+PROCEDURE MAIN-PRE-DELETE:
+DEF VAR i           AS INT NO-UNDO.
+DEF VAR LI_Year     AS INT NO-UNDO.
+DEF VAR LI_ToYear   AS INT NO-UNDO.
+
+IF NOT GL_DEVELOP THEN RETURN "ERROR".
+DO TRANSACTION
+   ON ENDKEY UNDO, RETURN "ERROR"
+   ON ERROR  UNDO, RETURN "ERROR"
+   ON STOP   UNDO, RETURN "ERROR"
+   ON QUIT   UNDO, RETURN "ERROR":
+   ASSIGN LI_Year   = INTEGER(GC_FISCAL) - 20
+          LI_ToYear = INTEGER(GC_FISCAL) + (IF LL_NextYear THEN 1 ELSE 0).
+   DO i = LI_Year TO LI_ToYear:
+      FIND CYRATES WHERE CYRATES.Fiscal_Year = STRING(i,"9999")
+                     AND CYRATES.Cur_Code    = CURRENCY.Cur_Code
+                     AND CYRATES.Cur_Month   = 1 NO-LOCK NO-ERROR.
+      IF AVAILABLE CYRATES THEN DO:
+         FOR EACH CYRATES WHERE CYRATES.Fiscal_Year = string(i,"9999")
+                            AND CYRATES.Cur_Code = CURRENCY.Cur_Code:
+             DELETE CYRATES.
+         END.   
+      END.
+   END.
+END.
+RETURN "".
+END PROCEDURE.
+
+/*  AFTER  DELETING a MAIN----------------------------*/
+PROCEDURE MAIN-AFTER-DELETE:
+
+END PROCEDURE.
+
+
+/*  BEFORE CLOSING THIS-PROCEDURE --------------------*/
+PROCEDURE MAIN-CLOSE-CODE:
+
+END PROCEDURE.
+
+/* EOF */

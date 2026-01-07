@@ -1,0 +1,22 @@
+/* Program: acc\Cards\GnrCrLNC.p 
+   Purpose: Generate LINC Card No       */
+
+DEF INPUT        PARAMETER  P_Action  AS CHAR   NO-UNDO.
+DEF INPUT        PARAMETER  P_OurRef  AS CHAR   NO-UNDO.
+DEF INPUT        PARAMETER  P_BDLNo   AS INT    NO-UNDO.
+DEF INPUT        PARAMETER  P_Branch  AS INT    NO-UNDO.
+DEF INPUT        PARAMETER  P_Serial  AS INT    NO-UNDO.
+DEF INPUT-OUTPUT PARAMETER  P_CardNo  AS CHAR   NO-UNDO.
+DEF VAR                     LI_Serial AS INT    NO-UNDO.
+
+ASSIGN LI_Serial = (IF P_Action = "Add"
+                       THEN P_Serial + 1
+                       ELSE INTEGER(SUBSTR(P_CardNo, 11,5)) )
+       P_CardNo  = STRING(P_BDLNo, "999") +
+                   (IF P_Branch > 99 
+                       THEN SUBSTR(STRING(P_Branch,"999"),2,2)
+                       ELSE STRING(P_Branch, "99")) +
+                   STRING(INTEGER(SUBSTR(P_OurRef,1,5)),"99999") +
+                   STRING(LI_Serial,"99999") +
+                   "0".
+RETURN "".

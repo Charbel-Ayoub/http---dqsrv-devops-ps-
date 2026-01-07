@@ -1,0 +1,49 @@
+/*---------------------------------------------------------------------
+         File: acc\gl\Doc-Void.p
+       AUTHOR: Nabil J. Salloum
+         DATE: July 22nd, 1996
+      Purpose: Make G/L Document Void.
+    Parameter: DOC-RECID    RECID(GLDOCHDR)
+         Note: Document Must not be Posted.
+               DOC_SOURCE = "98"
+----------------------------------------------------------------------*/
+{incl\sysvar.i}
+
+   DEF INPUT        PARAMETER DOC-RECID  AS RECID.    
+   DEF VAR LC_WORK AS CHAR NO-UNDO.
+   
+   MAKE-VOID:
+   DO TRANSACTION 
+      ON ERROR   UNDO, RETURN "ERROR"
+      ON QUIT    UNDO, RETURN "ERROR"
+      ON STOP    UNDO, RETURN "ERROR"
+      ON ENDKEY  UNDO, RETURN "ERROR":
+      FIND GLDOCHDR WHERE RECID(GLDOCHDR) = DOC-RECID 
+                    EXCLUSIVE NO-WAIT NO-ERROR.
+      IF NOT AVAILABLE GLDOCHDR THEN DO:
+         RUN AppMsg IN DQ-LIB1 ("GL0801", "I", OUTPUT LC_WORK).
+         UNDO MAKE-VOID, RETURN "ERROR".
+      END.
+      Assign GLDOCHDR.Doc_Desc    = "*** VOID ***"
+             GLDOCHDR.Balanced    = yes
+             GLDOCHDR.LC_Credit   = 0.00
+             GLDOCHDR.LC_Debit    = 0.00
+             GLDOCHDR.Link_Refer  = ""
+             GLDOCHDR.Link_Type   = ""
+             GLDOCHDR.Nbr_Details = 0
+             GLDOCHDR.Posted      = yes
+             GLDOCHDR.Reversed    = no
+             GLDOCHDR.User_No     = GI_UserNo
+             GLDOCHDR.AgencyNo    = INTEGER(GC_Agency)
+             GLDOCHDR.Doc_Source  = "95".
+      FOR EACH GLDOCDET OF GLDOCHDR EXCLUSIVE-LOCK:
+          DELETE GLDOCDET NO-ERROR.
+          IF ERROR-STATUS:ERROR = yes THEN DO:
+             RUN AppMsg IN DQ-LIB1 ("GL0802", "I", OUTPUT LC_WORK).
+             UNDO MAKE-VOID, RETURN "ERROR".
+          END.
+      END.
+   END.
+RETURN "".
+
+/* EOF acc\gl\Doc-Void.p */

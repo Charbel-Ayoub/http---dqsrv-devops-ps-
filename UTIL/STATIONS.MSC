@@ -1,0 +1,108 @@
+/*---------------------------------------------------------------------
+     TEMPLATE: TBLMAINT.W
+       AUTHOR: DATA QUEST - Nabil J. Salloum
+         DATE: October 11, 1995.
+         File: util\stations.msc
+----------------------------------------------------------------------*/
+
+/*  BEFORE the MAIN ----------------------------------*/
+PROCEDURE MAIN-START-CODE:
+
+END PROCEDURE.
+
+/*  BEFORE Running Enable_UI in the MAIN-BLOCK -------*/
+PROCEDURE BEFORE-ENABLE_UI:
+   
+END PROCEDURE.
+
+/*  AFTER Running Enable_UI in the MAIN-BLOCK --------*/
+PROCEDURE AFTER-ENABLE_UI:
+ DO WITH FRAME MAIN-UPDATE-FRAME:
+    ASSIGN LL_Work = SEL-Cur:MOVE-AFTER-TAB(STATIONS.CashGL_No:Handle)
+           LL_Work = SEL-Users:MOVE-AFTER-TAB(SEL-Cur:Handle).
+ END.
+END PROCEDURE.
+
+/*  BEFORE DISPLAYING &LIST-1 IN MAIN-FRAME ----------*/
+PROCEDURE PRE-MAIN-DISPLAY:
+ DO WITH FRAME MAIN-FRAME:   
+    ASSIGN SEL-Cashiers:LIST-ITEMS   = STATIONS.CashUsers
+           SEL-Currencies:LIST-ITEMS = STATIONS.CashCurList.
+    IF STATIONS.User_No = 0 THEN
+       ASSIGN LC_LoggedUser = "".
+    ELSE
+       RUN lib\GetUser.p (STATIONS.User_No, no, OUTPUT LC_LoggedUser).
+ END.
+ DO WITH FRAME MAIN-UPDATE-FRAME:   
+    ASSIGN SEL-Users:LIST-ITEMS      = STATIONS.CashUsers
+           SEL-Cur:LIST-ITEMS        = STATIONS.CashCurList
+           SEL-Cashiers   = ENTRY(1, STATIONS.CashUsers)
+           SEL-Users      = ENTRY(1, STATIONS.CashUsers)
+           SEL-Currencies = ENTRY(1, STATIONS.CashCurList)
+           SEL-Cur        = ENTRY(1, STATIONS.CashCurList)
+           cAgencyName = AGENCY.AgencyName.
+    RUN ReadAddress.
+ END.
+END PROCEDURE.
+
+/*  AFTER MOVE IN MAIN-UPDATE-FRAME ------------------*/
+PROCEDURE MAIN-AFTER-MOVE:
+    RUN PRE-MAIN-DISPLAY.
+END PROCEDURE.
+
+/*  BEFORE ADDING a MAIN -----------------------------*/
+PROCEDURE MAIN-PRE-ADD:
+ DO WITH FRAME MAIN-UPDATE-FRAME:   
+    ASSIGN SEL-Users:LIST-ITEMS      = ""
+           SEL-Cur:LIST-ITEMS        = ""
+           SEL-Users      = ""
+           SEL-Cur        = "".
+    RUN ReadAddress.
+ END.
+END PROCEDURE.
+
+/*  AFTER  ADDING a MAIN -----------------------------*/
+PROCEDURE MAIN-AFTER-ADD:
+   RUN MAIN-AFTER-EDIT.
+END PROCEDURE.
+
+/*  BEFORE EDITING a MAIN ----------------------------*/
+PROCEDURE MAIN-PRE-EDIT:
+DO WITH FRAME MAIN-UPDATE-FRAME:
+
+END.
+END PROCEDURE.
+
+/*  AFTER  EDITING a MAIN ----------------------------*/
+PROCEDURE MAIN-AFTER-EDIT:
+ DO WITH FRAME MAIN-UPDATE-FRAME:
+   ASSIGN STATIONS.CashCurList = SEL-Cur:LIST-ITEMS
+          STATIONS.CashUsers   = SEL-Users:LIST-ITEMS
+          STATIONS.CashGL_No   = (IF NOT STATIONS.AcceptCash AND
+                                     NOT STATIONS.PayCash
+                                     THEN ""
+                                     ELSE STATIONS.CashGL_No)
+          STATIONS.ChecksGL_No = (IF NOT STATIONS.AcceptCash 
+                                     THEN ""
+                                     ELSE STATIONS.ChecksGL_No).
+ END.
+END PROCEDURE.
+
+/*  BEFORE DELETING a MAIN ---------------------------*/
+PROCEDURE MAIN-PRE-DELETE:
+  IF NOT GL_Develop THEN RETURN "ERROR".
+  RETURN "". 
+END PROCEDURE.
+
+/*  AFTER  DELETING a MAIN----------------------------*/
+PROCEDURE MAIN-AFTER-DELETE:
+
+END PROCEDURE.
+
+
+/*  BEFORE CLOSING THIS-PROCEDURE --------------------*/
+PROCEDURE MAIN-CLOSE-CODE:
+
+END PROCEDURE.
+
+/* EOF */

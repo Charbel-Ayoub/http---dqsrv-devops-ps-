@@ -1,0 +1,24 @@
+/* =======================================================================
+         FILE: util\SesSetup.p
+      PURPOSE: - Setup SESSION Parameters.
+               
+    CALLED BY: main.p
+   PARAMETERS: NONE.
+      RETURNS: 
+  
+    REVISIONS:
+   -----------------------------------------------------------------------
+   REV# AUTHOR NAME   DATED     BUG#  DESCRIPTION
+   ---- ----------- ----------  ----  ------------------------------------
+   1.0  N. Salloum  15/09/1995        - Creation
+   
+==========================================================================*/
+
+ASSIGN SESSION:APPL-ALERT-BOXES         = true
+       SESSION:DATA-ENTRY-RETURN        = false
+       SESSION:DATE-FORMAT              = "dmy"
+       SESSION:SYSTEM-ALERT-BOXES       = true
+       SESSION:THREE-D                  = true
+       SESSION:DATA-ENTRY-RETURN        = true.
+
+/* END OF SESSETUP.P */

@@ -1,0 +1,42 @@
+/*    File: lib\PWRuning.p
+   Purpose: This procedure will prevent more than one session of a
+            Progress procedure from running.
+            It should be run at the beginning of the main program.
+            The parameter to be passed is the title of the main (first)
+            window in the procedure.
+            In the calling procedure, test for return-value "ERROR"
+            and quit. 
+*/
+
+DEF INPUT PARAMETER windowname AS CHAR       NO-UNDO.
+
+DEF VAR classname  AS CHAR INIT "ProMainWin" NO-UNDO.
+DEF VAR windhandle AS INT                    NO-UNDO.
+
+RUN findwindow(OUTPUT windhandle,
+               INPUT classname,
+               INPUT windowname).
+
+IF windhandle NE 0 THEN DO:
+   RUN showwindow (windhandle,4).
+   RUN Setfocus (windhandle).
+   RETURN "ERROR".
+END.
+RETURN "".
+
+PROCEDURE FindWindow EXTERNAL "User":
+   DEF RETURN PARAMETER dll-return     AS short.
+   DEF INPUT  PARAMETER dll-classname  AS CHAR.
+   DEF INPUT  PARAMETER dll-windowname AS CHAR.
+END PROCEDURE.
+
+PROCEDURE ShowWindow EXTERNAL "user":
+   DEF INPUT PARAMETER dll-windhandle  AS short.
+   DEF INPUT PARAMETER dll-windowstate AS short.
+END PROCEDURE.
+
+PROCEDURE SetFocus EXTERNAL "user":
+   DEF INPUT PARAMETER dll-windhandle AS short.
+END PROCEDURE.
+
+/* eof lib\PWRuning.p */

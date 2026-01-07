@@ -1,0 +1,47 @@
+/*
+    Compute Accumulated SUM AT RISK
+*/
+
+    Define Input    parameter P_pin      as int no-undo.
+    Define Input    parameter P_polserno as int no-undo.
+    Define Output   parameter Pd_sar     as Dec no-undo.
+    
+    {INSUR\PROD\ALP\KYNCVRS.I}
+    &SCOPED-DEFINE ACUM_SAR_STAT   "I" /*"I,E,B,1,9,3,5,2,Z,7,8"*/
+
+    define buffer b-polcom      for polcom.
+    define buffer b-alpinscvr   for alpinscvr.
+    define buffer b-smaalp      for smaalp.
+    define var lrate1 as dec no-undo.
+    define var lrate2 as dec no-undo.
+
+    
+    FIND B-POLCOM WHERE B-POLCOM.POL_SERNO = P_polserno NO-LOCK NO-ERROR.
+    IF NOT AVAILABLE B-POLCOM THEN RETURN "ERROR".
+
+    run lib\GetCYRat.p(today,B-polcom.cur_code,OUTPUT lrate1).
+    if return-value <> "" then return "Error Currency Rate".
+        
+    Pd_sar = 0.
+    for each b-alpinscvr where b-alpinscvr.pin   = p_pin   and 
+                               b-alpinscvr.Cover = {&DEATH_CVR_CODE} no-lock,
+        each b-polcom where b-polcom.pol_serno   = b-alpinscvr.pol_serno 
+                        and b-polcom.Pol_SerNo  <> P_polserno 
+                        and (b-polcom.rec_type   = "1" or b-polcom.rec_type = "0") no-lock,
+        each b-smaalp where b-smaalp.pol_serno   = b-alpinscvr.pol_serno no-lock:
+        
+        if b-polcom.rec_type = "0" and b-polcom.Proposal = 0    then next.
+        if b-polcom.rec_type = "1" and b-smaalp.plamd           then next.
+        
+        if not can-do({&ACUM_SAR_STAT},b-polcom.Status_Code) THEN NEXT.
+
+        run lib\GetCYRat.p(today,b-polcom.cur_code,OUTPUT lrate2).
+        if return-value <> "" then return "Error".
+
+        Pd_sar = Pd_sar + (b-alpinscvr.SumAtRisk * Lrate2 / Lrate1).
+        
+    end.
+                         
+    Pd_sar = round(pd_sar,0).
+    
+RETURN "".

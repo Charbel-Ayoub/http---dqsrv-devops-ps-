@@ -1,0 +1,122 @@
+/* 
+   PROCEDURE Gt_GlBookRate 
+*/
+
+DEFINE PARAMETER BUFFER BB-ORDHDR       FOR ORDHDR.
+DEFINE INPUT  PARAMETER PC_fundCODE     AS CHAR NO-UNDO.
+DEFINE OUTPUT PARAMETER PD_GLBOOKRATE   AS DEC NO-UNDO.
+DEFINE OUTPUT PARAMETER PD_TAXRATE      AS DEC NO-UNDO.
+
+DEF BUFFER FUNDBAL      FOR FUNDBAL.
+DEF BUFFER F-FUNDBAL    FOR FUNDBAL.           
+DEF BUFFER FUNDS        FOR FUNDS.
+
+DEF VAR LD_WORK         AS DEC NO-UNDO.
+DEF VAR LD_TOTAMT       AS DEC NO-UNDO.
+DEF VAR LD_TOTACTAMT    AS DEC NO-UNDO.
+DEF VAR LD_TAXLOCAL     AS DEC NO-UNDO.
+DEF VAR LD_TAXFOREIGN   AS DEC NO-UNDO.
+DEF VAR lc_work         AS CHAR NO-UNDO.
+DEF VAR LL_BsktLocal    AS LOG NO-UNDO.
+DEF VAR LL_BsktForeign  AS LOG NO-UNDO.
+DEF VAR LD_ACURATE      AS DEC NO-UNDO.
+DEF VAR LD_CURATE       AS DEC NO-UNDO.
+DEF VAR LD_bid          AS DEC NO-UNDO.
+DEF VAR LD_ask          AS DEC NO-UNDO.
+DEF VAR ld_remain       AS DEC NO-UNDO.
+
+
+/* WHEN ACCOUNTING OF TAX ON SWITCHING IS DECIDED, UNCOMMENT THE NEXT SENTENCE */
+IF BB-ORDHDR.TRNS_TYPE <> "9" /* AND BB-ORDHDR.TRNS_TYPE <> "8" */ THEN DO:
+   ASSIGN PD_GLBOOKRATE   = 0 
+          PD_TAXRATE      = 0.
+   RETURN "".
+END.
+
+RUN INSUR\PROD\ALPGETSTR.P (BB-ORDHDR.Product,BB-ORDHDR.ProdStr,"TaxPctLocalFunds","",output lc_work).
+IF RETURN-VALUE <> "" THEN LC_work = "0".
+ASSIGN LD_TAXLOCAL = decimal(Lc_work).
+
+RUN INSUR\PROD\ALPGETSTR.P (BB-ORDHDR.Product,BB-ORDHDR.ProdStr,"TaxPctForeignFunds","",output lc_work).
+IF RETURN-VALUE <> "" THEN LC_work = "0".
+ASSIGN LD_TAXFOREIGN = decimal(Lc_work).
+
+IF LD_TAXLOCAL = LD_TAXFOREIGN AND BB-ORDHDR.TRNS_TYPE = "8" THEN DO:
+   ASSIGN PD_GLBOOKRATE   = 0 
+          PD_TAXRATE      = 0.
+   RETURN "".
+END.
+
+IF LD_TAXLOCAL = 0 AND LD_TAXFOREIGN = 0 THEN DO:
+   ASSIGN PD_GLBOOKRATE   = 0 
+          PD_TAXRATE      = 0.
+   RETURN "".
+END.
+
+FIND funds WHERE funds.fundcode = pc_fundcode NO-LOCK NO-ERROR.
+IF NOT AVAILABLE FUNDS THEN RETURN "Invalid Fund Code".
+
+IF FUNDS.LocalFund THEN ASSIGN PD_TAXRATE      = LD_TAXLOCAL
+                               LL_BsktLocal    = TRUE.
+                   ELSE ASSIGN PD_TAXRATE      = LD_TAXFOREIGN
+                               LL_BsktForeign  = TRUE.
+
+IF LD_TAXLOCAL = LD_TAXFOREIGN THEN ASSIGN LL_BsktForeign  = TRUE
+                                           LL_BsktLocal    = TRUE.
+ 
+FIND FIRST F-FUNDBAL WHERE F-FUNDBAL.Fiscal_Year  = BB-ORDHDR.FISCAL
+                       AND F-FUNDBAL.PIN          = BB-ORDHDR.PIN                           
+                       AND F-FUNDBAL.Acc_Key      = BB-ORDHDR.ACC_KEY 
+                       AND F-FUNDBAL.fundcode     BEGINS "_CA"
+                       AND F-FUNDBAL.Acc_CurCode  = BB-ORDHDR.ACC_CURCODE
+                       NO-LOCK NO-ERROR.
+IF NOT AVAILABLE F-FUNDBAL THEN RETURN "Invalid Internal Account".
+
+ASSIGN LD_REMAIN = 0.
+IF LL_BsktForeign THEN ASSIGN ld_remain = ld_remain + F-FUNDBAL.ADDVAL_FOREIGN.
+IF LL_BsktLocal   THEN ASSIGN ld_remain = ld_remain + F-FUNDBAL.ADDVAL_LOCAL.
+
+
+FIND F-FUNDBAL WHERE F-FUNDBAL.Fiscal_Year  = BB-ORDHDR.FISCAL
+                 AND F-FUNDBAL.PIN          = BB-ORDHDR.PIN                           
+                 AND F-FUNDBAL.Acc_Key      = BB-ORDHDR.ACC_KEY 
+                 AND F-FUNDBAL.fundcode     = PC_fundCODE
+                 NO-LOCK NO-ERROR.
+IF NOT AVAILABLE F-FUNDBAL THEN RETURN "Invalid Account number".
+RUN lib\GetCYRat.p (TODAY, F-FUNDBAL.Acc_CurCode, OUTPUT LD_ACURATE).
+IF RETURN-VALUE <> "" THEN RETURN "Invalid Currency Rate " + F-FUNDBAL.Acc_CurCode.
+
+ASSIGN LD_TOTAMT = ld_remain.
+
+FOR EACH FUNDBAL WHERE FUNDBAL.Fiscal_Year = F-FUNDBAL.Fiscal_Year
+                   AND FUNDBAL.PIN         = F-FUNDBAL.PIN
+                   AND FUNDBAL.Acc_Key     = F-FUNDBAL.Acc_Key NO-LOCK,
+    EACH FUNDS   WHERE FUNDS.FUNDCODE      = FUNDBAL.FundCode 
+                   AND FUNDS.FundType      <> "3" 
+                   AND (FUNDS.LocalFund = LL_BsktLocal OR FUNDS.LocalFund <> LL_BsktForeign)
+                   NO-LOCK:
+    IF (FUNDBAL.FD_PURUNIT[14] - FUNDBAL.FD_SALUNIT[14]) = 0 THEN NEXT.
+    
+    ASSIGN LD_CURATE = 1.
+    IF FUNDBAL.Acc_CurCode <> F-FUNDBAL.Acc_CurCode THEN DO:
+       RUN lib\GetCYRat.p (TODAY, FUNDBAL.Acc_CurCode, OUTPUT LD_CURATE).
+       IF RETURN-VALUE <> "" THEN RETURN "Invalid Currency Rate " + FUNDBAL.Acc_CurCode.
+       ASSIGN LD_CURATE = LD_CURATE / LD_ACURATE.
+    END.
+    
+    ASSIGN  LD_WORK = (FD_BR_PurValue[14] - FD_BR_SalValue[14]) * LD_CURATE
+            LD_TOTAMT = LD_TOTAMT + LD_WORK.
+
+    RUN insur\funds\GETfdrate.p(BUFFER funds,TODAY,OUTPUT ld_bid,OUTPUT ld_ask).
+    IF RETURN-VALUE <> "" THEN RETURN RETURN-VALUE.
+    
+    ASSIGN LD_WORK = (FUNDBAL.FD_PurUnit[14] - FUNDBAL.FD_SalUnit[14]) * ((ld_bid + ld_ask) / 2) * LD_CURATE
+           LD_TOTACTAMT = LD_TOTACTAMT + LD_WORK.
+END.
+IF  LD_TOTACTAMT = 0 THEN ASSIGN PD_GLBOOKRATE = 0.
+ELSE ASSIGN PD_GLBOOKRATE = (LD_TOTACTAMT - LD_TOTAMT) / LD_TOTACTAMT.
+
+IF PD_GLBOOKRATE < 0 THEN ASSIGN PD_GLBOOKRATE = 0.
+
+
+RETURN "".

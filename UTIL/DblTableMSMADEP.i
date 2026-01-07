@@ -1,0 +1,32 @@
+/*    File: util\DblTableMSMADEP.i {1}
+   Purpose: Clean a DOUBLE PIN Replacing it by another one.
+ Arguments: {1} TABLE Name.
+*/ 
+
+DEF BUFFER B-{1}   FOR {1}.
+ASSIGN LI_Ctr = 0.
+FOR EACH {1} WHERE {1}.PIN = PI_OrgPIN NO-LOCK
+    ON ERROR  UNDO CLEAN-PIN,  RETURN "ERROR"
+    ON ENDKEY UNDO CLEAN-PIN,  RETURN "ERROR"
+    ON STOP   UNDO CLEAN-PIN,  RETURN "ERROR"
+    ON QUIT   UNDO CLEAN-PIN,  RETURN "ERROR":
+    FIND B-{1} WHERE RECID(B-{1}) = RECID({1}) 
+                    EXCLUSIVE-LOCK NO-WAIT NO-ERROR.
+    IF NOT AVAILABLE B-{1} THEN UNDO CLEAN-PIN, RETURN "ERR-{1}".
+    FOR EACH GRPMBSI WHERE GRPMBSI.Grp_SerNo = MSMADEP.Policy_No
+                       AND GRPMBSI.Grp_CertNo = MSMADEP.CertNo
+                       AND GRPMBSI.Dep_no = MSMADEP.Dep_No
+                       AND GRPMBSI.PIN = PI_OrgPIN NO-LOCK:
+        FIND B-GRPMBSI WHERE RECID(B-GRPMBSI) = RECID(GRPMBSI) EXCLUSIVE-LOCK NO-WAIT NO-ERROR.
+        IF NOT AVAILABLE B-GRPMBSI THEN UNDO CLEAN-PIN, RETURN "ERR-MSMADEP".
+        ASSIGN B-GRPMBSI.PIN = PI_NewPIN.
+    END.
+    ASSIGN {1}.PIN = PI_NewPIN
+           LI_Ctr  = LI_Ctr + 1.
+END.
+IF LI_Ctr > 0 THEN DO:
+   LC_Msg = "- Table {1} " + TRIM(STRING(LI_Ctr)) + " Record(s) Changed".
+   DISPLAY STREAM DblStream 
+           LC_Msg AT 15
+      WITH FRAME XXX-FRAME NO-LABELS NO-BOX STREAM-IO WIDTH 180.
+END.

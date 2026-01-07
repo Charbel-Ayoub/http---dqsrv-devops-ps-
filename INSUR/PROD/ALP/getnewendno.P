@@ -1,0 +1,47 @@
+/************************
+*/
+define input  parameter lc_polgen as char no-undo.
+define input  parameter lc_gentyp as char no-undo.
+define output parameter li_ENDno  as int  no-undo.
+
+def var lretry      as int no-undo.
+assign lretry = 0.
+
+GEN-NBR:
+DO TRANSACTION 
+    ON ERROR   UNDO GEN-NBR, RETURN "ERROR"
+    ON QUIT    UNDO GEN-NBR, RETURN "ERROR"
+    ON STOP    UNDO GEN-NBR, RETURN "ERROR"
+    ON ENDKEY  UNDO GEN-NBR, RETURN "ERROR":
+
+    IF  RETRY THEN DO:
+        lretry = lretry + 1.
+        if lretry > 100 then do:
+           UNDO GEN-NBR, return "ERROR".
+        end.
+    END.
+
+    FIND POLGEN WHERE POLGEN.PolGenerator = lc_polgen
+                EXCLUSIVE-LOCK NO-ERROR NO-WAIT.
+    IF NOT AVAILABLE POLGEN THEN DO:
+       IF LOCKED POLGEN THEN do:
+          UNDO GEN-NBR, RETRY.
+       end.   
+       UNDO GEN-NBR, RETURN "ERROR".       
+    END.
+    case lc_gentyp:
+       when "RNW" THEN
+           ASSIGN POLGEN.Rnw_SeqGen = POLGEN.Rnw_SeqGen + 1
+                  li_ENDno = POLGEN.Rnw_SeqGen.
+       WHEN "END" THEN
+           ASSIGN POLGEN.End_SeqGen = POLGEN.End_SeqGen + 1
+                  li_ENDno = POLGEN.End_SeqGen.
+       WHEN "POL" THEN
+           ASSIGN POLGEN.Pol_SeqGen = POLGEN.Pol_SeqGen + 1
+                  li_ENDno = POLGEN.Pol_SeqGen.
+       WHEN "CLM" THEN
+           ASSIGN POLGEN.Clm_SeqGen = POLGEN.Clm_SeqGen + 1
+                  li_ENDno = POLGEN.Clm_SeqGen.
+    END.
+END.     
+return "".

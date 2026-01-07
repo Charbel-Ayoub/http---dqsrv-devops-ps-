@@ -1,0 +1,239 @@
+/* =======================================================================
+      FILE: insur\Funds\RFNDAMDORD.P
+   PURPOSE: FIX Orders for retro active amendment 
+==========================================================================*/
+DEF PARAMETER BUFFER O-POLCOM FOR POLCOM.
+DEF PARAMETER BUFFER N-POLCOM FOR POLCOM.
+DEF INPUT PARAMETER Punp_refer      AS char NO-UNDO.
+DEF INPUT PARAMETER Punp_serial     AS int NO-UNDO.
+DEF OUTPUT PARAMETER Palocamt       AS DEC NO-UNDO.
+DEF OUTPUT PARAMETER Prskpamt       AS DEC NO-UNDO.
+DEF OUTPUT PARAMETER Pfeesamt       AS DEC NO-UNDO.
+DEF OUTPUT PARAMETER Pacqsamt       AS DEC NO-UNDO.
+{INCL\SYSVAR.I}
+{INCL\DQ-LOOKUP.I}
+{insur\funds\placeorder.i "NEW"}
+DEF VAR LC_ACCKEY       AS CHAR NO-UNDO.
+DEF VAR LC_PRDSTR       AS CHAR NO-UNDO.
+DEF VAR LC_FLT_SEQ      AS INT  NO-UNDO.
+DEF VAR LC_PRDWRK       AS CHAR NO-UNDO.
+DEF VAR LD_DRGFEES      AS DEC  NO-UNDO.
+DEF VAR LD_ratio        AS DEC  NO-UNDO.
+DEF VAR LD_OPAMT        AS DEC  NO-UNDO.
+DEF VAR LD_CostAmt      AS DEC  NO-UNDO.
+DEF VAR LD_OPdate       AS DATE NO-UNDO.
+DEF VAR LD_FROMdate     AS DATE NO-UNDO.
+DEF VAR LD_TOdate       AS DATE NO-UNDO.
+DEF VAR Lc_feesstruc    AS CHAR NO-UNDO.
+DEF VAR Lc_crdtsetl     AS CHAR NO-UNDO.
+DEF VAR LD_FEESAMT      AS DEC  NO-UNDO.
+DEF VAR Ld_feescom      AS DEC  NO-UNDO.
+DEF VAR LD_AMT          AS DEC  NO-UNDO.
+DEF VAR LC_ListFund     AS CHAR NO-UNDO.
+DEF VAR LC_ListPct      AS CHAR NO-UNDO.
+DEF VAR LC_FRQ          AS CHAR NO-UNDO.
+DEF VAR LC_VARFEES      AS CHAR NO-UNDO.
+DEF VAR LC_VARDRG       AS CHAR NO-UNDO.
+DEF VAR LC_ACCKEYTYP    AS CHAR NO-UNDO.
+DEF VAR LC_WORK         AS CHAR NO-UNDO.
+DEF VAR LI_WORK         AS INT  NO-UNDO.
+
+IF NOT AVAILABLE O-POLCOM OR NOT AVAILABLE N-POLCOM THEN RETURN "".
+
+FIND SMAALP WHERE SMAALP.POL_SERNO = O-POLCOM.POL_SERNO NO-LOCK NO-ERROR.
+IF NOT AVAILABLE SMAALP THEN RETURN "SMAALP RECORD NOT FOUND".
+
+RUN INSUR\PROD\GETFLEETPRD.P (BUFFER O-POLCOM, OUTPUT LC_PRDSTR, OUTPUT LC_FLT_SEQ).
+IF RETURN-VALUE <> "" THEN RETURN "Could not find U/W Strategy".
+ASSIGN LC_PRDWRK  = LC_PRDSTR + "/" + TRIM(STRING(O-POLCOM.POL_SERNO)) + "/" + SMAALP.PolDeroga.
+
+RUN INSUR\PROD\ALPGETSTR.P (LC_PRDWRK,LC_FLT_SEQ,"UnitLnkPlan",O-POLCOM.CUR_CODE,output Lc_WORK).
+IF RETURN-VALUE <> "" OR LC_WORK = "YES" THEN RETURN "".
+
+RUN INSUR\PROD\ALPGETSTR.P (LC_PRDWRK,LC_FLT_SEQ,LC_VARDRG,O-POLCOM.CUR_CODE,output LD_DRGFEES).
+
+FOR EACH Placeorder:
+    DELETE Placeorder.
+END.
+
+FIXAMDORD:
+DO TRANSACTION
+    ON ERROR  UNDO, RETURN "ERROR"
+    ON ENDKEY UNDO, RETURN "ERROR"
+    ON STOP   UNDO, RETURN "ERROR"
+    ON QUIT   UNDO, RETURN "ERROR":
+
+    /* cancel old  allocation */
+
+    ASSIGN LD_FROMDATE = N-POLCOM.EndInception
+           Palocamt    = 0
+           Prskpamt    = 0
+           Pfeesamt    = 0
+           Pacqsamt    = 0
+           LI_WORK = MAX(INDEX("M Q  H     Y",O-POLCOM.PAY_FRQ),1).
+
+    DO WHILE LD_FROMDATE < O-POLCOM.NEXT_PREMIUM:
+
+       ASSIGN LD_OPAMT      = SMAALP.frqAloc_Amt 
+              LC_ListFund   = smaalp.PrmFnd .
+       
+       assign Ld_TODATE =  LD_FROMDATE.
+       RUN LIB\ADDMTH.P (INPUT-OUTPUT Ld_TODATE, LI_WORK).
+
+       ASSIGN LD_Ratio = 1.
+
+       /*IF LD_FROMDATE < Pend_inception AND Ld_TODATE > Pend_inception THEN DO:
+          ASSIGN ld_ratio = (Ld_TODATE - Pend_inception) / (Ld_TODATE - LD_FROMDATE).
+       END.*/
+
+       ASSIGN LD_OPAMT = - ROUND(LD_OPAMT * LD_Ratio , 2)
+              Prskpamt = Prskpamt - ROUND(SMAALP.frqRsk_Prm  * LD_Ratio , 2)
+              Pacqsamt = Pacqsamt - ROUND(SMAALP.FRQAcq_Amt  * LD_Ratio , 2)
+              Pfeesamt = Pfeesamt - ROUND(SMAALP.frqFees_Amt * LD_Ratio , 2)
+              Palocamt = Palocamt + LD_OPAMT.
+
+       ASSIGN LC_VARDRG   = (IF O-POLCOM.Pay_Frq = "S" THEN "DscSinglePrmFees" ELSE "DscRegularPrmFees").
+       ASSIGN LC_ACCKEYTYP = "PRM".
+       RUN Lib\GetOrderKey.p (INPUT-OUTPUT LC_ACCKEYTYP,OUTPUT LC_work).
+
+       ASSIGN LC_ListPct  = ENTRY(4,LC_ListFund,"|")
+              LC_ListFund = ENTRY(3,LC_ListFund,"|")
+              LC_ACCKEY  = TRIM(O-POLCOM.PRODUCT) + "/" + TRIM(STRING(O-POLCOM.POLICY_NO))
+              LD_OPdate  = LD_FROMDATE
+              LC_ACCKEY  = LC_ACCKEY + "/" + LC_ACCKEYTYP.
+       IF LD_OPAMT > 0  THEN DO:
+          RUN PLC_ORD(BUFFER O-POLCOM,"IA","P").
+          RUN PLC_ORD(BUFFER O-POLCOM,"FUND","P").
+       END.
+       ELSE IF LD_OPAMT < 0 THEN DO:
+           RUN PLC_ORD(BUFFER O-POLCOM,"FUND","S").
+           RUN PLC_ORD(BUFFER O-POLCOM,"IA","S").
+       END.
+       IF RETURN-VALUE <> "" THEN UNDO FIXAMDORD, RETURN "Could not place negative order".
+       ASSIGN LD_FROMDATE = LD_TODATE.
+    END.
+
+    /* Issue new allocation */
+
+    FIND SMAALP WHERE SMAALP.POL_SERNO = N-POLCOM.POL_SERNO NO-LOCK NO-ERROR.
+    IF NOT AVAILABLE SMAALP THEN UNDO FIXAMDORD, RETURN "SMAALP RECORD NOT FOUND".
+
+    RUN INSUR\PROD\GETFLEETPRD.P (BUFFER N-POLCOM, OUTPUT LC_PRDSTR, OUTPUT LC_FLT_SEQ).
+    IF RETURN-VALUE <> "" THEN UNDO FIXAMDORD, RETURN "Could not find U/W Strategy".
+    ASSIGN LC_PRDWRK  = LC_PRDSTR + "/" + TRIM(STRING(N-POLCOM.POL_SERNO)) + "/" + SMAALP.PolDeroga.
+
+    RUN INSUR\PROD\ALPGETSTR.P (LC_PRDWRK,LC_FLT_SEQ,LC_VARDRG,N-POLCOM.CUR_CODE,output LD_DRGFEES).
+
+    ASSIGN LD_FROMDATE = N-POLCOM.EndInception
+           LI_WORK = MAX(INDEX("M Q  H     Y",N-POLCOM.PAY_FRQ),1).
+
+    DO WHILE LD_FROMDATE < N-POLCOM.NEXT_PREMIUM:
+
+       ASSIGN LD_OPAMT      = SMAALP.frqAloc_Amt 
+              LC_ListFund   = smaalp.PrmFnd .
+       
+       assign Ld_TODATE =  LD_FROMDATE.
+       RUN LIB\ADDMTH.P (INPUT-OUTPUT Ld_TODATE, LI_WORK).
+
+       ASSIGN LD_Ratio = 1.
+
+       /*IF LD_FROMDATE < Pend_inception AND Ld_TODATE > Pend_inception THEN DO:
+          ASSIGN ld_ratio = (Ld_TODATE - Pend_inception) / (Ld_TODATE - LD_FROMDATE).
+       END.*/
+
+       ASSIGN LD_OPAMT = ROUND(LD_OPAMT * LD_Ratio , 2)
+              Prskpamt = Prskpamt + ROUND(SMAALP.frqRsk_Prm  * LD_Ratio , 2)
+              Pacqsamt = Pacqsamt + ROUND(SMAALP.FRQAcq_Amt  * LD_Ratio , 2)
+              Pfeesamt = Pfeesamt + ROUND(SMAALP.frqFees_Amt * LD_Ratio , 2)
+              Palocamt = Palocamt + LD_OPAMT.
+
+       ASSIGN LC_VARDRG   = (IF N-POLCOM.Pay_Frq = "S" THEN "DscSinglePrmFees" ELSE "DscRegularPrmFees").
+       ASSIGN LC_ACCKEYTYP = "PRM".
+       RUN Lib\GetOrderKey.p (INPUT-OUTPUT LC_ACCKEYTYP,OUTPUT LC_work).
+
+       ASSIGN LC_ListPct  = ENTRY(4,LC_ListFund,"|")
+              LC_ListFund = ENTRY(3,LC_ListFund,"|")
+              LC_ACCKEY  = TRIM(N-POLCOM.PRODUCT) + "/" + TRIM(STRING(N-POLCOM.POLICY_NO))
+              LD_OPdate  = LD_FROMDATE
+              LC_ACCKEY  = LC_ACCKEY + "/" + LC_ACCKEYTYP.
+       IF LD_OPAMT > 0  THEN DO:
+          RUN PLC_ORD(BUFFER N-POLCOM,"IA","P").
+          RUN PLC_ORD(BUFFER N-POLCOM,"FUND","P").
+       END.
+       ELSE IF LD_OPAMT < 0 THEN DO:
+           RUN PLC_ORD(BUFFER N-POLCOM,"FUND","S").
+           RUN PLC_ORD(BUFFER N-POLCOM,"IA","S").
+       END.
+       IF RETURN-VALUE <> "" THEN UNDO FIXAMDORD, RETURN "ERROR".
+       ASSIGN LD_FROMDATE = LD_TODATE.
+    END.
+
+    RUN Insur\Funds\Placeorder.p.
+    IF RETURN-VALUE <> "" THEN DO:
+       UNDO FIXAMDORD, RETURN RETURN-VALUE.
+    END.
+END.
+RETURN "".
+
+PROCEDURE PLC_ORD:
+    DEF PARAMETER BUFFER P-POLCOM FOR POLCOM.
+    DEFINE INPUT  PARAMETER PFUNDTYPE AS CHAR NO-UNDO.
+    DEFINE INPUT  PARAMETER PTRNSTYPE AS CHAR NO-UNDO.
+    
+    DEFINE VAR LC_VARFEES AS CHAR NO-UNDO.
+    
+    IF  PFUNDTYPE = "IA" THEN DO:
+        Create Placeorder.
+        Assign Placeorder.PLORD_DATE         = TODAY
+               Placeorder.PLORD_ACCKEY       = LC_ACCKEY
+               Placeorder.PLORD_ACCCUR       = P-POLCOM.CUR_CODE
+               Placeorder.PLORD_PIN          = P-POLCOM.PIN
+               Placeorder.PLORD_PRODUCT      = LC_PRDSTR
+               Placeorder.PLORD_PRODSTR      = LC_FLT_SEQ
+               Placeorder.PLORD_TRNSTYP      = "A"
+               Placeorder.PLORD_DETTRNSACT   = PTRNSTYPE
+               Placeorder.PLORD_LIBELE       = "Amendment Premium"
+               Placeorder.PLORD_OPDATE       = LD_OPdate
+               Placeorder.PLORD_OPDATEFIX    = "Y"
+               Placeorder.PLORD_AMOUNT       = ABS(LD_OPAMT)
+               Placeorder.PLORD_AMTCUR       = P-POLCOM.CUR_CODE
+               Placeorder.PLORD_UNITS        = 0
+               Placeorder.PLORD_FEESADJ      = 0
+               PLACEORDER.PLORD_REFER        = Punp_refer
+               PLACEORDER.PLORD_SERIAL       = Punp_serial
+               Placeorder.PLORD_FUNDS        = "#IA#"
+               PLACEORDER.PLORD_FISCAL       = "SAME".
+               Placeorder.PLORD_FUNDPCT      = "100|".
+    END.
+    
+    IF  PFUNDTYPE <> "IA" THEN DO:
+        ASSIGN LC_VARFEES = (IF PTRNSTYPE = "P" THEN "DscAskFees" ELSE "DscPurFees").
+        RUN INSUR\PROD\ALPGETSTR.P (LC_PRDWRK,LC_FLT_SEQ,LC_VARFEES,P-POLCOM.CUR_CODE,output LD_DRGFEES).
+        Create Placeorder.
+        Assign Placeorder.PLORD_DATE         = TODAY
+               Placeorder.PLORD_ACCKEY       = LC_ACCKEY
+               Placeorder.PLORD_ACCCUR       = P-POLCOM.CUR_CODE
+               Placeorder.PLORD_PIN          = P-POLCOM.PIN
+               Placeorder.PLORD_PRODUCT      = LC_PRDSTR
+               Placeorder.PLORD_PRODSTR      = LC_FLT_SEQ
+               Placeorder.PLORD_TRNSTYP      = "A"
+               Placeorder.PLORD_DETTRNSACT   = PTRNSTYPE
+               Placeorder.PLORD_LIBELE       = "Amendment Premium"
+               Placeorder.PLORD_OPDATE       = LD_OPdate
+               Placeorder.PLORD_OPDATEFIX    = "N"
+               Placeorder.PLORD_AMOUNT       = ABS(LD_OPAMT)
+               Placeorder.PLORD_AMTCUR       = P-POLCOM.CUR_CODE
+               Placeorder.PLORD_UNITS        = 0
+               Placeorder.PLORD_FEESADJ      = LD_DRGFEES
+               Placeorder.PLORD_FUNDS        = LC_ListFund
+               Placeorder.PLORD_FUNDPCT      = LC_ListPct
+               PLACEORDER.PLORD_REFER        = Punp_refer
+               PLACEORDER.PLORD_SERIAL       = Punp_serial
+               PLACEORDER.PLORD_FISCAL       = "SAME".
+    END.
+    RELEASE Placeorder.
+
+    RETURN "".
+
+END PROCEDURE.
+

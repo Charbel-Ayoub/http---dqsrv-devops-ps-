@@ -1,0 +1,90 @@
+/* 
+   PROCEDURE GetFUNDAt 
+*/
+
+DEFINE PARAMETER BUFFER FUNDBAL       FOR FUNDBAL.
+DEFINE INPUT  PARAMETER LD_RUNDATE AS DATE NO-UNDO.
+
+DEFINE OUTPUT PARAMETER LD_SALUNIT   AS DEC NO-UNDO.
+DEFINE OUTPUT PARAMETER LD_PURUNIT   AS DEC NO-UNDO.
+DEFINE OUTPUT PARAMETER LD_BALUNIT   AS DEC NO-UNDO.
+
+DEFINE OUTPUT PARAMETER LD_SALVALUE   AS DEC NO-UNDO.
+DEFINE OUTPUT PARAMETER LD_PURVALUE   AS DEC NO-UNDO.
+DEFINE OUTPUT PARAMETER LD_BALVALUE   AS DEC NO-UNDO.
+
+DEFINE OUTPUT PARAMETER LD_HoldUNIT   AS DEC NO-UNDO.
+
+DEF VAR LD_STDAT AS DATE NO-UNDO.
+DEF VAR LI_MM    AS INT  INIT 0 NO-UNDO.
+DEF VAR LI_DD    AS INT  INIT 0 NO-UNDO.
+DEF VAR LI       AS INT  INIT 0 NO-UNDO.
+{incl\sysvar.i}
+
+DEF BUFFER ORDTRN FOR ORDTRN.
+
+IF YEAR(LD_RUNDATE) <>  INT(FUNDBAL.FISCAL_YEAR) THEN DO:
+   MESSAGE "Discrepancy between running Date and FUNDBAL".
+   RETURN "ERROR".
+END.
+
+RUN LIB\LASTDAY.P (LD_RUNDATE, OUTPUT LI_DD).
+ASSIGN LD_STDAT = DATE(MONTH(LD_RUNDATE),1,YEAR(LD_RUNDATE)).
+
+   IF LD_RUNDATE >= TODAY          THEN ASSIGN LD_SALUNIT  = FUNDBAL.Fd_SALUNIT[14]
+                                               LD_PURUNIT  = FUNDBAL.FD_PURUNIT[14]
+                                               LD_SALVALUE = FUNDBAL.Fd_SALVALUE[14]
+                                               LD_PURVALUE = FUNDBAL.FD_PURVALUE[14]
+                                               LD_HoldUNIT = FUNDBAL.FD_HOLDUNIT[14].
+   ELSE DO:
+          ASSIGN LI_MM = MONTH(LD_RUNDATE) - (IF LI_DD = DAY(LD_RUNDATE) THEN 0 ELSE 1)
+                 LD_SALUNIT  = FUNDBAL.Fd_SALUNIT[13]
+                 LD_PURUNIT  = FUNDBAL.FD_PURUNIT[13]
+                 LD_SALVALUE = FUNDBAL.Fd_SALVALUE[13]
+                 LD_PURVALUE = FUNDBAL.FD_PURVALUE[13]
+                 LD_HoldUNIT = FUNDBAL.FD_HOLDUNIT[13].
+          DO LI = 1 TO LI_MM:
+             ASSIGN LD_SALUNIT  = LD_SALUNIT  + FUNDBAL.Fd_SALUNIT[LI]
+                    LD_PURUNIT  = LD_PURUNIT  + FUNDBAL.FD_PURUNIT[LI]
+                    LD_SALVALUE = LD_SALVALUE + FUNDBAL.Fd_SALVALUE[LI]
+                    LD_PURVALUE = LD_PURVALUE + FUNDBAL.FD_PURVALUE[LI]
+                    LD_HoldUNIT = FUNDBAL.FD_HOLDUNIT[LI].
+          END.
+          IF LI_DD <> DAY(LD_RUNDATE) THEN DO:
+              FOR EACH ORDTRN   WHERE ORDTRN.PIN       = FUNDBAL.PIN
+                                  AND ORDTRN.ACC_KEY   = FUNDBAL.ACC_KEY
+                                  AND ORDTRN.FUNDCODE  = FUNDBAL.FUNDCODE
+                                  AND ORDTRN.OP_DATE >= LD_STDAT
+                                  AND ORDTRN.OP_DATE <= LD_RUNDATE
+                                  AND ORDTRN.ORDTRN_STATUS = ""
+                                NO-LOCK:
+                    IF ORDTRN.ORDTRN_UNIT < 0 THEN 
+                           ASSIGN LD_SALUNIT  = LD_SALUNIT  - ORDTRN.ORDTRN_UNIT
+                                  LD_SALVALUE = LD_SALVALUE - ORDTRN.ORDTRN_VALUE.
+                    ELSE   ASSIGN LD_PURUNIT  = LD_PURUNIT  + ORDTRN.ORDTRN_UNIT
+                                  LD_PURVALUE = LD_PURVALUE + ORDTRN.ORDTRN_VALUE. 
+              END.
+              /*
+              FOR EACH ORDHDR WHERE ORDHDR.PIN       = FUNDBAL.PIN
+                                AND ORDHDR.ACC_KEY   = FUNDBAL.ACC_KEY
+                                AND ORDHDR.ORDER_DATE >= LD_STDAT
+                                AND ORDHDR.ORDER_DATE <= LD_RUNDATE
+                                AND ORDHDR.ORDHDR_STATUS <> "C"        NO-LOCK,
+                  EACH ORDDET WHERE ORDDET.FUNDCODE = FUNDBAL.FUNDCODE
+                                AND (ORDDET.ODRDET_STATUS = "W" OR
+                                     ORDDET.ODRDET_STATUS = "P" AND ORDDET.ORDDET_SDATE <= LD_RUNDATE ):
+                    IF ORDTRN.ORDTRN_UNIT < 0 THEN 
+                           ASSIGN LD_SALUNIT  = LD_SALUNIT  - ORDTRN.ORDTRN_UNIT
+                                  LD_SALVALUE = LD_SALVALUE - ORDTRN.ORDTRN_VALUE.
+                    ELSE   ASSIGN LD_PURUNIT  = LD_PURUNIT  + ORDTRN.ORDTRN_UNIT
+                                  LD_PURVALUE = LD_PURVALUE + ORDTRN.ORDTRN_UNIT. 
+              END.
+              */
+              LD_HoldUNIT = 0.
+          END.
+   END.
+
+ASSIGN LD_BALUNIT  = LD_PURUNIT  - LD_SALUNIT
+       LD_BALVALUE = LD_PURVALUE - LD_SALVALUE.
+
+RETURN "".

@@ -1,0 +1,15 @@
+/* File: root\holiday.VLD */
+  IF YEAR(holiday.h_date) <> LN_YEAR THEN DO:
+     {incl\MsgAdd.i "HY0003" LN_YEAR }
+     APPLY "ENTRY" TO HOLIDAY.h_date.
+     RETURN "ERROR".
+  end.
+  if HOLIDAY.Cur_Code = "" then do:
+     APPLY "ENTRY" TO HOLIDAY.Cur_Code.
+     RETURN "ERROR".
+  end.
+  RUN lib\GetCyDes.p (HOLIDAY.Cur_Code, no , OUTPUT LC_WORK ).
+  IF RETURN-VALUE = "ERROR" THEN do:
+     APPLY "ENTRY" TO HOLIDAY.Cur_Code.
+     RETURN "ERROR".
+  end.

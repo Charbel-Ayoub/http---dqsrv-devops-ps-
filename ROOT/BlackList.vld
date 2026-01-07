@@ -1,0 +1,12 @@
+/* File: root\BlackList.VLD */
+IF BLACKLST.Source = "" THEN DO:
+   MESSAGE "Source of Data is Mandatory!" SKIP(1)
+      VIEW-AS ALERT-BOX ERROR.
+   RETURN "ERROR".
+END.
+   
+IF LC_Comments = "" THEN DO:
+   MESSAGE "Record Details is Mandatory!" SKIP(1)
+      VIEW-AS ALERT-BOX ERROR.
+   RETURN "ERROR".
+END.

@@ -1,0 +1,92 @@
+/*---------------------------------------------------------------------
+     TEMPLATE: TBLMAINT.W
+       AUTHOR: DATA QUEST - Nabil J. Salloum
+         DATE: Aug., 4, 2001.
+         File: insur\re\Events.msc
+      Purpose: insur\re\Events.w MAIN Special Code
+----------------------------------------------------------------------*/
+
+/*  BEFORE the MAIN ----------------------------------*/
+PROCEDURE MAIN-START-CODE:
+
+END PROCEDURE.
+
+/*  BEFORE Running Enable_UI in the MAIN-BLOCK -------*/
+PROCEDURE BEFORE-ENABLE_UI:
+DO WITH FRAME MAIN-FRAME:
+   ASSIGN EVENTS.EventNo:READ-ONLY IN BROWSE MAIN-BRW = yes
+          CLAIMS.ClaimStatus:READ-ONLY IN BROWSE CLAIM-BRW = yes.
+END.
+END PROCEDURE.
+
+/*  AFTER Running Enable_UI in the MAIN-BLOCK --------*/
+PROCEDURE AFTER-ENABLE_UI:
+
+END PROCEDURE.
+
+/*  BEFORE DISPLAYING &LIST-1 IN MAIN-FRAME ----------*/
+PROCEDURE PRE-MAIN-DISPLAY:
+DO WITH FRAME MAIN-UPDATE-FRAME:
+END. 
+RETURN "".
+END PROCEDURE.
+
+/*  AFTER MOVE IN MAIN-UPDATE-FRAME ------------------*/
+PROCEDURE MAIN-AFTER-MOVE:
+   RUN PRE-MAIN-DISPLAY.
+END PROCEDURE.
+
+/*  BEFORE ADDING a MAIN -----------------------------*/
+PROCEDURE MAIN-PRE-ADD:
+
+DO WITH FRAME MAIN-UPDATE-FRAME:
+   FIND LAST MAIN-BUFFER NO-LOCK NO-ERROR.
+   IF NOT AVAILABLE MAIN-BUFFER THEN
+      EVENTS.EventNo = 1.
+   ELSE
+      EVENTS.EventNo = MAIN-BUFFER.EventNo + 1.
+END.
+END PROCEDURE.
+
+/*  AFTER  ADDING a MAIN -----------------------------*/
+PROCEDURE MAIN-AFTER-ADD:
+
+END PROCEDURE.
+
+/*  BEFORE EDITING a MAIN ----------------------------*/
+PROCEDURE MAIN-PRE-EDIT:
+
+END PROCEDURE.
+
+/*  AFTER  EDITING a MAIN ----------------------------*/
+PROCEDURE MAIN-AFTER-EDIT:
+
+
+END PROCEDURE.
+
+/*  BEFORE DELETING a MAIN ---------------------------*/
+PROCEDURE MAIN-PRE-DELETE:
+
+DO WITH FRAME MAIN-FRAME:
+   IF CAN-FIND (FIRST EVENTCLM WHERE EVENTCLM.EventNo = EVENTS.EventNo NO-LOCK) THEN DO:
+      MESSAGE "Event#" EVENTS.EventNo "have Related Claim(s)!" SKIP(1)
+              "Deleting this Event is Not Possible." SKIP(1)
+         VIEW-AS ALERT-BOX ERROR.
+      RETURN "ERROR".
+   END.
+END.
+RETURN "".
+END PROCEDURE.
+
+/*  AFTER  DELETING a MAIN----------------------------*/
+PROCEDURE MAIN-AFTER-DELETE:
+
+END PROCEDURE.
+
+
+/*  BEFORE CLOSING THIS-PROCEDURE --------------------*/
+PROCEDURE MAIN-CLOSE-CODE:
+
+END PROCEDURE.
+
+/* EOF */

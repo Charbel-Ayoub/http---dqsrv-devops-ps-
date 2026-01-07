@@ -1,0 +1,65 @@
+/* ==========================================================
+
+   File: NwUserid.p
+   Auth: J. Hennen
+         C.H.D.R.
+         Zernikedreef 10
+         2333 CL Leiden - The Netherlands 
+   Date: 13-feb-1997
+   Goal: Read Netware Userid from operating system          
+
+ ========================================================== */   
+
+DEF OUTPUT PARAMETER  NwUserID AS C NO-UNDO.
+
+DEF VAR NwConnHandle AS I      NO-UNDO.
+DEF VAR NwConnNumber AS I      NO-UNDO.
+DEF VAR NwObjectName AS MEMPTR NO-UNDO.
+DEF VAR NwObjectType AS I      NO-UNDO.
+DEF VAR NwObjectID   AS I      NO-UNDO.
+DEF VAR NwLoginTime  AS C      NO-UNDO.
+
+SET-SIZE(NwObjectName) = 40.
+
+RUN NwCallsInit (0, 0).
+RUN NWGetPrimaryConnectionID   (output NwConnHandle).
+RUN NWGetConnectionNumber      (input  NwConnHandle, 
+                                output NwConnNumber).
+RUN NWGetConnectionInformation (input  NwConnHandle, 
+                                input  NwConnNumber,
+                                output NwObjectName,
+                                output NwObjectType,
+                                output NwObjectID,
+                                output NwLoginTime).
+NwUserid = GET-STRING(NwObjectName, 1).
+RETURN.
+
+/* ===================== API Calls =========================== */
+
+PROCEDURE NwCallsInit EXTERNAL "nwcalls.dll":
+    DEFINE INPUT PARAMETER NwConnHandle AS HANDLE TO SHORT.
+    DEFINE INPUT PARAMETER NwConnNumber AS HANDLE TO SHORT.
+END PROCEDURE.
+
+PROCEDURE NWGetPrimaryConnectionID EXTERNAL "nwcalls.dll":   
+ 
+    DEFINE OUTPUT PARAMETER NwConnHandle AS HANDLE TO SHORT.
+END PROCEDURE.
+
+PROCEDURE NWGetConnectionNumber EXTERNAL "nwcalls.dll":     
+    DEFINE INPUT  PARAMETER NwConnHandle AS SHORT.
+    DEFINE OUTPUT PARAMETER NwConnNumber AS HANDLE TO SHORT.
+END PROCEDURE.
+
+PROCEDURE NWGetConnectionInformation EXTERNAL "nwcalls.dll": 
+   
+    DEFINE INPUT  PARAMETER NwConnHandle AS SHORT.
+    DEFINE INPUT  PARAMETER NwConnNumber AS SHORT.
+    DEFINE OUTPUT PARAMETER NwObjectName AS MEMPTR.
+    DEFINE OUTPUT PARAMETER NwObjectType AS HANDLE TO SHORT.
+    DEFINE OUTPUT PARAMETER NwObjectID   AS HANDLE TO LONG.
+    DEFINE OUTPUT PARAMETER NwLoginTime  AS HANDLE TO CHAR.
+END PROCEDURE.
+
+/* ========================================================== */   
+

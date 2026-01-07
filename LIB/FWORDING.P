@@ -1,0 +1,53 @@
+/************************************************************************************
+ PROCEDURE: lib\Fwording.p
+   PURPOSE: Converts a decimal value into FRENCH words
+    SYNTAX: RUN wording.p (INPUT in, INPUT offset, OUTPUT out).
+   REMARKS: This code converts a decimal value into words
+
+PARAMETERS: INPUT:        string conversion of a decimal number
+            INPUT:        offset into string
+            INPUT-OUTPUT: character string of the number in words
+
+   AUTHORS: N.Salloum
+      DATE: August 1997
+
+ ************************************************************************************/
+DEF INPUT        PARAMETER word-num AS CHAR NO-UNDO.
+DEF INPUT        PARAMETER offset   AS INT  NO-UNDO.
+DEF INPUT-OUTPUT PARAMETER words    AS CHAR NO-UNDO.
+
+DEF VAR word-lst AS CHAR     NO-UNDO 
+                    INIT "Un,Deux,Trois,Quatre,Cinq,Six,Sept,Huit,Neuf".
+DEF VAR word-ten AS CHAR     NO-UNDO.
+
+words = (IF words = "" THEN "" ELSE words) +
+        (IF INTEGER(SUBSTR(word-num,offset,1)) = 0
+            THEN "" 
+            ELSE (IF INTEGER(SUBSTR(word-num,offset,1)) > 1
+                     THEN (ENTRY(INTEGER(SUBSTR(word-num,offset,1)),word-lst) + " Cent")
+                     ELSE " Cent")).
+IF INTEGER(SUBSTR(word-num,offset + 1,2)) = 0 THEN
+  word-ten = "".
+ELSE 
+IF INTEGER(SUBSTR(word-num,offset + 1,1)) = 0 THEN
+  word-ten = ENTRY(INTEGER(SUBSTR(word-num,offset + 2,1)),word-lst).
+ELSE 
+IF INDEX("179", SUBSTR(word-num,offset + 1,1)) > 0 THEN DO:
+   word-ten = ENTRY(INTEGER(SUBSTR(word-num,offset + 2,1)) + 1,
+              "Dix,Onze,Douze,Treize,Quatorze,Quinze,Seize,"
+               + "Dix-Sept,Dix-Huit,Dix-Neuf").
+   IF SUBSTR(word-num,offset + 1,1) = "7" THEN
+      word-ten = "Soixante-" + word-ten.
+   ELSE IF SUBSTR(word-num,offset + 1,1) = "9" THEN
+           word-ten = "Quatre-Vingt-" + word-ten.
+END.
+ELSE
+  word-ten = ENTRY(INTEGER(SUBSTR(word-num,offset + 1,1)) - 1,
+               "Vingt,Trente,Quarante,Cinquante,Soixante," 
+                + "Soixante-Dix,Quatre-Vingt,Quatre-Vingt-Dix")
+          + (IF INTEGER(SUBSTR(word-num,offset + 2,1)) = 0 THEN "" ELSE
+            ("-" + ENTRY(INTEGER(SUBSTR(word-num,offset + 2,1)),word-lst))).
+words = (IF words = "" THEN "" ELSE (words + " ")) + word-ten.
+
+/* eof lib\Fwording.p */
+

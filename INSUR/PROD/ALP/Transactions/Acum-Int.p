@@ -1,0 +1,42 @@
+
+DEF PARAMETER BUFFER POLCOM      FOR POLCOM.
+DEF OUTPUT PARAMETER PD_ACCUMAMT AS DEC      NO-UNDO.
+
+DEF VAR LD_Date1    AS DATE     NO-UNDO.
+DEF VAR LD_Date2    AS DATE     NO-UNDO.
+DEF VAR LD_BSTAmt   AS DEC      NO-UNDO.
+DEF VAR LD_IntPct   AS DEC      NO-UNDO.
+DEF VAR LI_PERIOD   AS INT      NO-UNDO.
+DEF VAR LD_AccumAmt AS DEC      NO-UNDO.
+DEF VAR LI_YEAR     AS INT      NO-UNDO.
+DEF VAR Ld_cdate    AS DATE     NO-UNDO.
+DEF VAR LD_ENDATE   AS DATE     NO-UNDO.  
+DEF VAR LC_work     AS CHAR     NO-UNDO.
+
+DEFINE SHARED TEMP-TABLE T-ULPTRANS NO-UNDO LIKE ULPTRANS.
+FIND FIRST T-ULPTRANS NO-ERROR.
+IF NOT AVAILABLE T-ULPTRANS THEN DO:
+    RETURN "NO-ULPTRANS".
+END.
+run insur\prod\alpgetstr.p(polcom.product,polcom.Str_No,"TchRate",polcom.cur_code,OUTPUT LC_work).
+IF RETURN-VALUE <> "" THEN lc_work = "0". 
+ASSIGN LD_intpct = dec(lc_work).
+
+
+ASSIGN LD_Date1    = T-ULPTRANS.TRN_VDATE
+       LD_BSTAmt   = T-ULPTRANS.TRN_AMOUNT - T-ULPTRANS.TRN_FEES
+       LD_AccumAmt = LD_BSTAmt
+       LD_ENDATE   = POLCOM.EXPIRY 
+       LD_CDATE    = LD_ENDATE.
+
+
+DO WHILE LD_Date1 <= LD_ENDATE:
+    ASSIGN LD_Date2    = MIN(DATE(12,31,YEAR(LD_Date1)),LD_ENDATE)
+           LI_PERIOD   = (LD_DATE2 - LD_DATE1) +  (IF LD_DATE2 = LD_CDATE THEN 0 ELSE 1)
+           LI_YEAR     = (DATE(12,31,YEAR(LD_Date1)) - DATE(1,1,YEAR(LD_Date1))) + 1
+           LD_AccumAmt = LD_AccumAmt + ROUND (LD_AccumAmt * LI_PERIOD * LD_IntPct / (LI_YEAR * 100),2)
+           LD_Date1    = LD_Date2 + 1. 
+
+END.
+ASSIGN PD_ACCUMAMT = LD_AccumAmt.
+RETURN "".

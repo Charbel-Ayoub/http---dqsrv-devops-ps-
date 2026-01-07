@@ -1,0 +1,105 @@
+/*---------------------------------------------------------------------
+         File: lib\AdjSTokn.p
+       AUTHOR: DATA QUEST - Nabil J. Salloum
+         DATE: February 20th, 1996
+      Purpose: Adjust Search Tokens of Name based on ANTIDICT 
+----------------------------------------------------------------------*/
+{\dqprog\incl\sysvar.i}
+
+DEF INPUT        PARAMETER IN_String  AS CHAR NO-UNDO.
+DEF INPUT-OUTPUT PARAMETER OUT_String AS CHAR NO-UNDO.
+   
+DEF VAR lc_Buffer      AS CHAR NO-UNDO.
+DEF VAR lc_String      AS CHAR NO-UNDO.
+DEF VAR lc_Rule        AS CHAR NO-UNDO.
+DEF VAR lc_Token       AS CHAR NO-UNDO.
+DEF VAR lc_char        AS CHAR NO-UNDO.
+DEF VAR ll_Wild_Char   AS LOG  NO-UNDO.
+
+DEF VAR Noise_Char AS CHAR NO-UNDO 
+        INIT "~`!@#$%_+={}|[]\:;'<>?,.Ü".      /* skipping: & ( ) * ^  */
+DEF VAR li_length      AS INT NO-UNDO.
+DEF VAR li_TokenLength AS INT NO-UNDO.
+DEF VAR i              AS INT NO-UNDO.
+DEF VAR j              AS INT NO-UNDO.
+DEF VAR LL_MODIFIED  AS LOG                  NO-UNDO.
+   
+/* Eliminate Noise characters */
+
+Assign li_Length = LENGTH(Noise_Char)
+       lc_Buffer = IN_String.
+DO i = 1 TO li_Length:
+   Assign lc_char   = substr(Noise_Char, i , 1).
+          lc_Buffer = REPLACE(lc_Buffer, lc_Char, "").
+END.
+
+Assign lc_Buffer = REPLACE(lc_Buffer, "-", " ")
+       lc_Buffer = REPLACE(lc_Buffer, "^ ^", "^")
+       lc_Buffer = REPLACE(lc_Buffer, "^*" , "^")
+       lc_Buffer = REPLACE(lc_Buffer, " *" , "*")
+       lc_Buffer = REPLACE(lc_Buffer, "**" , "*")
+       lc_Buffer = REPLACE(lc_Buffer, "^", " ^ ")
+       lc_Buffer = REPLACE(lc_Buffer, "(" , " ( ")
+       lc_Buffer = REPLACE(lc_Buffer, ")" , " ) ")
+       lc_Buffer = REPLACE(lc_Buffer, "&" , " & ")
+       {incl\WIdxRule.i}
+       li_Length = NUM-ENTRIES(lc_BUFFER, " ")
+       lc_String = "".
+
+PROCESS-STRING:
+DO i = 1 TO li_Length:
+   lc_Token = ENTRY(i, lc_BUFFER, " ").
+   IF INDEX("^&()",TRIM(lc_Token)) > 0 THEN DO:       /* OR Operator */
+      lc_String = lc_String + TRIM(lc_Token).
+      NEXT PROCESS-STRING.
+   END.
+         
+   IF INDEX(lc_Token, "*") > 0
+      THEN Assign ll_Wild_Char = true
+                  lc_Token     = REPLACE(lc_Token, "*", "").
+      ELSE Assign ll_Wild_Char = false.
+          
+   /* Check Minimum Token Length */
+      
+   IF LENGTH(lc_Token) < 3 THEN NEXT PROCESS-STRING.
+      
+   /* Find WHOLE TOKEN */
+
+   FIND ANTIDICT WHERE ANTIDICT.Token = lc_Token NO-LOCK NO-ERROR.
+   IF AVAILABLE ANTIDICT THEN
+      IF ANTIDICT.Replacement = ""        /* IGNORE TOKEN */
+         THEN IF NOT ll_Wild_Char 
+                 THEN NEXT PROCESS-STRING.
+                 ELSE lc_Token = lc_Token + "".
+         ELSE Assign lc_Token = ANTIDICT.Replacement. 
+   ELSE DO:
+      li_TokenLength = LENGTH(lc_Token) - 1.
+      PROCESS-TOKEN:
+      DO j = li_TokenLength TO 2 BY -1:
+         lc_Char = substr(lc_Token,1,j) + "*".
+         FIND ANTIDICT WHERE ANTIDICT.Token = lc_Char NO-LOCK NO-ERROR.
+         IF NOT AVAILABLE ANTIDICT THEN NEXT PROCESS-TOKEN.
+
+         /* A Rule was Found */
+
+         ASSIGN lc_Rule = REPLACE(ANTIDICT.Replacement, "*", "")
+                lc_Token = lc_Rule + substr(lc_Token, j + 1).
+                LEAVE PROCESS-TOKEN.
+       END.
+   END.
+   /* Eliminate DOUBLE Letters and Last Character is {e,h} AND
+         LENGTH of Token > 3  ------ TO BE DONE */
+   RUN lib\TokenAdj.p (INPUT-OUTPUT LC_Token).
+
+   IF LL_Wild_Char THEN
+      ASSIGN LC_String = LC_String + " " + LC_Token + "*".
+   ELSE DO:
+      ASSIGN LC_String = LC_String + " " + LC_Token.
+   END.
+END.
+            
+ASSIGN OUT_String = SUBSTR(LC_String, 2).
+
+RETURN "".
+
+/* EOF lib\AdjSTokn.p */

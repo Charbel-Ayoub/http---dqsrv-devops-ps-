@@ -1,0 +1,18 @@
+/* =======================================================================
+      FILE: lib\GetOrderKey.p
+   PURPOSE: Get System Code Description
+    AUTHOR: A. El-Khoury
+==========================================================================*/
+DEF INPUT    PARAMETER P_acckey    AS CHAR NO-UNDO.
+DEF OUTPUT   PARAMETER P_RETURN    AS CHAR NO-UNDO. 
+   
+P_RETURN = "".
+FOR EACH codes WHERE codes.WORDINDEX CONTAINS trim(entry(3,P_acckey,"/")) NO-LOCK:
+    IF codes.tbl_name = "ORDER_ACCKEY" THEN  DO:
+        P_RETURN = codes.code.
+        LEAVE.
+    END.
+END.
+IF P_RETURN = "" THEN RETURN "Not Found".
+
+RETURN "".

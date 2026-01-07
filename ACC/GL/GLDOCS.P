@@ -1,0 +1,8 @@
+for each gldochdr no-lock:
+display gldochdr except doc_desc
+  with frame aaa side-labels.
+  for each gldocdet of gldochdr no-lock:
+     display gldocdet
+        with frame bbb side-labels.
+  end.
+end.

@@ -1,0 +1,79 @@
+/*---------------------------------------------------------------------
+         File: acc\gl\MakeDoc.p
+       AUTHOR: Nabil J. Salloum
+         DATE: Jan., 4, 1998
+      Purpose: Create a NEW G/L Document with (n) Details
+    Parameter: DOC-RECID    RECID(GLDOCHDR)
+         Note: Document Must not be Posted.
+
+----------------------------------------------------------------------*/
+{incl\sysvar.i}
+
+DEF INPUT  PARAMETER DOC-NbrDetails AS INT    NO-UNDO.
+DEF OUTPUT PARAMETER DOC-RECID      AS RECID  NO-UNDO.
+   
+DEF VAR i         AS INT               NO-UNDO.
+DEF VAR LI_NewDoc LIKE GLDOCHDR.Doc_No NO-UNDO.
+   
+IF DOC-NbrDetails < 0 OR
+   DOC-NbrDetails > 999 THEN 
+   RETURN "ERROR".         
+
+MAKE-DOC:
+DO TRANSACTION 
+   ON ERROR  UNDO MAKE-DOC, LEAVE MAKE-DOC
+   ON ENDKEY UNDO MAKE-DOC, LEAVE MAKE-DOC
+   ON STOP   UNDO MAKE-DOC, LEAVE MAKE-DOC
+   ON QUIT   UNDO MAKE-DOC, LEAVE MAKE-DOC:
+   FIND LAST GLDOCHDR WHERE GLDOCHDR.Fiscal_Year = GC_Fiscal
+                        AND GLDOCHDR.Station_No  = INTEGER(GC_Station) 
+                         NO-LOCK NO-ERROR.
+   IF AVAILABLE GLDOCHDR
+      THEN LI_NewDoc = GLDOCHDR.Doc_No + 1.
+      ELSE LI_NewDoc = 1.
+         
+   CREATE GLDOCHDR.
+   ASSIGN GLDOCHDR.Fiscal_Year  = GC_Fiscal
+          GLDOCHDR.Station_No   = INTEGER(GC_Station)
+          GLDOCHDR.Doc_No       = LI_NewDoc
+          GLDOCHDR.Doc_Date     = TODAY
+          GLDOCHDR.Doc_Source   = ""
+          GLDOCHDR.Doc_Desc     = "Empty Document"
+          GLDOCHDR.LC_Credit    = 0
+          GLDOCHDR.LC_Debit     = 0
+          GLDOCHDR.Link_Type    = ""
+          GLDOCHDR.Link_Refer   = ""
+          GLDOCHDR.Nbr_Details  = DOC-NbrDetails
+          GLDOCHDR.User_No      = GI_UserNo
+          GLDOCHDR.Balanced     = no
+          GLDOCHDR.Posted       = no
+          GLDOCHDR.Reversed     = no
+          GLDOCHDR.AgencyNo     = INTEGER(GC_Agency)
+          DOC-RECID             = RECID(GLDOCHDR).
+
+   IF DOC-NbrDetails = 0 THEN RETURN "".
+
+   DO i = 1 TO DOC-NbrDetails:
+      CREATE GLDOCDET.
+      ASSIGN GLDOCDET.Fiscal_Year = GLDOCHDR.Fiscal_Year
+             GLDOCDET.Station_No  = GLDOCHDR.Station_No
+             GLDOCDET.Doc_No      = GLDOCHDR.Doc_No
+             GLDOCDET.Doc_Seq     = i
+             GLDOCDET.Doc_Date    = GLDOCHDR.Doc_Date
+             GLDOCDET.Third_Party = no
+             GLDOCDET.PIN         = 0
+             GLDOCDET.PIN_Seq     = 0
+             GLDOCDET.GL_No       = ""
+             GLDOCDET.Cur_Code    = "01"
+             GLDOCDET.Doc_Libelle = ""
+             GLDOCDET.FC_Amount   = 0
+             GLDOCDET.LC_Amount   = 0
+             GLDOCDET.OC_Amount   = 0
+             GLDOCDET.Org_Cur     = "01"
+             GLDOCDET.Anl_Status  = ""
+             GLDOCDET.Formula_ID  = "".
+   END.
+END.
+RETURN "".
+
+/* EOF acc\gl\MakeDoc.p */

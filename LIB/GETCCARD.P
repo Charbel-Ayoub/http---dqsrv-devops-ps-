@@ -1,0 +1,24 @@
+/* =======================================================================
+      FILE: lib\GetCCard.p
+   PURPOSE: Get Location Code
+    AUTHOR: N. Salloum
+==========================================================================*/
+DEF INPUT  PARAMETER P_CardID   AS CHAR NO-UNDO.
+DEF INPUT  PARAMETER P_Message  AS LOG  NO-UNDO.
+DEF OUTPUT PARAMETER P_CardName AS CHAR NO-UNDO.
+
+DEF SHARED VAR DQ-LIB1 AS HANDLE NO-UNDO.
+DEF        VAR LC_WORK AS CHAR   NO-UNDO.
+FIND CCARDSP WHERE CCARDSP.CC_ID = P_CardID NO-LOCK NO-ERROR.
+IF NOT AVAILABLE CCARDSP THEN DO:
+   P_CardName = "*** ERROR ***".
+   IF P_Message THEN 
+      {\dqprog\incl\MsgErr.i "CC0003"}  /* Card ID Not Found */
+   RETURN "ERROR".
+END.
+P_CardName = REPLACE(CCARDSP.CC_NAME, ",", " ") + 
+             "," + REPLACE(CCARDSP.CC_FORMAT,"9","X").
+  
+RETURN "".
+
+/* EOF lib\GetCCard.p */

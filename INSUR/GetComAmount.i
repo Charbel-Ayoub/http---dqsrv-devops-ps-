@@ -1,0 +1,28 @@
+
+/***** Calculate commission amount  *****/
+/***** according to commission type *****/
+
+PROCEDURE GetComAmount:
+
+DEF PARAM BUFFER SUBFYL FOR SUBFYL.
+DEF PARAM BUFFER POLCOM FOR POLCOM.
+DEF OUTPUT PARAM LD_ComAmt AS DEC NO-UNDO.
+
+DEF VAR LI_CurDec      AS INT  NO-UNDO.
+DEF VAR LC_Work        AS CHAR NO-UNDO.
+DEF VAR LD_Work        AS DEC  NO-UNDO.
+
+CASE POLCOM.COM_TYPE:
+    WHEN ""  THEN ASSIGN LD_WORK = SUBFYL.FC_Net.
+    WHEN "1" THEN ASSIGN LD_WORK = SUBFYL.FC_Net + SUBFYL.FC_Charges.
+    WHEN "2" THEN ASSIGN LD_WORK = SUBFYL.FC_Net + SUBFYL.FC_Charges + SUBFYL.FC_Cost.
+    WHEN "3" THEN ASSIGN LD_WORK = SUBFYL.FC_Total.
+END CASE.
+  
+RUN lib\GetCYDes.p (POLCOM.Cur_Code, NO, OUTPUT LC_Work).
+IF RETURN-VALUE = "ERROR" THEN RETURN "ERROR".
+
+ASSIGN LI_CurDec  = INTEGER(ENTRY(3,LC_Work))
+       LD_ComAmt  = ROUND(LD_WORK * SUBFYL.Com_Rate / 100, LI_CurDec).
+
+END PROCEDURE.

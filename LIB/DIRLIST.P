@@ -1,0 +1,33 @@
+/*----------------------------------------------------------------------
+   Purpose: Get list of matching files and display it in selected
+            Selection List or combo box.
+PARAMETERs: INPUT:
+            1) cPath    - CHAR, the directory (or path) from
+                          which to pull the file list
+            2) cPattern - CHAR, a file matching pattern (see the
+                          Progess MATCH command for formatting info)
+            3) whList   - WIDGET-HANDLE, the handle of the Selection
+                          List or Combo Box to display the output.
+     Notes: This procedure automatically excludes directories and hidden
+            files from the resulting list.
+
+----------------------------------------------------------------------*/
+DEF INPUT PARAMETER cPath        AS CHAR     NO-UNDO.
+DEF INPUT PARAMETER cPattern     AS CHAR     NO-UNDO.
+DEF INPUT PARAMETER whList       AS WIDGET-HANDLE NO-UNDO.
+
+DEF VAR   FileAttr     AS CHAR     NO-UNDO.
+DEF VAR   FileFullName AS CHAR     NO-UNDO.
+DEF VAR   FileName     AS CHAR     NO-UNDO.
+DEF VAR   LL_RetVal    AS LOG      NO-UNDO.
+
+/* read in the files */        
+INPUT FROM OS-DIR (cPath).
+REPEAT:
+   IMPORT FileName FileFullName FileAttr.
+   IF (index(FileAttr,"F") > 0) AND     /* only include files */
+      (index(FileAttr,"H") = 0) AND     /* make sure the file isn't hidden */
+      (FileName matches cPattern) THEN  /* and match it to the pattern */
+      LL_RetVal = whList:ADD-LAST(FileName).
+END.
+INPUT CLOSE.

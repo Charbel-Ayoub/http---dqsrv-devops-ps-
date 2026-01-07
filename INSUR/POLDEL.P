@@ -1,0 +1,181 @@
+/*   File: insur\PolDel.p
+  Purpose: Delete Policy Tree
+    Notes: IF PRODUCT.TemplateCode  is Empty then
+              THEN No SMA Record Exists
+              ELSE RUN insur\prod\XXXXXDEL.p   where
+                   XXXXX = TRIM(PRODUCT.TemplateCode).
+*/
+{INCL\SYSVAR.I}
+{incl\GetProg.i}
+
+DEF PARAMETER BUFFER POLCOM FOR POLCOM.
+DEF VAR LC_Program   AS CHAR   NO-UNDO.
+DEF VAR LC_LogMsg    AS CHAR   NO-UNDO.
+DEF VAR cProdStr     AS CHAR   NO-UNDO.
+DEF VAR cProdKey     AS CHAR   NO-UNDO.
+DEF VAR ll_work      AS LOG    NO-UNDO.
+DELETE-POLICY:
+DO TRANSACTION
+   ON ERROR  UNDO, RETURN "ERROR"
+   ON QUIT   UNDO, RETURN "ERROR"
+   ON ENDKEY UNDO, RETURN "ERROR"
+   ON STOP   UNDO, RETURN "ERROR":
+   
+   RUN lib\canupdatepol.p(BUFFER polcom, OUTPUT ll_work).
+   IF ll_work = NO THEN RETURN "error".
+   FIND PRODUCT WHERE PRODUCT.Product = POLCOM.Product NO-LOCK NO-ERROR.
+   IF NOT AVAILABLE PRODUCT THEN RETURN "ERROR".
+   IF (PRODUCT.TemplateCode <> "" AND LOOKUP("no-template", PRODUCT.ProductScope) = 0) AND
+      NOT PRODUCT.Group_Pol THEN DO:
+      ASSIGN LC_Program = "insur\prod\" + TRIM(PRODUCT.TemplateCode) + "Del.p"
+             LC_Program = GetProgram(LC_Program, GL_Develop).
+      IF SEARCH(LC_Program) = ? THEN DO:
+         MESSAGE "Delete Program for Product SMA" SKIP
+                 "is Not Found, but Still Policy" SKIP
+                 "will be DELETED"   
+            VIEW-AS ALERT-BOX WARNING.
+      END.
+      ELSE DO:
+         RUN VALUE(LC_Program) (POLCOM.Pol_SerNo).
+         IF RETURN-VALUE = "LOCKED" THEN DO:
+            MESSAGE "Record is Locked by Another User" SKIP
+                    "Please Try Sometimes Later."
+               VIEW-AS ALERT-BOX INFORMATION.
+            UNDO DELETE-POLICY, RETURN "ERROR".
+         END.
+         ELSE DO:
+            IF RETURN-VALUE = "NOT-FOUND" THEN DO:
+               MESSAGE "Subject Matter Assured Record"   SKIP
+                       "was Not Found, but Still Policy" SKIP
+                       "will be DELETED"
+                  VIEW-AS ALERT-BOX WARNING.
+            END.
+         END.
+      END.
+   END.
+   ELSE DO:
+      
+/*** ADVANCED LIFE PRODUCTS ***/
+      IF PRODUCT.ALProduct = YES THEN DO:
+        ASSIGN LC_Program = "insur\prod\ALPDel.p"
+                LC_Program = GetProgram(LC_Program, GL_Develop).
+         IF SEARCH(LC_Program) = ? THEN DO:
+            MESSAGE "Delete Program for Product SMA" SKIP
+                    "is Not Found, but Still Policy" SKIP
+                    "will be DELETED"
+               VIEW-AS ALERT-BOX WARNING.
+         END.
+         ELSE DO:
+            RUN VALUE(LC_Program) (BUFFER POLCOM).
+            IF RETURN-VALUE = "LOCKED" THEN DO:
+               MESSAGE "Record is Locked by Another User" SKIP
+                       "Please Try Sometimes Later."
+                  VIEW-AS ALERT-BOX INFORMATION.
+               UNDO DELETE-POLICY, RETURN "ERROR".
+            END.
+            ELSE DO:
+               IF RETURN-VALUE = "NOT-FOUND" THEN DO:
+                  MESSAGE "Subject Matter Assured Record"   SKIP
+                          "was Not Found, but Still Policy" SKIP
+                          "will be DELETED"
+                     VIEW-AS ALERT-BOX WARNING.
+               END.
+            END.
+         END.
+      END.
+   END.
+
+   /*** Delete Coverages ***/
+   FOR EACH POLATM WHERE POLATM.Pol_SerNo = POLCOM.Pol_SerNo EXCLUSIVE-LOCK:
+       DELETE POLATM.
+   END.
+
+   /*** Delete Policy Special Clauses ***/
+   FOR EACH POLSPCL WHERE POLSPCL.Pol_SerNo = POLCOM.Pol_SerNo EXCLUSIVE-LOCK:
+       DELETE POLSPCL.
+   END.
+
+   /*** Delete Subject Matter Assured ***/
+   FOR EACH POLSMA WHERE POLSMA.Pol_SerNo = POLCOM.Pol_SerNo EXCLUSIVE-LOCK:
+       DELETE POLSMA.
+   END.
+
+   /*** Delete Subject Matter Assured Data Records ***/
+   FOR EACH POLSDATA WHERE POLSDATA.Pol_SerNo = POLCOM.Pol_SerNo EXCLUSIVE-LOCK:
+       DELETE POLSDATA.
+   END.
+
+   /*** Delete Reinsurance Cessions ***/
+   FOR EACH CESSION WHERE CESSION.Product   = POLCOM.Product
+                      AND CESSION.Policy_No = POLCOM.Policy_No
+                      AND CESSION.Pol_SerNo = POLCOM.Pol_SerNo EXCLUSIVE-LOCK:
+       DELETE CESSION.
+   END.
+
+   /*** Delete Facultative R/I Records ***/
+   FOR EACH FACESS WHERE FACESS.Pol_SerNo = POLCOM.Pol_SerNo EXCLUSIVE-LOCK:
+       DELETE FACESS.
+   END.
+
+
+   IF CAN-FIND (FIRST FLEETPOL WHERE FLEETPOL.Pol_SerNo = POLCOM.Pol_SerNo NO-LOCK) THEN DO:
+      FOR EACH FLEETPOL WHERE FLEETPOL.Pol_SerNo = POLCOM.Pol_SerNo:
+          cProdStr = TRIM(STRING(FLEETPOL.Pol_SerNo)).
+          FOR EACH PRODSTR WHERE PRODSTR.Product = TRIM(PRODUCT.Product) + "-" + cProdStr:
+              DELETE PRODSTR.
+          END.
+          IF PRODUCT.TemplateCode <> "" THEN DO:
+             cProdKey = "_(_$" + PRODUCT.TemplateCode + ")" +
+                        TRIM(PRODUCT.Product) + "-" + cProdStr + "-".
+             FOR EACH TABLES WHERE TABLES.Tbl_Name = cProdKey:
+                 DELETE TABLES.
+             END.
+             FOR EACH CODES WHERE CODES.Tbl_Name BEGINS cProdKey:
+                 DELETE CODES.
+             END.
+             FOR EACH PRODTRF WHERE PRODTRF.Product BEGINS TRIM(PRODUCT.Product) + "-" + cProdStr:
+                 DELETE PRODTRF.
+             END.
+             FOR EACH PRODTRF WHERE PRODTRF.Product BEGINS "L-" + TRIM(PRODUCT.Product) + "-" + cProdStr:
+                 DELETE PRODTRF.
+             END.
+          END.
+          IF PRODUCT.ALProduct = yes THEN DO:
+             FOR EACH ALPSTR WHERE ALPSTR.Product BEGINS TRIM(PRODUCT.Product) + "-" + cProdStr:
+                 IF ENTRY(1, ALPSTR.Product, "/") = TRIM(PRODUCT.Product) + "-" + cProdStr THEN DO:
+                    DELETE ALPSTR.
+                 END.
+             END.
+             FOR EACH PRODFUND WHERE PRODFUND.Product = TRIM(PRODUCT.Product) + "-" + cProdStr:
+                 DELETE PRODFUND.
+             END.
+             FOR EACH PRFIPROF WHERE PRFIPROF.Product = TRIM(PRODUCT.Product) + "-" + cProdStr:
+                 DELETE PRFIPROF.
+             END.
+          END.
+          DELETE FLEETPOL.
+      END.
+   END.
+   ELSE DO:
+      IF CAN-FIND (FLEETDET WHERE FLEETDET.Rec_Type = POLCOM.Rec_Type
+                              AND FLEETDET.Product = POLCOM.Product
+                              AND FLEETDET.Policy_No = POLCOM.Policy_No NO-LOCK) THEN DO:
+         FOR EACH FLEETDET WHERE FLEETDET.Rec_Type = POLCOM.Rec_Type
+                             AND FLEETDET.Product = POLCOM.Product
+                             AND FLEETDET.Policy_No = POLCOM.Policy_No:
+             DELETE FLEETDET.
+         END.
+      END.
+   END.
+
+  ASSIGN LC_LogMsg = "*** DELETED Proposal# " + TRIM(STRING(POLCOM.Proposal, ">>>>>>>9"))  + 
+                      " Policy# " + TRIM(STRING(POLCOM.Policy_No, ">>>>>>>9")) + 
+                              "-" + STRING(POLCOM.Policy_Seq, "9999") + 
+                      " Serial# " + TRIM(STRING(POLCOM.Pol_SerNo, ">>>>>>>9")).   
+   DELETE POLCOM.
+   
+   RUN SYSLOG IN DQ-LIB1 (LC_LogMsg).  
+END.
+RETURN "".
+
+/* eof insur\PolDel.p */

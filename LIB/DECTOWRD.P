@@ -1,0 +1,62 @@
+/************************************************************************************
+ PROCEDURE: lib\DecToWrd.p
+   PURPOSE: Converts a decimal value into English words
+    SYNTAX: RUN wording.p (INPUT Amount, OUTPUT Result).
+
+PARAMETERS: INPUT    Decimal Value to Convert
+            OUTPUT   Character string of the number in words
+
+   AUTHORS: Nabil Salloum
+      DATE: August 1997
+
+ ************************************************************************************/
+
+DEF INPUT  PARAMETER PD_Amount  AS DEC  NO-UNDO.
+DEF OUTPUT PARAMETER PC_Result  AS CHAR NO-UNDO.
+
+DEF VAR LD_Amt      AS DEC  FORMAT ">>>,>>>,>>9.99" NO-UNDO.
+DEF VAR LC_Amt      AS CHAR FORMAT "X(15)"  NO-UNDO.
+DEF VAR LC_Dec      AS CHAR FORMAT "X(2)"   NO-UNDO.
+DEF VAR LI_Offset   AS INT                  NO-UNDO.
+DEF VAR LC_Million  AS CHAR FORMAT "X(50)"  NO-UNDO.
+DEF VAR LC_Thousand AS CHAR FORMAT "X(50)"  NO-UNDO.
+DEF VAR LC_Hundred  AS CHAR FORMAT "X(50)"  NO-UNDO.
+DEF VAR LC_Result   AS CHAR FORMAT "X(150)" NO-UNDO.
+
+ASSIGN LD_Amt = PD_Amount 
+       LC_Amt = STRING(LD_Amt, "999999999.999")
+       LC_Dec = SUBSTR(LC_Amt,11,3)
+       LC_Amt = SUBSTR(LC_Amt, 1,9).
+
+IF SUBSTR(LC_Dec, 3,1 ) = "0" THEN LC_Dec = SUBSTR(LC_Dec,1,2).
+
+RUN lib\wording.p (LC_Amt, 1, INPUT-OUTPUT LC_Million).
+LC_Result = LC_Million + 
+            (IF LC_Million <> "" 
+                THEN " Million"  ELSE "").
+RUN lib\wording.p (LC_Amt, 4, INPUT-OUTPUT LC_Thousand).
+LC_Result = LC_Result + " " + LC_Thousand + 
+            (IF LC_Thousand <> "" 
+                THEN " Thousand" ELSE "").
+RUN lib\wording.p (LC_Amt, 7, INPUT-OUTPUT LC_Hundred).
+ASSIGN LC_Result = TRIM(LC_Result + " " + LC_Hundred) +
+                   (IF INTEGER(LC_Dec) > 0 
+                       THEN " and " + LC_Dec +
+                       (IF LENGTH(LC_Dec) = 3 THEN "/1000" ELSE "/100")
+                       ELSE "")
+       PC_Result = REPLACE(LC_Result, "  ", " ").
+
+/*** DEGUBG CODE
+DISPLAY LD_AMT      SKIP
+        LC_AMT      SKIP(2)
+        LC_Million  SKIP
+        LC_Thousand SKIP
+        LC_Hundred  SKIP(2)
+        SUBSTR(LC_RESULT,  1,50) FORMAT "X(50)" LABEL "Result-1"
+        SUBSTR(LC_RESULT, 51,50) FORMAT "X(50)" LABEL "Result-2"
+        SUBSTR(LC_RESULT,101,50) FORMAT "X(50)" LABEL "Result-3"
+   WITH FRAME XXX SIDE-LABELS STREAM-IO.
+***/
+   
+RETURN "".
+/* eof lib\DecToWrd.p */   

@@ -1,0 +1,23 @@
+/* =======================================================================
+      FILE: lib\GetUnit.p
+   PURPOSE: Get Unit Description given the Code
+    AUTHOR: N. Salloum
+==========================================================================*/
+DEF INPUT  PARAMETER P_Unit_Code LIKE UNITS.Unit_ID NO-UNDO.
+DEF INPUT  PARAMETER P_Message   AS LOG  NO-UNDO.
+DEF OUTPUT PARAMETER P_Unit_Desc AS CHAR NO-UNDO.
+
+DEF SHARED VAR DQ-LIB1 AS HANDLE NO-UNDO.
+DEF        VAR LC_WORK AS CHAR   NO-UNDO.
+
+FIND UNITS WHERE UNITS.Unit_ID = P_Unit_Code NO-LOCK NO-ERROR.
+IF NOT AVAILABLE UNITS THEN DO:
+   P_Unit_Desc = "*** ERROR ***".
+   IF P_Message THEN
+      {incl\MsgErr.i "RS0101"}  /* Unit not Found */
+   RETURN "ERROR".
+END.
+P_Unit_Desc = UNITS.Unit_Name.
+RETURN "".
+
+/* EOF lib\GetUnit.p */

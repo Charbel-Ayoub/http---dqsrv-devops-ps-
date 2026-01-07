@@ -1,0 +1,74 @@
+/*   File: insur\FleetProto.p
+  Purpose: Create Fleet Proposal Prototype
+
+     Note: In Case of a Fleet Prototype, We Do Not Create a Copy, but rather
+           we Change the Policy No and change the PIN to 1 on both the
+           POLCOM and the FLEETPOL Tables.
+*/
+
+DEF PARAMETER BUFFER POLCOM FOR  POLCOM.
+
+DEF OUTPUT PARAMETER PI_PolSerNo AS INT    NO-UNDO.
+ {incl\sysvar.i}
+
+DEF VAR LI_PolicyNo              AS INT    NO-UNDO.
+
+DEF BUFFER B-POLCOM   FOR POLCOM.
+
+CREATE-PROTOTYPE:
+DO TRANSACTION
+   ON ERROR  UNDO CREATE-PROTOTYPE, RETURN "ERROR"
+   ON QUIT   UNDO CREATE-PROTOTYPE, RETURN "ERROR"
+   ON ENDKEY UNDO CREATE-PROTOTYPE, RETURN "ERROR"
+   ON STOP   UNDO CREATE-PROTOTYPE, RETURN "ERROR":
+   FIND PRODUCT WHERE PRODUCT.Product = POLCOM.Product NO-LOCK NO-ERROR.
+   IF NOT AVAILABLE PRODUCT THEN RETURN "ERROR".
+   IF NOT PRODUCT.FleetPolicy THEN DO:
+      MESSAGE "Wrong Call to this Program." SKIP(1)
+              "Product does Not Support Fleet Policies!" SKIP (1)
+         VIEW-AS ALERT-BOX ERROR.
+      UNDO CREATE-PROTOTYPE, RETURN "ERROR".
+   END.
+
+   FIND LAST B-POLCOM WHERE B-POLCOM.PIN      = 1    /* Prototypes' PIN */
+                        AND B-POLCOM.Rec_Type = "0" 
+                        AND B-POLCOM.Product  = POLCOM.Product
+                         NO-LOCK NO-ERROR.
+   IF NOT AVAILABLE B-POLCOM THEN
+      ASSIGN LI_PolicyNo = 1.
+   ELSE
+      ASSIGN LI_PolicyNo = B-POLCOM.Policy_No + 1.   
+
+    FOR EACH FLEETPOL WHERE FLEETPOL.Pol_SerNo = POLCOM.Pol_SerNo:
+       ASSIGN FLEETPOL.Policy_No = LI_PolicyNo
+              FLEETPOL.PIN = 1.
+   END.
+
+   FIND B-POLCOM WHERE RECID(B-POLCOM) = RECID(POLCOM) EXCLUSIVE-LOCK NO-WAIT NO-ERROR.
+   IF NOT AVAILABLE B-POLCOM THEN DO:
+      MESSAGE "Could not Lock Fleet Proposal Record!" SKIP (1)
+         VIEW-AS ALERT-BOX ERROR.
+      UNDO CREATE-PROTOTYPE, RETURN "ERROR".
+   END.
+   ASSIGN B-POLCOM.PIN = 1
+          B-POLCOM.Policy_No = LI_PolicyNo
+          B-POLCOM.Proposal  = LI_PolicyNo
+          B-POLCOM.InsPIN    = 0
+          B-POLCOM.NbrAmend     = 0
+          B-POLCOM.Change_Date  = ?
+          B-POLCOM.Endors_No    = 0
+          B-POLCOM.Status_Code  = "0"
+          B-POLCOM.Status_Date  = TODAY
+          B-POLCOM.PropSigned   = no
+          B-POLCOM.PolicySigned = no
+          B-POLCOM.User_No      = GI_UserNo
+          B-POLCOM.UWLevel      = 0
+          B-POLCOM.EndPrem      = ""
+          B-POLCOM.UWReq        = ","
+          B-POLCOM.OldSystem    = no
+          B-POLCOM.Level        = "4"
+          PI_PolSerNo = B-POLCOM.Pol_SerNo.
+END.
+RETURN "".
+
+/* eof insur\FleetProto.p */

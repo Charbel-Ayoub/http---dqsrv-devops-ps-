@@ -1,0 +1,134 @@
+/* File: insur\re\RIPath.vld */
+
+FIND FIRST MAIN-BUFFER WHERE MAIN-BUFFER.Class_Code = RIPATH.Class_Code
+                         AND MAIN-BUFFER.Path_Seq   < RIPATH.Path_Seq
+                          NO-LOCK NO-ERROR.
+IF NOT AVAILABLE MAIN-BUFFER THEN
+   ASSIGN LD_MinDate = DATE(01,01,1950).
+ELSE 
+   ASSIGN LD_MinDate = MAIN-BUFFER.Path_Date.
+IF RIPATH.Path_Date <= LD_MinDate THEN DO:
+   RUN ErrorMsg ("Invalid Effective date").
+   APPLY "ENTRY" TO RIPATH.Path_Date.
+   RETURN "ERROR".
+END.
+
+IF RIPATH.PathType = "3" THEN DO:
+   LC_Work = "".
+   FIND MAIN-BUFFER WHERE MAIN-BUFFER.Class_Code = RIPATH.LinkClass
+                      AND MAIN-BUFFER.Path_Seq   = RIPATH.LinkSeq NO-LOCK NO-ERROR.
+   IF NOT AVAILABLE MAIN-BUFFER THEN
+      LC_Work = "Could not Find Header Path: " + RIPATH.LinkClass + "-" +
+                STRING(RIPATH.LinkSeq, "999").
+   ELSE
+      IF MAIN-BUFFER.PathType <> "2" THEN
+         LC_Work = "R/I Path: " + RIPATH.LinkClass + "-" +
+                STRING(RIPATH.LinkSeq, "999") + " should be Header Path!".
+   IF LC_Work <> "" THEN DO:
+      RUN ErrorMsg (LC_Work).
+      APPLY "ENTRY" TO RIPATH.LinkClass.
+      RETURN "ERROR".
+   END.
+END.
+IF RIPATH.Und_Year < YEAR(RIPATH.Path_Date) THEN DO:
+   RUN ErrorMsg ("Invalid Underwriting Year").
+   APPLY "ENTRY" TO RIPATH.Und_Year.
+   RETURN "ERROR".
+END.
+IF NOT CAN-FIND (CURRENCY WHERE CURRENCY.Cur_Code = RIPATH.Path_Cur) THEN DO:
+   RUN ErrorMsg ("Invalid Currency Code").
+   APPLY "ENTRY" TO RIPATH.Path_Cur.
+   RETURN "ERROR".   
+END.
+IF NOT RIPATH.Quota_Share AND
+   (RIPATH.Surplus[1] > 0 OR
+    RIPATH.Surplus[2] > 0 OR
+    RIPATH.Surplus[3] > 0 OR
+    RIPATH.Facob_Mode[1]  OR
+    RIPATH.Facob_Mode[2]  OR
+    RIPATH.Facob_Mode[3]) THEN DO:
+   RUN ErrorMsg ("Surplus and Facob Treaties Should Co-Exist with  Q/Share!").
+   APPLY "ENTRY" TO RIPATH.Quota_Share.
+   RETURN "ERROR".
+END.
+IF NOT RIPATH.Quota_Share AND
+   RIPATH.Nbr_Acc > 1 THEN DO:
+   RUN ErrorMsg ("#Accounts must be 1 when there is NO Proportional Treaty!").
+   APPLY "ENTRY" TO RIPATH.Nbr_Acc.
+   RETURN "ERROR".
+END.
+IF (RIPATH.Surplus[1] = 0 AND
+    (RIPATH.Surplus[2] > 0 OR RIPATH.Surplus[3] > 0)) OR
+   (RIPATH.Surplus[2] = 0 AND RIPATH.Surplus[3] > 0)  THEN DO:
+   RUN ErrorMsg ("Invalid Surplus Treaties #Lines").
+   APPLY "ENTRY" TO RIPATH.Surplus[1].
+   RETURN "ERROR".
+END.
+IF (NOT RIPATH.Facob_Mode[1] AND
+    (RIPATH.Facob_Mode[2]    OR  RIPATH.Facob_Mode[3])) OR
+   (NOT RIPATH.Facob_Mode[2] AND RIPATH.Facob_Mode[3])  THEN DO:
+   RUN ErrorMsg ("Invalid Facob Treaties").
+   APPLY "ENTRY" TO RIPATH.Facob_Mode[1].
+   RETURN "ERROR".
+END.
+IF (RIPATH.WXoLimit[1] = 0) AND 
+   ((RIPATH.WXoLPriority > 0) OR
+    (RIPATH.WXoLimit[2] > 0 OR RIPATH.WXoLimit[3] > 0)) OR
+    (RIPATH.WXoLimit[2] = 0 AND RIPATH.WXoLimit[3] > 0) THEN DO:
+   RUN ErrorMsg ("Invalid Working Excess of Loss Limits").
+   APPLY "ENTRY" TO RIPATH.WXoLimit[1].
+   RETURN "ERROR".
+END.
+IF (RIPATH.WXoLimit[1] > 0 AND 
+    (RIPATH.WXoLPriority = 0)) THEN DO:
+   RUN ErrorMsg ("Invalid Working Excess of Loss Priority!").
+   APPLY "ENTRY" TO RIPATH.WXoLPriority.
+   RETURN "ERROR".
+END.
+IF RIPATH.WXoLimit[1] = 0 THEN DO:      /* No WXoLoss */
+   IF RIPATH.WXoLType <> "N" THEN DO:
+      RUN ErrorMsg ("Invalid Working Excess of Loss Securing Mode!").
+      APPLY "ENTRY" TO RIPATH.WXoLType.
+      RETURN "ERROR".
+   END.
+END.
+ELSE DO:                                /* with WXoLoss */
+   IF (RIPATH.WXoLType = "N") OR
+      (NOT RIPATH.Quota_Share AND 
+       RIPATH.WXoLType = "Q") THEN DO:
+      RUN ErrorMsg ("Invalid Working Excess of Loss Securing Mode!").
+      APPLY "ENTRY" TO RIPATH.WXoLType.
+      RETURN "ERROR".
+   END.
+END.
+IF (RIPATH.CXoLimit[1] = 0) AND
+   ((RIPATH.CXoLPriority > 0) OR
+    (RIPATH.CXoLimit[2] > 0 OR RIPATH.CXoLimit[3] > 0)) OR
+   (RIPATH.CXoLimit[2] = 0 AND RIPATH.CXoLimit[3] > 0)  THEN DO:
+   RUN ErrorMsg ("Invalid Catastrophy Excess of Loss Limits").
+   APPLY "ENTRY" TO RIPATH.CXoLimit[1].
+   RETURN "ERROR".
+END.
+IF (RIPATH.CXoLimit[1] > 0 AND
+    RIPATH.CXoLPriority = 0) THEN DO:
+   RUN ErrorMsg ("Invalid Catastrophy Excess of Loss Priority!").
+   APPLY "ENTRY" TO RIPATH.CXoLPriority.
+   RETURN "ERROR".
+END.
+
+IF (RIPATH.SLMinLR > 0 AND
+    RIPATH.SLMinLR >= RIPATH.SLMaxLR[1]) OR
+   (RIPATH.SLMaxLR[2] > 0 AND
+    RIPATH.SLMaxLR[1] >= RIPATH.SLMaxLR[2]) OR
+   (RIPATH.SLMaxLR[3] > 0 AND
+    RIPATH.SLMaxLR[2] >= RIPATH.SLMaxLR[3]) OR
+   (RIPATH.SLMaxLR[1] = 0 AND
+    (RIPATH.SLMaxLR[2] > 0 OR RIPATH.SLMaxLR[3] >0)) OR
+   (RIPATH.SLMaxLR[2] = 0 AND
+    RIPATH.SLMaxLR[3] > 0) THEN DO:
+   RUN ErrorMsg ("Invalid Stop Loss Min. / Max. Loss Ratios").
+   APPLY "ENTRY" TO RIPATH.SLMinLR.
+   RETURN "ERROR".
+END.
+
+/* eof insur\re\RIPath.vld */

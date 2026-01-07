@@ -1,0 +1,5 @@
+DO:
+    RUN AppMsg IN DQ-LIB1("{1}" , "R", OUTPUT LC_WORK).
+    LC_WORK = LC_WORK  + " " + STRING ({2}).
+    MESSAGE LC_WORK VIEW-AS ALERT-BOX ERROR.
+END.

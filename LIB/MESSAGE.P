@@ -1,0 +1,122 @@
+/* =======================================================================
+      FILE: lib\message.p
+   PURPOSE: This program chooses to pass the supplied parameters to another
+            program that generates a frame to display a message.
+            If the frame is already generated, it doesn't call the other 
+            program but instead uses the available frame to display the 
+            message.   
+            Other conditions concerning resizing the frame or hiding it or 
+            changing it's apearance are resolved here too. 
+            
+            You call this program from your procedure like this :
+            
+        run lib\message.p (active-window,
+                           msg,
+                           fnt,
+                           colr,
+                           cent,
+                           resize,
+                           input-output f-h).           
+            and you should have already defined a local variable of type
+            widget-handle to recieve the generated frame handle.
+            
+PARAMETERS: ac-win          Input           Handle of the Window
+            msg             Input           Message to be displayed
+            fnt             Input           Font of the message
+            colr            Input           Color of the message
+            cent            Input           Center then message or not
+            resize          Input           Resize the message or not
+            f-h             Input-Output    Frame Handle
+            
+    AUTHOR: Chadi Safa
+      DATE: July 31, 1996
+==========================================================================*/
+define input parameter ac-win as widget-handle.
+define input parameter msg as char .  
+define input parameter fnt as integer .
+define input parameter colr as integer .
+define input parameter cent as logical .
+define input parameter resize as logical .
+define input-output parameter f-h as widget-handle.
+/* ----------------------------------------------------- */
+def var viewed as logical.
+def var w-h as widget-handle.
+def var i as int.
+def var j as int.                     
+def var d as int.                     
+def var ans as logical.
+IF SESSION:IMMEDIATE-DISPLAY = no 
+   THEN SESSION:IMMEDIATE-DISPLAY = yes.
+   if  msg = "" then 
+        do:
+          ans = session:set-wait-state(""). 
+          if valid-handle(f-h) then f-h:hidden = true.
+          SESSION:IMMEDIATE-DISPLAY = no.
+          return.
+        end.
+   else
+   if valid-handle(f-h) and not resize then 
+     do:
+        w-h = f-h:first-child.  /* field group */
+        w-h = w-h:first-child.  /* Rectangle handle */
+        w-h = w-h:next-sibling. /* List handle */  
+        if can-query(w-h,"list-items") then
+        do:
+          w-h:font      = fnt.
+          if cent then 
+          do i = 1 to num-entries(msg)  :
+             entry(i,msg) = fill(" ",integer((W-H:INNER-CHARS 
+                                             - LENGTH(entry(i,msg)))  / 2 ) - 1 ) 
+                           + entry(i,msg).  
+          end.    
+          if num-entries(msg) < w-h:num-items then
+          do:
+              d = (w-h:num-items - num-entries(msg) - 2).
+              do j = 1 to (if d <= 0 then 1 else d):
+                msg = "," + msg .
+              end. 
+          end.
+
+          w-h:list-items = msg.
+          w-h:sensitive = true.  
+          w-h:bgcolor   = colr. 
+          f-h:sensitive = true.
+          apply "entry" to w-h. 
+          w-h:SCREEN-VALUE = ?.
+        end.
+     end.
+   else 
+     do:
+        if msg = "" then 
+        do:
+          return.
+        end.
+        run lib\msg.p (ac-win,
+                       msg,    
+                       fnt,
+                       colr,
+                       output w-h,
+                       output f-h).
+          w-h:font      = fnt.
+          if cent then 
+          do i = 1 to num-entries(msg) :
+                entry(i,msg) = fill(" ",integer((W-H:INNER-CHARS 
+                                             - LENGTH(entry(i,msg)))  / 2 ) - 1 ) 
+                           + entry(i,msg).  
+          end.    
+          if num-entries(msg) < w-h:num-items then
+          do:
+              d = (w-h:num-items - num-entries(msg) - 2).
+              do j = 1 to (if d <= 0 then 1 else d):
+                msg = "," + msg .
+              end. 
+          end.
+        w-h:list-items = msg.   
+        w-h:sensitive = true.  
+        w-h:bgcolor   = colr.
+        w-h:font      = fnt.
+        f-h:sensitive = true.
+        apply "entry" to w-h. 
+        w-h:SCREEN-VALUE = ?.
+        f-h:private-data = "yes"   .
+     end.

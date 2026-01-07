@@ -1,0 +1,32 @@
+/* =======================================================================
+      FILE: lib\GetAddr.p
+   PURPOSE: Get Address Description given the PIN & Adr no
+    AUTHOR: N. Salloum
+==========================================================================*/
+DEF INPUT  PARAMETER P_PIN        LIKE ADDRESS.PIN      NO-UNDO.
+DEF INPUT  PARAMETER P_Adrno      LIKE ADDRESS.Adr_Seq  NO-UNDO.
+DEF INPUT  PARAMETER P_Message    AS LOG  NO-UNDO.
+DEF OUTPUT PARAMETER P_Address    AS CHAR NO-UNDO.
+
+DEF SHARED VAR DQ-LIB1 AS HANDLE NO-UNDO.
+DEF        VAR LC_WORK AS CHAR   NO-UNDO.
+DEF        VAR CRLF    AS CHAR   NO-UNDO.
+
+ASSIGN CRLF = chr(10).
+
+FIND ADDRESS WHERE ADDRESS.PIN     = P_PIN 
+               AND ADDRESS.Adr_Seq = P_Adrno NO-LOCK NO-ERROR.
+IF NOT AVAILABLE ADDRESS THEN DO:
+   P_Address = "*** ADDRESS NOT FOUND ***".
+   IF P_Message THEN
+      {\dqprog\incl\Message.i "RS0131"}  /* PIN Address not Found */
+   RETURN "ERROR".
+END.
+P_Address = (IF ADDRESS.CoName    <> "" THEN ADDRESS.CoName    + CRLF ELSE "") +
+            (IF ADDRESS.Adr_Line1 <> "" THEN ADDRESS.Adr_Line1 + CRLF ELSE "") +
+            (IF ADDRESS.Adr_Line2 <> "" THEN ADDRESS.Adr_Line2 + CRLF ELSE "") +
+            (IF ADDRESS.Adr_Line3 <> "" THEN ADDRESS.Adr_Line3           ELSE "") +
+            (IF ADDRESS.Adr_Pobox <> "" THEN (CRLF + "P.O.Box: " + ADDRESS.Adr_Pobox) ELSE "").
+RETURN "".
+
+/* EOF lib\GetADest.p */

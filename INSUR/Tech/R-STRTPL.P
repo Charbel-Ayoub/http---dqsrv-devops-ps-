@@ -1,0 +1,277 @@
+/* Program: Reports\R-StrTpl.p
+   Purpose: Generate Strategy Template Structure Report
+        
+ REPORT DEFINITION: *************************************************/
+
+{incl\sysvar.i}
+
+&SCOPED-DEFINE REP_NAME     "STRTPL"
+&SCOPED-DEFINE REP_DESC     "Product Strategy Structure"
+&SCOPED-DEFINE REP_TABLE    CODES
+&SCOPED-DEFINE WHERE-CLAUSE REP_TABLE    PRODSTR
+&SCOPED-DEFINE REP_SCOPE    T
+&SCOPED-DEFINE PASS_RECID   yes
+&SCOPED-DEFINE REP_TYPE     "2"
+&SCOPED-DEFINE PAGE_WIDTH   80
+&SCOPED-DEFINE PAGE_LENGTH  80
+&SCOPED-DEFINE PATH_NAME    "insur\tech\"
+&SCOPED-DEFINE PROG_NAME    "R-STRTPL.P"
+&SCOPED-DEFINE REP_TEMP     "STRTPL.PRN"
+&SCOPED-DEFINE STOP-AT-END  yes
+
+/* &SCOPED-DEFINE TEST-MODE    yes    COMMENT THIS LINE TO IMPLEMENT */
+
+/* END REPORT DEFINITION.   *****************************************/
+
+&IF DEFINED(TEST-MODE) &THEN
+ &IF "{&REP_SCOPE}" = "R" &THEN 
+  DEF  VAR P_RECID AS RECID NO-UNDO.
+  FIND FIRST {&REP_TABLE} NO-LOCK NO-ERROR.
+  IF AVAILABLE {&REP_TABLE} 
+     THEN P_RECID = RECID({&REP_TABLE}).
+  ELSE DO: MESSAGE "NO RECORD". RETURN. END.
+ &ELSE
+  DEF VAR PC_ProdKey    AS CHAR INIT "_MVI-UW"    NO-UNDO.
+  DEF VAR PC_FileName   AS CHAR INIT "C:\SNA\STRTPL.PRN" NO-UNDO.
+ &ENDIF
+&ELSE
+ &IF "{&REP_SCOPE}" = "R" &THEN
+  DEF INPUT PARAMETER P_RECID AS RECID NO-UNDO.
+ &ELSE
+  DEF INPUT  PARAMETER PC_ProdKey   AS CHAR    NO-UNDO.
+  DEF OUTPUT PARAMETER PC_FileName  AS CHAR    NO-UNDO.
+ &ENDIF
+&ENDIF
+
+/* DEFINITIONS: *****************************************************/
+
+DEF VAR REP-MSG1        AS CHAR                     NO-UNDO.
+DEF VAR REP-MSG2        AS CHAR                     NO-UNDO.
+DEF VAR LC_UserDir      AS CHAR                     NO-UNDO.
+DEF VAR LC_RepName      AS CHAR                     NO-UNDO.
+DEF VAR LC_RepDate      AS CHAR FORMAT "X(10)" LABEL "Date" NO-UNDO.
+DEF VAR LC_RepTime      AS CHAR FORMAT "X(5)"  LABEL "Time" NO-UNDO.
+
+ASSIGN LC_UserDir  = GC_Dir 
+       LC_RepName  = LC_UserDir + {&REP_TEMP}
+       LC_RepDate  = STRING(TODAY, "99/99/9999")
+       LC_RepTime  = STRING(TIME, "HH:MM")
+       PC_FileName = LC_RepName.
+
+DEF STREAM R-STREAM.
+
+{incl\Rep-Win.i}
+
+/* N  O  T  E:          DO NOT ADD ANYTHING ABOVE THIS LINE *********/
+
+/* REPORT VARIABLES:    *********************************************/
+
+DEF VAR LI_Nbr          AS INT                      NO-UNDO.
+DEF VAR LD_Date         AS DATE FORMAT "99/99/9999" NO-UNDO.
+DEF VAR LI_User         LIKE USERS.User_No  LABEL "User" NO-UNDO.
+DEF VAR LC_NewCntr      AS CHAR                     NO-UNDO.
+
+/* END VARIABLES.           *****************************************/
+
+{incl\MakeRep.i}            /*****  DO NOT REMOVE THIS LINE  ********/
+
+/* REPORT LOGIC STARTS HERE *****************************************/
+
+DEF BUFFER B-CODES FOR CODES.
+DEF BUFFER S-CODES FOR CODES.
+
+DEF VAR LC_ItemDesc     AS CHAR NO-UNDO.
+DEF VAR LC_Format       AS CHAR NO-UNDO.
+DEF VAR LC_Type         AS CHAR NO-UNDO.
+DEF VAR LC_Key          AS CHAR NO-UNDO.
+DEF VAR LC_Empty        AS CHAR NO-UNDO.
+
+FIND TABLES WHERE TABLES.Tbl_Name = PC_ProdKey NO-LOCK NO-ERROR.
+
+IF NOT AVAILABLE TABLES THEN DO:
+   MESSAGE "Could not Find Strategy Structure Record!"
+      VIEW-AS ALERT-BOX ERROR
+       TITLE "SYSTEM ERROR"
+          IN WINDOW REPORT-WIN.
+   APPLY "CLOSE" TO THIS-PROCEDURE.
+   RETURN "ERROR".
+END.
+
+ASSIGN LI_User    = GI_UserNo
+       LD_Date    = TODAY
+       LI_Nbr     = 0.
+
+OUTPUT STREAM R-STREAM TO VALUE(LC_RepName)
+        PAGED PAGE-SIZE {&PAGE_LENGTH}.
+
+/* FORMS DEFINITION:    *********************************************/
+
+   FORM HEADER
+        CAPS(GC_CoName)                AT  1    FORMAT "X(40)"
+          "Date:"                      AT 65
+          LC_RepDate                            FORMAT "X(10)"     SKIP(1)
+        "STRATEGY STRUCTURE REPORT"    AT 30                       SKIP
+        "------------------------"     AT 30                       SKIP
+        "Time:"                        AT 65
+          LC_RepTime                                               SKIP   
+        "Product:"                     AT  1
+          SUBSTR(TABLES.Tbl_Name,2)             FORMAT "X(8)"
+          " - "
+          TABLES.Tbl_Desc                       FORMAT "X(40)"     SKIP
+          "Page:"                      AT 65
+          TRIM(STRING(PAGE-NUMBER(R-STREAM),">>9")) FORMAT "X(3)"  SKIP
+        FILL("-", 80)                  AT  1    FORMAT "X(80)"     SKIP
+        "Section Section / Parameter Description          Code        Format"
+                                       AT  1                       SKIP
+        "------- ---------------------------------------  ----------- -------------------"
+                                       AT  1                       SKIP
+   WITH FRAME REP-Header PAGE-TOP COLUMN 1 WIDTH {&PAGE_WIDTH}
+              NO-LABELS NO-BOX USE-TEXT STREAM-IO.
+
+   VIEW STREAM R-STREAM FRAME REP-Header.
+
+   FORM HEADER
+        SKIP(1)
+        FILL("-", 80)             AT  1  FORMAT "X(80)" SKIP
+        "Nbr.Sections: "          AT  1
+        TRIM(STRING(LI_Nbr,">>>,>>9")) FORMAT "X(7)"
+        "User:"                   AT 69
+        LI_User                   TO 80
+   WITH FRAME REP-Footer PAGE-BOTTOM COLUMN 1 WIDTH {&PAGE_WIDTH}
+              NO-LABELS NO-BOX USE-TEXT STREAM-IO.
+
+   FORM
+        SKIP(1)
+        CODES.Frn_Short     FORMAT "X(2)"       AT  1
+        CODES.Code          FORMAT "X(3)"       AT  5
+        CODES.Eng_Full      FORMAT "X(40)" 
+        LC_Type             FORMAT "X(10)"      AT 62
+   WITH FRAME REP-Detail DOWN WIDTH {&PAGE_WIDTH}
+              NO-LABELS NO-BOX USE-TEXT STREAM-IO.
+
+   FORM
+        LC_Empty            FORMAT "X(1)"       AT  1
+   WITH FRAME REP-Detail-E DOWN WIDTH {&PAGE_WIDTH}
+              NO-LABELS NO-BOX USE-TEXT STREAM-IO.
+
+   FORM
+        LC_ItemDesc         FORMAT "X(40)"      AT  9
+        LC_Key              FORMAT "X(5)"  
+        LC_Format           FORMAT "X(19)"      AT 62
+   WITH FRAME REP-Detail-A DOWN WIDTH {&PAGE_WIDTH}
+              NO-LABELS NO-BOX USE-TEXT STREAM-IO.
+/* END OF FORMS DEFINITION:   **************************************/
+
+FOR EACH CODES WHERE CODES.Tbl_Name = PC_ProdKey
+                 AND CODES.Code_Status NO-LOCK
+                  BY CODES.Frn_Short:
+    ASSIGN LC_Type  = CODES.Repl_With
+           REP-MSG1 = "Section: " + CODES.Eng_Full
+           LI_Nbr   = LI_Nbr + 1
+           REP-MSG2 = "Printing Record No: "+ TRIM(STRING(LI_Nbr, ">>>,>>9")).
+    DISPLAY REP-MSG1
+            REP-MSG2
+       WITH FRAME REPORT-FRAME IN WINDOW REPORT-WIN.
+    IF LINE-COUNTER(R-STREAM) > {&PAGE_LENGTH} - 9 THEN DO:
+       PAGE STREAM R-STREAM.
+       VIEW STREAM R-STREAM FRAME REP-Header.       
+    END.
+    DISPLAY STREAM R-STREAM
+            CODES.Frn_Short     
+            CODES.Code          
+            CODES.Eng_Full      
+            LC_Type
+       WITH FRAME REP-Detail.
+    DOWN STREAM R-STREAM  WITH FRAME REP-Detail.
+
+    DISPLAY STREAM R-STREAM
+            LC_Empty
+       WITH FRAME REP-Detail-E.    
+    DOWN STREAM R-STREAM  WITH FRAME REP-Detail-E.
+        
+    FOR EACH B-CODES WHERE B-CODES.Tbl_Name = PC_ProdKey
+                       AND B-CODES.Code BEGINS CODES.Code 
+                       AND NOT B-CODES.Code_Status NO-LOCK:
+        ASSIGN LC_ItemDesc = B-CODES.Eng_Full
+               LC_Key      = SUBSTR(B-CODES.Code,5).
+        CASE LC_Type:
+             WHEN "Loading" THEN 
+                   ASSIGN LC_Format = "->>9.99 %".
+             WHEN "Rate %" THEN 
+                   ASSIGN LC_Format = ">>9.99 %".
+             WHEN "Rate/mil" THEN 
+                   ASSIGN LC_Format = ">>9.999/mil".
+             WHEN "Premium" OR
+             WHEN "Amount/Nbr" THEN 
+                   ASSIGN LC_Format = ">>>,>>>,>>9".
+             OTHERWISE 
+                   ASSIGN LC_Format  = B-CODES.Eng_Short +
+                                       " (" + B-CODES.Repl_With + ")".
+        END CASE.
+        IF LINE-COUNTER(R-STREAM) > {&PAGE_LENGTH} - 9 THEN DO:
+           PAGE STREAM R-STREAM.
+           VIEW STREAM R-STREAM FRAME REP-Header.       
+        END.
+        DISPLAY STREAM R-STREAM
+                LC_ItemDesc
+                LC_Key
+                LC_Format
+           WITH FRAME REP-Detail-A.
+        DOWN STREAM R-STREAM WITH FRAME REP-Detail-A.
+    END.
+
+END.
+
+VIEW   STREAM R-STREAM FRAME REP-Footer.
+
+OUTPUT STREAM R-STREAM CLOSE.
+
+ASSIGN  REP-MSG1 = "Total Records Printed: " + TRIM(STRING(LI_Nbr, ">>>,>>9"))
+        REP-MSG2 = "Printing Terminated.".
+
+DISPLAY REP-MSG1
+        REP-MSG2
+   WITH FRAME REPORT-FRAME IN WINDOW REPORT-WIN.
+
+IF {&STOP-AT-END} THEN
+   MESSAGE "Report Terminated."
+      VIEW-AS ALERT-BOX INFORMATION
+       IN WINDOW REPORT-WIN.
+
+&IF DEFINED(TEST-MODE) &THEN
+ ASSIGN REPORT-WIN:VISIBLE = no.
+ RUN util\ViewFile.w (LC_RepName).
+ ASSIGN REPORT-WIN:VISIBLE = yes.
+&ENDIF
+
+APPLY "CLOSE" TO THIS-PROCEDURE.
+RETURN "".
+
+/* EOF insur\tech\R-PRDSTR.p  */
+
+
+/* REPORT LAYOUT DESIGN:    ****************************************************
+....+....1....+....2....+....3....+....4....+....5....+....6....+....7....+....8
+                             PRODUCT STRATEGY REPORT            Date: dd/mm/yyyy
+                             -----------------------
+Product: MAR-0001 - XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX
+                                                                Page: >>>9
+--------------------------------------------------------------------------------
+Section Section / Parameter Description          Code        Format
+------- ---------------------------------------  ----------- -------------------
+XX  XXX XXXXXXXXX.XXXXXXXXX.XXXXXXXXX.XXXXXXXXX. Parameter   
+
+        XXXXXXXXX.XXXXXXXXX.XXXXXXXXX.XXXXXXXXX. XXXXX       XXXXXXXXX.XXXXXXXXX
+        XXXXXXXXX.XXXXXXXXX.XXXXXXXXX.XXXXXXXXX. XXXXX       XXXXXXXXX.XXXXXXXXX
+        XXXXXXXXX.XXXXXXXXX.XXXXXXXXX.XXXXXXXXX. XXXXX       XXXXXXXXX.XXXXXXXXX
+        
+XX  XXX XXXXXXXXX.XXXXXXXXX.XXXXXXXXX.XXXXXXXXX. (Parameter)
+
+        XXXXXXXXX.XXXXXXXXX.XXXXXXXXX.XXXXXXXXX. XXXXX       XXXXXXXXX.XXXXXXXXX
+        XXXXXXXXX.XXXXXXXXX.XXXXXXXXX.XXXXXXXXX. XXXXX       XXXXXXXXX.XXXXXXXXX
+        XXXXXXXXX.XXXXXXXXX.XXXXXXXXX.XXXXXXXXX. XXXXX       XXXXXXXXX.XXXXXXXXX        
+--------------------------------------------------------------------------------
+Nbr.Listed: >>>,>>9                                             User: >>9
+....+....1....+....2....+....3....+....4....+....5....+....6....+....7....+....8
+END REPORT LAYOUT DESIGN.   ***************************************************/
+

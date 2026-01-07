@@ -1,0 +1,105 @@
+/*---------------------------------------------------------------------
+     TEMPLATE: TBLMAINT.W
+       AUTHOR: DATA QUEST - J. Roukoz
+         DATE: December 06 , 2001.
+         File: Insur\Funds\StrFund.msc
+----------------------------------------------------------------------*/
+
+/*  BEFORE the MAIN ----------------------------------*/
+PROCEDURE MAIN-START-CODE:
+
+END PROCEDURE.
+
+/*  BEFORE Running Enable_UI in the MAIN-BLOCK -------*/
+PROCEDURE BEFORE-ENABLE_UI:
+RETURN "".
+END PROCEDURE.
+
+/*  AFTER Running Enable_UI in the MAIN-BLOCK --------*/
+PROCEDURE AFTER-ENABLE_UI:
+
+END PROCEDURE.
+
+/*  BEFORE DISPLAYING &LIST-1 IN MAIN-FRAME ----------*/
+PROCEDURE PRE-MAIN-DISPLAY:
+DO WITH FRAME MAIN-UPDATE-FRAME :
+   IF AVAILABLE PRODFUND THEN DO:
+      RUN Lib\GetFDDes.p (PRODFUND.FUNDCODE ,NO, OUTPUT FUND_DESC).
+      FUND_DESC:SCREEN-VALUE = ENTRY(1,FUND_DESC).
+   
+      ASSIGN cHelp = ""
+             LL_BidFees    = (PRODFUND.BidFees    <> "")
+             LL_AskFees    = (PRODFUND.AskFees    <> "")
+             LL_MgtFees    = (PRODFUND.MgtFees    <> "")
+             LL_InvstFees  = (PRODFUND.PlancherFees <> "")
+             LL_SwitchFees = (PRODFUND.SwitchFees <> "")
+             LC_PROD:SCREEN-VALUE = PC_PROD + "-" + STRING(PI_STR,">>>9")
+             LC_PROD
+             F_PDESC:SCREEN-VALUE = PRODUCT.PROD_DESC
+             F_PDESC
+             F_cdesc:SCREEN-VALUE = currency.cur_short
+             F_cdesc
+             PRODFUND.ProdFund_Status:SCREEN-VALUE = PRODFUND.ProdFund_Status
+             cFundType = ENTRY(INDEX("123",FUNDS.FundType) + 1, ",Conventional,Investment Fund,General Fund").
+   RUN Lib\GETFULL.p ("PRODFUND_STATUS", PRODFUND.ProdFund_Status, GC_LANGUAGE ,NO, OUTPUT FDESC_STAT).
+   FDESC_STAT:SCREEN-VALUE = FDESC_STAT.
+   END.          
+END.             
+END PROCEDURE.
+
+/*  AFTER MOVE IN MAIN-UPDATE-FRAME ------------------*/
+PROCEDURE MAIN-AFTER-MOVE:
+RUN PRE-MAIN-DISPLAY.
+END PROCEDURE.
+
+/*  BEFORE ADDING a MAIN -----------------------------*/
+PROCEDURE MAIN-PRE-ADD:
+DO WITH FRAME MAIN-UPDATE-FRAME:
+   ASSIGN LC_PROD:SCREEN-VALUE = PC_PROD + "-" + STRING(PI_STR,">>>9")
+          LC_PROD
+          F_PDESC:SCREEN-VALUE = LC_PNAME
+          F_PDESC
+          PRODFUND.Product = PC_PROD
+          PRODFUND.Str_No  = PI_STR
+          PRODFUND.ProdFund_Status:SCREEN-VALUE = "N"  /* "new" by default */
+          PRODFUND.ProdFund_Status
+          Fund_Desc:SCREEN-VALUE = ""
+          cFundType:SCREEN-VALUE = "".
+   RUN Lib\GETFULL.p ("PRODFUND_STATUS", PRODFUND.ProdFund_Status, GC_LANGUAGE ,NO, OUTPUT FDESC_STAT).
+   FDESC_STAT:SCREEN-VALUE = FDESC_STAT.
+END.
+RETURN " ".
+END PROCEDURE.
+
+/*  AFTER  ADDING a MAIN -----------------------------*/
+PROCEDURE MAIN-AFTER-ADD:
+
+END PROCEDURE.
+
+/*  BEFORE EDITING a MAIN ----------------------------*/
+PROCEDURE MAIN-PRE-EDIT:
+
+END PROCEDURE.
+
+/*  AFTER  EDITING a MAIN ----------------------------*/
+PROCEDURE MAIN-AFTER-EDIT:
+   
+END PROCEDURE.
+
+/*  BEFORE DELETING a MAIN ---------------------------*/
+PROCEDURE MAIN-PRE-DELETE:
+
+END PROCEDURE.
+
+/*  AFTER  DELETING a MAIN----------------------------*/
+PROCEDURE MAIN-AFTER-DELETE:
+
+END PROCEDURE.
+
+
+/*  BEFORE CLOSING THIS-PROCEDURE --------------------*/
+PROCEDURE MAIN-CLOSE-CODE:
+
+END PROCEDURE.
+
+/* EOF */

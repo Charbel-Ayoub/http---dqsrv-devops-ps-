@@ -1,0 +1,26 @@
+/* File: INSUR\PROD\ALPCSTR.vld */
+   LC_V_RANGE = DQ-LOOKUP ("RANGE",   T-STR.Valueslist, "",   ":;").
+   LC_V_LIST  = DQ-LOOKUP ("LIST",    T-STR.Valueslist, "",   ":;").
+   CASE T-str.VarType:
+        WHEN "Chr" THEN DO:
+            IF LC_V_RANGE <> "" AND (LC_CVALUE < ENTRY(1,LC_V_RANGE,"-") OR 
+                                     LC_CVALUE > ENTRY(2,LC_V_RANGE,"-") ) THEN RETURN "ERROR".
+            IF LC_V_LIST <> "" THEN DO:
+               DO LI_WORK = 1 TO NUM-ENTRIES(LC_CVALUE):
+                  IF (int(ENTRY(LI_WORK,LC_CVALUE)) < int(ENTRY(1,LC_V_LIST,"-")) OR 
+                      int(ENTRY(LI_WORK,LC_CVALUE)) > int(ENTRY(2,LC_V_LIST,"-")) ) THEN RETURN "ERROR".
+               END.
+            END.
+        END.
+        WHEN "Int" THEN DO:
+            IF LC_V_RANGE <> "" AND (LI_CVALUE < INT(ENTRY(1,LC_V_RANGE,"-")) OR 
+                                     LI_CVALUE > INT(ENTRY(2,LC_V_RANGE,"-")) ) THEN RETURN "ERROR".
+        END.
+        WHEN "Dec" THEN DO:
+            IF LC_V_RANGE <> "" AND (LD_CVALUE < DEC(ENTRY(1,LC_V_RANGE,"-")) OR 
+                                     LD_CVALUE > DEC(ENTRY(2,LC_V_RANGE,"-")) ) THEN RETURN "ERROR".
+        END.
+        WHEN "Dat" THEN .
+        WHEN "Log" THEN .
+    END CASE.
+

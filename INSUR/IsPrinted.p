@@ -1,0 +1,13 @@
+/* File: insur\IsPrinted.p
+*/
+
+DEF PARAMETER BUFFER POLCOM FOR POLCOM.
+DEF OUTPUT PARAMETER lPrinted AS LOG  NO-UNDO.
+
+lPrinted = no.
+FIND DOCPRINT WHERE DOCPRINT.DocType = "01"
+                AND DOCPRINT.Pol_SerNo = POLCOM.Pol_SerNo
+                AND DOCPRINT.Sub_SerNo = 0 NO-LOCK NO-ERROR.
+IF AVAILABLE DOCPRINT THEN
+   lPrinted = DOCPRINT.IsPrinted.
+RETURN "".

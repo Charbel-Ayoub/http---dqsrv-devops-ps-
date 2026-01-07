@@ -1,0 +1,31 @@
+/* =======================================================================
+      FILE: lib\GetColct.p
+   PURPOSE: Get Collector Name given the Code
+    AUTHOR: N. Salloum
+==========================================================================*/
+DEF INPUT  PARAMETER P_ColCode  LIKE COLLECTOR.Col_Code NO-UNDO.
+DEF INPUT  PARAMETER P_Message    AS LOG  NO-UNDO.
+DEF OUTPUT PARAMETER P_Col_Name   AS CHAR NO-UNDO.
+
+DEF SHARED VAR DQ-LIB1 AS HANDLE NO-UNDO.
+DEF        VAR LC_WORK AS CHAR   NO-UNDO.
+
+FIND COLLECTOR WHERE COLLECTOR.Col_Code = P_ColCode NO-LOCK NO-ERROR.
+IF NOT AVAILABLE COLLECTOR THEN DO:
+   P_Col_Name = (IF P_Message <> ? THEN "*** ERROR ***" ELSE "").
+   IF P_Message THEN
+      {\dqprog\incl\Message.i "RS0791"}  /* Collector not Found */
+   RETURN "ERROR".
+END.
+FIND PERSONS OF COLLECTOR NO-LOCK NO-ERROR.
+IF AVAILABLE PERSONS
+THEN P_Col_Name = {incl\FullName.i}.
+ELSE DO:
+   P_Col_Name = (IF P_Message <> ? THEN "*** ERROR: PIN NOT FOUND ***" ELSE "").
+   IF P_Message THEN
+      {\dqprog\incl\Message.i "SE0027"}  /* DB Corrupted Collector's PIN not Found */
+END.   
+   
+RETURN "".
+
+/* EOF lib\GetColct.p */

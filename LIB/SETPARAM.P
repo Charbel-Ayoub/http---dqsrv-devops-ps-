@@ -1,0 +1,27 @@
+/* =======================================================================
+      FILE: lib\SetParam.p
+   PURPOSE: Get Parameter from CODES Table
+            Used for Hidden Tables the same way as .INI Files
+    AUTHOR: N. Salloum
+==========================================================================*/
+DEF INPUT  PARAMETER P_Table LIKE CODES.Tbl_Name NO-UNDO.
+DEF INPUT  PARAMETER P_Code  LIKE CODES.Code     NO-UNDO.
+DEF INPUT  PARAMETER P_SetVal  AS CHAR           NO-UNDO.
+
+DEF SHARED VAR DQ-LIB1 AS HANDLE NO-UNDO.
+DEF        VAR LC_WORK AS CHAR   NO-UNDO.
+
+FIND CODES WHERE CODES.Tbl_Name = P_Table
+             AND CODES.Code = P_Code EXCLUSIVE-LOCK NO-ERROR.
+IF NOT AVAILABLE CODES THEN DO:
+   RUN AppMsg IN DQ-LIB1("GN8002", "E", OUTPUT LC_WORK). 
+   RETURN "ERROR".
+END.
+   
+ASSIGN  LC_WORK        = ENTRY(1,CODES.Eng_Full, "=").
+        CODES.Eng_Full = TRIM(LC_WORK) + " = " + TRIM(P_SetVal).
+RELEASE CODES.
+
+RETURN "".
+
+/* eof lib\GetParam.p */

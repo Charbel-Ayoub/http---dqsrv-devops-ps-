@@ -1,0 +1,40 @@
+/* File: insur\re\Treaty.vld */
+
+IF TREATY.Reference = "" THEN DO:
+   RUN ErrorMsg ("Treaty Reference is Mandatory").
+   APPLY "ENTRY" TO TREATY.Reference.
+   RETURN "ERROR".
+END.
+
+/* Non-Proportional Treaty */
+IF INDEX("WCL",SUBSTR(TREATY.TYPE,1,1)) > 0 THEN DO:
+   IF TREATY.XoLMDP = 0 AND
+      TREATY.PrmPerIns = 0 THEN DO:
+      RUN ErrorMsg ("Minimum Deposit Premium and Premium/Insured are both Nil!").
+      APPLY "ENTRY" TO TREATY.XoLMDP.
+      RETURN "ERROR".
+   END.
+   IF TREATY.NFreeReinst < 0 AND
+      SUBSTR(TREATY.TYPE,1,1) <> "L" THEN DO: /* Excess of Loss */
+      RUN ErrorMsg ("Invalid Nbr. of Free Reinstatements!").
+      APPLY "ENTRY" TO TREATY.NFreeReinst.
+      RETURN "ERROR".
+   END.
+   IF TREATY.XolMaxPct < TREATY.XoLMinPct THEN DO:
+      RUN ErrorMsg ("Invalid Min. and Max. Premium Pct!").
+      APPLY "ENTRY" TO TREATY.XoLMinPct.
+      RETURN "ERROR".
+   END.
+END.
+ELSE DO:    /* Proportional Treaty */
+   IF (TREATY.Prm_Deposit  > 0 OR
+       TREATY.Loss_Deposit > 0) AND
+      (TREATY.PremReserves > 0 OR
+       TREATY.LossReserves > 0) THEN DO:
+      RUN ErrorMsg ("Either Premium/Loss DEPOSIT or RESERVES Applies, not Both!").
+      APPLY "ENTRY" TO TREATY.Prm_Deposit.
+      RETURN "ERROR".
+   END.
+END.
+
+/* eof insur\re\Treaty.vld */

@@ -1,0 +1,70 @@
+/*--------------------------------------------------------------------------
+    File        : lib\center.p
+    Purpose     : center a window dynamically depending on certain attributes
+    Syntax      : run center.p(input {&window-name}:handle).
+    Description :
+    Notes       : The windows property sheet should have 'Hidden' checked. 
+                  If hidden is set to false, the window will be initially 
+                  displayed where you saved it (if you checked the 'Explicit 
+                  Postition' box), then it will move to the new coordinates.
+                  If the window is NOT initially hidden, the user will 
+                  see the window repostioning itself.
+                  
+                  This .p will not let the user resize the window at run-time,
+                  but the window will retain the 3D border. This .p will also 
+                  control the size of the window when the 'Max' button is 
+                  choosen. The window will not be allowed to be maximized 
+                  larger than its current size.      
+                  
+    Input Params: Center.p accepts the window handle as an input parameter.
+--------------------------------------------------------------------------*/
+def input param win_handle as handle no-undo.
+
+def var win_x as int no-undo.
+def var win_y as int no-undo.
+
+/* ***************************  Main Block  *************************** */
+/* insure that the window starts hidden */
+if win_handle:hidden = false then do:
+    bell. 
+    message "This window's 'Hidden' attribute is 'False'." skip
+            "Please select 'Hidden = True' on this windows" skip
+            "property sheet."
+        view-as alert-box warning buttons ok.
+end.
+else 
+    assign
+        win_handle:resize = true no-error. 
+
+/* calculate window's true width and height */
+
+IF NOT win_handle:resize THEN     /* window not resizable */
+   ASSIGN win_x = win_handle:width-pixels  + 2
+          win_y = win_handle:height-pixels + 21.
+ELSE                             /* window resizable */    
+   ASSIGN win_x = win_handle:width-pixels  + 8
+          win_y = win_handle:height-pixels + 27.
+    
+    /* other attributes */
+IF win_handle:menu-bar <> ? THEN win_y = win_y + 19.
+IF win_handle:status-area   THEN win_y = win_y + 25.
+    
+    /* 
+        I have not included a calculation for a 'message area' 
+        simply because I have never used this feature in the 
+        past 
+    */    
+
+assign 
+    /* center window */
+    win_handle:x = (session:width-pixels - win_x) / 2 
+    win_handle:y = (session:height-pixels - win_y) / 2
+
+    /* control size of window */
+    win_handle:max-width-pixels  = win_handle:width-pixels
+    win_handle:min-width-pixels  = win_handle:width-pixels
+    win_handle:max-height-pixels = win_handle:height-pixels
+    win_handle:min-height-pixels = win_handle:height-pixels.
+
+/* eof lib\center.p */
+

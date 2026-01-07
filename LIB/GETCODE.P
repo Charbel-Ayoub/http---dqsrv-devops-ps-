@@ -1,0 +1,32 @@
+/* =======================================================================
+      FILE: lib\GetCode.p
+   PURPOSE: Get System Code Description
+    AUTHOR: N. Salloum
+==========================================================================*/
+DEF INPUT  PARAMETER P_Table    AS CHAR NO-UNDO.
+DEF INPUT  PARAMETER P_Full     AS CHAR NO-UNDO.
+DEF INPUT  PARAMETER P_Language AS CHAR NO-UNDO.
+DEF OUTPUT PARAMETER P_Return   AS CHAR NO-UNDO.
+
+P_Return = "ERROR".
+
+IF P_Language = "0" THEN     /* English */
+   FIND CODES WHERE CODES.Tbl_Name    = P_Table
+                AND CODES.Code_Status = True 
+                AND CODES.Eng_Full    = P_Full NO-LOCK NO-ERROR.
+ELSE 
+   IF P_Language = "1"  THEN /* French */
+      FIND CODES WHERE CODES.Tbl_Name    = P_Table
+                   AND CODES.Code_Status = True 
+                   AND CODES.Frn_Full    = P_Full NO-LOCK NO-ERROR.
+   ELSE
+      FIND CODES WHERE CODES.Tbl_Name    = P_Table
+                   AND CODES.Code_Status = True 
+                   AND CODES.Arb_Full    = P_Full NO-LOCK NO-ERROR.
+
+IF NOT AVAILABLE CODES THEN DO:
+   P_Return = ?.
+   RETURN "ERROR".
+END.
+P_Return = CODES.Code.
+RETURN "".

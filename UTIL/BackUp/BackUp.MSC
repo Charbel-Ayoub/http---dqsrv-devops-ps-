@@ -1,0 +1,142 @@
+/*---------------------------------------------------------------------
+     TEMPLATE: TBLMAINT.W
+       AUTHOR: DATA QUEST - Nabil J. Salloum
+         DATE: October 11, 1995.
+
+         File: incl\Void.msc
+      Purpose: IF Program Requires no Special Processing this file will
+               execute NO CODE and is included in ALL TEMPLATES.
+               In case Special processing is required then:
+                 a) Copy this file to a file named <<table>>.MSC under the
+                    same directory where the program exists (".MSC" stands 
+                    for "MAIN Special Code") eg: root\modules.msc,
+                 b) Insert the required code wherever required,
+                 c) Change the {incl\Void.msc} with {root\modules.msc}
+                 
+----------------------------------------------------------------------*/
+
+/*  BEFORE the MAIN ----------------------------------*/
+PROCEDURE MAIN-START-CODE:
+
+END PROCEDURE.
+
+/*  BEFORE Running Enable_UI in the MAIN-BLOCK -------*/
+PROCEDURE BEFORE-ENABLE_UI:
+
+END PROCEDURE.
+
+/*  AFTER Running Enable_UI in the MAIN-BLOCK --------*/
+PROCEDURE AFTER-ENABLE_UI:
+
+END PROCEDURE.
+
+/*  BEFORE DISPLAYING &LIST-1 IN MAIN-FRAME ----------*/
+PROCEDURE PRE-MAIN-DISPLAY:
+   IF AVAILABLE T-codes THEN DO:
+      FIND FIRST T-IniFile WHERE T-IniFile.T_parameter_seq = INTEGER(T-codes.eng_short) NO-LOCK NO-ERROR.
+      IF AVAILABLE T-IniFile THEN DO:
+         REPOSITION INI-BRW TO RECID RECID(T-IniFile) NO-ERROR.
+      END.
+      
+      /*used in adding new record*/
+      LI_Selected = INTEGER(T-codes.eng_short).
+      LI_SelectedTblName = INTEGER(T-codes.tbl_name).
+      
+      FIND FIRST B_Ini WHERE B_Ini.T_parameter_seq = INTEGER(T-codes.eng_short) NO-LOCK NO-ERROR.
+      FIND NEXT B_Ini.
+      IF INTEGER(B_Ini.T_parameter_seq) = LI_Selected + 1 THEN
+         MESSAGE "SAVE AND LOAD".
+         ELSE DO:
+            LC_New_EngShort = STRING ( INTEGER(( INTEGER ( B_Ini.T_parameter_seq ) + LI_Selected) / 2 ), "99999999" ).
+            FIND LAST B_Code .
+            LC_New_TblName  = STRING(INTEGER(B_Code.Tbl_Name) + 1,"99999999").
+         END.
+   END.
+END PROCEDURE.
+
+/*  AFTER MOVE IN MAIN-UPDATE-FRAME ------------------*/
+PROCEDURE MAIN-AFTER-MOVE:
+
+END PROCEDURE.
+
+/*  BEFORE ADDING a MAIN -----------------------------*/
+PROCEDURE MAIN-PRE-ADD:
+   ASSIGN T-codes.eng_short = LC_New_EngShort.
+   ASSIGN T-codes.Tbl_name  = LC_New_TblName.
+   DO WITH FRAME MAIN-FRAME:
+      btn_save:SENSITIVE  = FALSE .
+      btn_load:SENSITIVE  = FALSE .
+   END.
+   
+END PROCEDURE.
+
+/*  AFTER  ADDING a MAIN -----------------------------*/
+PROCEDURE MAIN-AFTER-ADD:
+   DO WITH FRAME MAIN-FRAME:
+      btn_save:SENSITIVE  = TRUE .
+      btn_load:SENSITIVE  = TRUE .
+   end.
+   LL_TCodes_changed = TRUE. /*used to make button "save" sensitive*/
+   
+   CREATE T-IniFile.
+   IF T-codes.code = "" THEN
+        ASSIGN T-IniFile.T_parameter_line = ";" + T-codes.ENG_FULL.
+   ELSE
+        ASSIGN T-IniFile.T_parameter_line = T-codes.code + "=" + CHR(34) + T-codes.ENG_FULL + CHR(34).
+   ASSIGN T-IniFile.T_parameter_seq  = INTEGER(LC_New_EngShort).
+   
+   {&OPEN-QUERY-INI-BRW}
+   return "".
+END PROCEDURE.
+
+/*  BEFORE EDITING a MAIN ----------------------------*/
+PROCEDURE MAIN-PRE-EDIT:
+    LC_OldValue = T-codes.Eng_full.
+    DO WITH FRAME MAIN-FRAME:
+      btn_save:SENSITIVE  = FALSE .
+      btn_load:SENSITIVE  = FALSE .
+   END.
+END PROCEDURE.
+
+/*  AFTER  EDITING a MAIN ----------------------------*/
+PROCEDURE MAIN-AFTER-EDIT:
+
+   FIND FIRST T-IniFile WHERE T-IniFile.T_parameter_seq = INTEGER(T-codes.eng_short) NO-LOCK NO-ERROR.
+   IF SUBSTRING(TRIM(T-IniFile.T_Parameter_Line),1,1) = ";" THEN DO:
+      ASSIGN T-IniFile.T_Parameter_Line = ";" + T-codes.Eng_full.
+   END.
+   ELSE IF(INDEX(T-IniFile.T_Parameter_Line, "=") > 0) THEN DO:
+        ASSIGN T-IniFile.T_Parameter_Line =  ENTRY(1,T-IniFile.T_Parameter_Line,"=") + "=" + CHR(34) + T-codes.Eng_full + CHR(34) /*REPLACE(T-IniFile.T_Parameter_Line,LC_OldValue,T-codes.Eng_full)*/ .
+   END.
+   REPOSITION INI-BRW TO RECID RECID(T-IniFile) NO-ERROR.
+
+   DO WITH FRAME MAIN-FRAME:
+      btn_save:SENSITIVE  = TRUE .
+      btn_load:SENSITIVE  = TRUE .
+   END.
+   LL_TCodes_changed = TRUE.
+END PROCEDURE.
+
+/*  BEFORE DELETING a MAIN ---------------------------*/
+PROCEDURE MAIN-PRE-DELETE:
+   LI_DeletedRec = INTEGER (T-codes.Eng_short).
+END PROCEDURE.
+
+/*  AFTER  DELETING a MAIN----------------------------*/
+PROCEDURE MAIN-AFTER-DELETE:
+   FIND FIRST T-IniFile WHERE T-IniFile.T_parameter_seq = LI_DeletedRec NO-LOCK NO-ERROR.
+   IF AVAILABLE T-IniFile THEN DO:
+      DELETE T-IniFile.
+   END.
+   DO WITH FRAME MAIN-FRAME:
+      btn_save:SENSITIVE  = TRUE .
+   END.
+   LL_TCodes_changed = TRUE.
+END PROCEDURE.           
+
+/*  BEFORE CLOSING THIS-PROCEDURE --------------------*/
+PROCEDURE MAIN-CLOSE-CODE:
+
+END PROCEDURE.
+
+/* EOF */

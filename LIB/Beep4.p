@@ -1,0 +1,23 @@
+
+DEF VAR intRC AS INT    NO-UNDO.
+
+RUN Beep (300, 2000, OUTPUT intRC).
+RUN winapi\Sleep.p (600).
+RUN Beep (300, 2000, OUTPUT intRC).
+RUN winapi\Sleep.p (600).
+RUN Beep (300, 2000, OUTPUT intRC).
+RUN winapi\Sleep.p (600).
+RUN Beep (300, 2000, OUTPUT intRC).
+
+/*
+IF intRC  > 0 THEN
+   MESSAGE "It Worked" VIEW-AS ALERT-BOX.
+ELSE
+   MESSAGE "It Failed" VIEW-AS ALERT-BOX.
+*/
+
+PROCEDURE Beep EXTERNAL "KERNEL32.DLL":
+   DEF INPUT  PARAMETER intFrequency AS LONG.
+   DEF INPUT  PARAMETER intDuration  AS LONG.
+   DEF RETURN PARAMETER intRC        AS LONG.
+END PROCEDURE.

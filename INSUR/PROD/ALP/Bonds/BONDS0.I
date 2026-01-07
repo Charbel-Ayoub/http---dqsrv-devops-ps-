@@ -1,0 +1,20 @@
+
+define temp-table t-bonds no-undo
+          Field BON_PRID        as CHAR  FORMAT "X(7)"
+          Field BON_PROD        as CHAR  FORMAT "X(10)"
+          Field BON_CURR        as CHAR  FORMAT "X(2)"
+          Field BON_ISSD        as CHAR  FORMAT "X(8)"
+          Field BON_PRND        as CHAR  FORMAT "X(8)"
+          Field BON_EFFD        as CHAR  FORMAT "X(8)"
+          Field BON_MATD        as CHAR  FORMAT "X(8)"
+          Field BON_INIT        as CHAR  FORMAT "X(12)"
+          Field BON_AMT         as CHAR  FORMAT "X(12)"
+          Field BON_STAT        as CHAR  FORMAT "X(1)"
+          Field BON_SDAT        as CHAR  FORMAT "X(8)"
+          Field BON_SEQ         as CHAR  FORMAT "X(8)"
+          Field BON_SAMT        as CHAR  FORMAT "X(12)"
+          Field BON_RAMT        as CHAR  FORMAT "X(12)"
+          Field BON_NOTE        as CHAR  FORMAT "X(50)"
+          Field BON_NREF        as CHAR  FORMAT "X(15)"
+          Field BON_POLNBR      as CHAR  FORMAT "X(15)"
+          .

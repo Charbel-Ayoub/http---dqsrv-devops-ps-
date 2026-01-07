@@ -1,0 +1,166 @@
+/*---------------------------------------------------------------------
+     TEMPLATE: TBLMAINT.W
+       AUTHOR: DATA QUEST - Nabil J. Salloum
+         DATE: October 11, 1995.
+         File: acc\gl\accounts.msc
+----------------------------------------------------------------------*/
+
+/*  BEFORE the MAIN ----------------------------------*/
+PROCEDURE MAIN-START-CODE:
+
+END PROCEDURE.
+
+/*  BEFORE Running Enable_UI in the MAIN-BLOCK -------*/
+PROCEDURE BEFORE-ENABLE_UI:
+
+END PROCEDURE.
+
+/*  AFTER Running Enable_UI in the MAIN-BLOCK --------*/
+PROCEDURE AFTER-ENABLE_UI:
+
+END PROCEDURE.
+
+/*  BEFORE DISPLAYING &LIST-1 IN MAIN-FRAME ----------*/
+PROCEDURE PRE-MAIN-DISPLAY:
+   Assign LD_FC-Bal  = 0
+          LD_LC-Bal  = 0
+          LD_CC-Bal  = 0
+          LD_Rate    = 0
+          LD_CC_Rate = 0.
+   IF AVAILABLE ACCOUNTS THEN
+      DO WITH FRAME MAIN-FRAME:
+         FIND CHART OF ACCOUNTS NO-LOCK NO-ERROR.
+         FIND CURRENCY OF CHART NO-LOCK NO-ERROR.
+         Assign  LC_GLDesc    = CHART.GL_DESC
+                 LC_ChartDesc = CHART.GL_DESC
+                 LD_FC-Bal:LABEL  = CURRENCY.Cur_Short
+                 LD_Rate:LABEL    = CURRENCY.Cur_Short + " v/s " + CY_LC_Short
+                 LD_CC-Bal:LABEL  = CY_CC_Short
+                 LD_CC_Rate:LABEL = CY_CC_Short + " v/s " + CY_LC_Short
+                 LC_CurDesc = IF AVAILABLE CURRENCY THEN CURRENCY.Cur_Desc
+                                                    ELSE "Error"
+                 LC_Cur-Desc = lc_CurDesc
+                 LC_SOAFrq   = ACCOUNTS.SOA_Frq.
+                 
+         FIND TPACCTF WHERE TPACCTF.Fiscal_Year = GC_Fiscal
+                        AND TPACCTF.PIN = ACCOUNTS.PIN
+                        AND TPACCTF.PIN_SEQ = ACCOUNTS.PIN_SEQ
+                            NO-LOCK NO-ERROR.
+         IF AVAILABLE TPACCTF THEN DO:
+            Assign LD_FC-Bal = TPACCTF.FC_Credit[14] - TPACCTF.FC_Debit[14]
+                   LD_LC-Bal = TPACCTF.LC_Credit[14] - TPACCTF.LC_Debit[14]
+                   LD_CC-Bal = TPACCTF.CC_Credit[14] - TPACCTF.CC_Debit[14]
+                   LD_Rate   = (IF CHART.Cur_Code = CY_LC_Code
+                                   THEN 1 
+                                   ELSE Round(ABSOLUTE(LD_LC-Bal / LD_FC-Bal), 2))
+                   LD_CC_Rate = Round(ABSOLUTE(LD_LC-Bal / LD_CC-Bal), 2).
+            IF LD_Rate = ?    THEN LD_Rate    = 0.
+            IF LD_CC_Rate = ? THEN LD_CC_Rate = 0.
+         END.
+         ELSE RUN MAIN-AFTER-ADD.
+
+      END.
+   ELSE
+         Assign  LC_GLDesc    = ""
+                 LC_ChartDesc = ""
+                 LC_Cur-Desc  = ""
+                 LC_CurDesc   = ""
+                 LC_SOAFrq    = "N".
+
+END PROCEDURE.
+
+/*  AFTER MOVE IN MAIN-UPDATE-FRAME ------------------*/
+PROCEDURE MAIN-AFTER-MOVE:
+
+   FIND CHART OF ACCOUNTS NO-LOCK NO-ERROR.
+   FIND CURRENCY OF CHART NO-LOCK NO-ERROR.
+   Assign  lc_GLDesc  = CHART.GL_DESC
+           li_UPIN    = Trim(STRING(LI_PIN, ">>>>>>9")) + "-" +
+                        STRING(ACCOUNTS.PIN_Seq, "99")
+           lc_CurDesc = IF AVAILABLE CURRENCY THEN CURRENCY.Cur_Desc
+                                              ELSE "Error".
+   FIND ADDRESS WHERE ADDRESS.PIN = LI_PIN
+                  AND ADDRESS.Adr_Seq = ACCOUNTS.Adr_Seq
+                      NO-LOCK NO-ERROR.
+   RUN Fill_Address.
+   ASSIGN EDITOR-2 = lc_Address
+          LC_SOAFrq = ACCOUNTS.SOA_Frq.
+   DISPLAY {&MAIN-DISPLAY}
+      WITH FRAME MAIN-UPDATE-FRAME.
+END PROCEDURE.
+
+/*  BEFORE ADDING a MAIN -----------------------------*/
+PROCEDURE MAIN-PRE-ADD:
+     Assign ACCOUNTS.Acc_Name    = {incl\FullName.i}
+            ACCOUNTS.Acc_SDate   = TODAY
+            ACCOUNTS.Acc_Status  = no
+            ACCOUNTS.Adr_Seq     = 1
+            ACCOUNTS.Last_Trans  = TODAY
+            ACCOUNTS.Open_Date   = TODAY
+            ACCOUNTS.PIN         = LI_PIN
+            ACCOUNTS.SOA_Frq     = "N"
+            ACCOUNTS.SOA_Period  = MONTH(TODAY) - 1
+            ACCOUNTS.User_No     = GI_Userno.
+     FIND LAST MAIN-BUFFER WHERE MAIN-BUFFER.PIN = LI_PIN NO-LOCK NO-ERROR.
+     IF AVAILABLE MAIN-BUFFER
+        THEN ACCOUNTS.PIN_Seq = MAIN-BUFFER.PIN_Seq + 1.
+        ELSE ACCOUNTS.PIN_Seq = 1.
+END PROCEDURE.
+
+/*  AFTER  ADDING a MAIN -----------------------------*/
+PROCEDURE MAIN-AFTER-ADD:
+   DEF VAR i AS INT NO-UNDO.
+
+   CREATE TPACCTF.
+   Assign TPACCTF.PIN           = ACCOUNTS.PIN
+          TPACCTF.PIN_Seq       = ACCOUNTS.PIN_Seq
+          TPACCTF.Fiscal_Year   = GC_Fiscal
+          TPACCTF.FC_Credit     = 0
+          TPACCTF.FC_Debit      = 0
+          TPACCTF.LC_Credit     = 0
+          TPACCTF.LC_Debit      = 0
+          TPACCTF.CC_Debit      = 0
+          TPACCTF.CC_Credit     = 0.
+END PROCEDURE.
+
+/*  BEFORE EDITING a MAIN ----------------------------*/
+PROCEDURE MAIN-PRE-EDIT:
+   ASSIGN ACCOUNTS.SOA_Frq = LC_SOAFrq.
+END PROCEDURE.
+
+/*  AFTER  EDITING a MAIN ----------------------------*/
+PROCEDURE MAIN-AFTER-EDIT:
+   
+END PROCEDURE.
+
+/*  BEFORE DELETING a MAIN ---------------------------*/
+PROCEDURE MAIN-PRE-DELETE:
+   DEF VAR i AS INT NO-UNDO.
+   
+   LI_WORK = INTEGER(GC_Fiscal) - 4.
+   IF CAN-FIND(FIRST GLDOCDET WHERE GLDOCDET.PIN = LI_PIN AND
+                     GLDOCDET.PIN_Seq = ACCOUNTS.PIN_Seq) THEN
+      {incl\MsgErr.i "GL0008"}
+   REPEAT i = LI_WORK TO INTEGER(GC_Fiscal):
+      FOR EACH TPACCTF WHERE TPACCTF.Fiscal_Year = STRING(i, "9999")
+                         AND TPACCTF.PIN    = LI_PIN
+                         AND TPACCTF.PIN_Seq = ACCOUNTS.PIN_Seq:
+          DELETE TPACCTF.
+      END.
+   END.
+   RETURN "".
+
+END PROCEDURE.
+
+/*  AFTER  DELETING a MAIN----------------------------*/
+PROCEDURE MAIN-AFTER-DELETE:
+
+END PROCEDURE.
+
+
+/*  BEFORE CLOSING THIS-PROCEDURE --------------------*/
+PROCEDURE MAIN-CLOSE-CODE:
+
+END PROCEDURE.
+
+/* EOF */

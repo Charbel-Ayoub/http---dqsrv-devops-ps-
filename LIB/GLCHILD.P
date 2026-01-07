@@ -1,0 +1,23 @@
+/*---------------------------------------------------------------------
+         File: lib\GL-Child.p
+       AUTHOR: Nabil J. Salloum
+         DATE: August 1, 1996
+      Purpose: Build a List of a G/L Children
+         Note: Recursive Logic.
+----------------------------------------------------------------------*/
+
+DEF INPUT  PARAMETER P_GLNO LIKE CHART.GL_NO.
+DEF OUTPUT PARAMETER P_GLLIST AS CHAR.
+
+DEF VAR LC_GLLIST AS CHAR NO-UNDO.
+
+FOR EACH CHART WHERE GL_PARENT = P_GLNO NO-LOCK:
+    IF CHART.GL_Detail OR GL_3rdParty
+       THEN LC_GLLIST = CHART.GL_NO.
+       ELSE RUN lib\GLChild.p (CHART.GL_NO, OUTPUT LC_GLLIST).
+    P_GLLIST = P_GLLIST + "," + LC_GLLIST.
+END.
+
+Assign P_GLLIST = substr(P_GLLIST,2).
+
+RETURN "".

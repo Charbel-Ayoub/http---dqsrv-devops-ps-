@@ -1,0 +1,24 @@
+[OPTIONS]
+ROOT = F:\LIMS28\HLP
+COMPRESS = FALSE
+WARNING = 3
+REPORT = 1
+ERRORLOG = F:\LIMS28\HLP\IMS2.ERR
+TITLE = ims-h00.hlx
+MULTIKEY = M
+
+[CONFIG]
+CreateButton("B-Exit","Exit","Exit()")
+
+
+[WINDOWS]
+main=,
+
+[BITMAPS]
+DQLOGO.BMP
+
+[FILES]
+ims-h00.RTF
+
+[MAP]
+#include <IMS-H00.H>

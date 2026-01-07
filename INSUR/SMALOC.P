@@ -1,0 +1,35 @@
+/* ----------------------------------------------------------
+         File:  insur\SMALoc.p
+  Description:  Validate SMA Address Location
+   Parameters:  INPUT       PC_Code
+  -----------------------------------------------------------*/
+               
+DEF INPUT-OUTPUT PARAMETER P_Code   AS  CHAR NO-UNDO.
+DEF VAR    LL_Answer AS LOG   INIT yes NO-UNDO.
+DEF VAR    LL_Repeat AS LOG   INIT yes NO-UNDO.
+DEF VAR    LC_Result AS CHAR           NO-UNDO.
+DEF VAR    LC_Code   AS CHAR           NO-UNDO.
+
+ASSIGN LC_Code = P_Code.
+REPEAT WHILE LL_Repeat:
+   FIND LOCATION WHERE LOCATION.Loc_Code = LC_Code NO-LOCK NO-ERROR.
+   IF NOT AVAILABLE LOCATION THEN DO:
+      MESSAGE "Invalid Location Code" SKIP
+              "Would you like to Search for Code?" SKIP
+         VIEW-AS ALERT-BOX QUESTION BUTTONS YES-NO
+       UPDATE LL_Answer.
+      IF NOT LL_Answer THEN DO:
+         LC_Result = "ERROR".
+         LEAVE.
+      END.
+      RUN help\Location.w (no, "", INPUT-OUTPUT LC_Code).
+      IF NUM-ENTRIES(LC_Code) > 1 THEN
+         LC_Code = ENTRY(1,LC_Code).
+   END.
+   ELSE DO:
+      ASSIGN P_Code = LC_Code
+             LC_Result = "(" + LOCATION.Latin_Name + ")".
+      LEAVE.
+   END.
+END. /* REPEAT */
+RETURN LC_Result.

@@ -1,0 +1,884 @@
+/*
+   Validate Kynetic Product routine
+*/
+
+DEF INPUT PARAMETER   PC_SELF     AS CHAR     NO-UNDO.
+DEF OUTPUT PARAMETER  PC_MESSAGE  AS CHAR     NO-UNDO.
+
+{INSUR\PROD\ALPSTR.I "SHARED"}
+{INSUR\PROD\ALP\kyncvrs.i}
+{INSUR\PROD\ALP\kyn-prfnd.i}
+{INSUR\PROD\ALP\kyn-smaalp.i}
+{INSUR\PROD\ALP\kyn-ALPINS1.i}
+{INSUR\PROD\ALP\kyn-ALPINS2.i}
+{INSUR\PROD\ALP\kyn-ALPINS3.i}
+
+DEFINE SHARED TEMP-TABLE T-POLCOM       NO-UNDO LIKE POLCOM.
+/* DEFINE SHARED TEMP-TABLE T-ALPINS1      NO-UNDO LIKE ALPINS. */
+/* DEFINE SHARED TEMP-TABLE T-ALPINS2      NO-UNDO LIKE ALPINS. */
+DEFINE SHARED TEMP-TABLE T-POLSPCL      NO-UNDO LIKE POLSPCL.
+DEFINE SHARED TEMP-TABLE T-ALPDPND      NO-UNDO LIKE ALPDPND.
+
+DEF BUFFER B-T-ALPDPND FOR T-ALPDPND.
+DEF BUFFER B-ALPINSCVR FOR ALPINSCVR.
+
+DEF VAR LC_MESSAGE      AS CHAR     NO-UNDO.
+DEF VAR LC_RUN          AS CHAR     NO-UNDO.
+DEF VAR LL_Amendment    AS LOG      NO-UNDO.
+DEF VAR iNbrPayments    AS INT      NO-UNDO.
+DEF VAR dMinPremium     AS DEC      NO-UNDO.
+DEF VAR dMaxPremium     AS DEC      NO-UNDO.
+DEF VAR LI_COUNT        AS INT      NO-UNDO.
+DEF VAR LD_PERCA        AS DEC      NO-UNDO.
+DEF VAR LD_DATE         AS DATE     NO-UNDO.
+DEF VAR LD_SHARES       AS DEC      NO-UNDO.
+DEF VAR LI_WORK         AS INT      NO-UNDO.
+DEF VAR LC_WORK         AS CHAR     NO-UNDO.
+
+FIND FIRST T-POLCOM  NO-WAIT NO-ERROR.
+FIND FIRST T-SMAALP  NO-WAIT NO-ERROR.
+FIND FIRST T-ALPINS1 NO-WAIT NO-ERROR.
+FIND FIRST T-ALPINS2 NO-WAIT NO-ERROR.
+FIND FIRST T-ALPINS3 NO-WAIT NO-ERROR.
+FIND FIRST T-STRALP  NO-WAIT NO-ERROR.
+
+ASSIGN LC_MESSAGE = ""
+       LL_Amendment = ( T-POLCOM.Rec_Type = "0" AND T-SMAALP.plamd).
+
+
+IF PC_SELF <> "" THEN DO:
+   ASSIGN LC_RUN = "VALIDATE-" + TRIM(PC_SELF).
+   RUN VALUE(LC_RUN).
+   RETURN "".
+END.
+
+ASSIGN LC_RUN = "VALIDATE-" + TRIM(T-STRALP.PrefixCode).
+RUN VALUE(LC_RUN).
+
+RETURN "".
+/*
+
+*/
+PROCEDURE VALIDATE-KMP:
+    RUN VALIDATE-KYN2.
+RETURN "".
+END PROCEDURE.
+
+PROCEDURE VALIDATE-KYN1:
+    RUN VALIDATE-KYN2.
+RETURN "".
+END PROCEDURE.
+
+PROCEDURE VALIDATE-KYN0:
+    RUN VALIDATE-T-POLCOM.Anl_Premium.
+    RUN VALIDATE-T-POLCOM.Net_Frq.
+    RUN VALIDATE-T-SMAALP.varrate.     
+    RUN VALIDATE-T-SMAALP.BST_AMT.     
+    RUN VALIDATE-T-SMAALP.Annuity_year.
+    RUN VALIDATE-T-SMAALP.CntrPrd.  
+    RUN VALIDATE-T-SMAALP.GrpPolicy.
+    RUN VALIDATE-T-BENEFICIARY.
+    RUN VALIDATE-T-SMAALP.PRMFND.
+    RUN VALIDATE-T-SMAALP.PTD_pct_dth.
+    RUN VALIDATE-t-alpins1.ADD_SUBRYR.
+    RUN VALIDATE-t-alpins2.ADD_SUBRYR.
+    RUN VALIDATE-KYN-GENERAL.
+RETURN "".
+END PROCEDURE.
+
+PROCEDURE VALIDATE-KYN2:
+    RUN VALIDATE-T-SMAALP.PRMPCT.
+    RUN VALIDATE-T-POLCOM.Anl_Premium.
+    RUN VALIDATE-T-POLCOM.Net_Frq.
+    RUN VALIDATE-T-SMAALP.varrate.     
+    RUN VALIDATE-T-SMAALP.BST_AMT.     
+    RUN VALIDATE-T-SMAALP.Annuity_year.
+    RUN VALIDATE-T-SMAALP.CvrA_pct. 
+    RUN VALIDATE-T-SMAALP.CntrPrd.  
+    RUN VALIDATE-T-SMAALP.CvrB_mth. 
+    RUN VALIDATE-T-SMAALP.MAX_CHILD.
+    RUN VALIDATE-T-SMAALP.ACC_PCT.
+    RUN VALIDATE-T-SMAALP.WAR_PCT.
+    RUN VALIDATE-T-ALPDPND.Dp_CvrC_pct.
+    RUN VALIDATE-T-ALPDPND.Dp_age.
+    RUN VALIDATE-T-BENEFICIARY.
+    RUN VALIDATE-T-SMAALP.PRMFND.
+    RUN VALIDATE-T-SMAALP.PTD_pct_dth.
+    RUN VALIDATE-T-ALPINS1.ADD_SUBRYR.
+    RUN VALIDATE-T-ALPINS2.ADD_SUBRYR.
+    RUN VALIDATE-T-SMAALP.TRMP_PRD.
+    RUN VALIDATE-T-ALPINS3.TRMAGE.
+    RUN VALIDATE-KYN-GENERAL.
+END PROCEDURE.
+
+PROCEDURE VALIDATE-KUN1:
+    RUN VALIDATE-T-SMAALP.PRMPCT. 
+    RUN VALIDATE-T-POLCOM.Anl_Premium.
+    RUN VALIDATE-T-POLCOM.Net_Frq.
+    RUN VALIDATE-T-SMAALP.varrate. 
+    RUN VALIDATE-T-SMAALP.Annuity_year.
+    RUN VALIDATE-T-SMAALP.CntrPrd.
+    RUN VALIDATE-T-SMAALP.ACC_AMT.
+    RUN VALIDATE-T-SMAALP.WAR_AMT.
+    RUN VALIDATE-T-ALPDPND.Dp_age.
+    RUN VALIDATE-T-BENEFICIARY.
+    RUN VALIDATE-T-SMAALP.PRMFND.
+    RUN VALIDATE-t-alpins1.ADD_SUBRYR.
+    RUN VALIDATE-t-alpins2.ADD_SUBRYR.
+    RUN VALIDATE-KYN-GENERAL.
+END PROCEDURE.
+
+PROCEDURE VALIDATE-TRM2:
+    RUN VALIDATE-T-POLCOM.Anl_Premium.
+    RUN VALIDATE-T-POLCOM.Net_Frq.
+    RUN VALIDATE-T-SMAALP.Annuity_year.
+    RUN VALIDATE-T-SMAALP.CntrPrd.
+    RUN VALIDATE-T-SMAALP.PayPrd.
+    RUN VALIDATE-T-SMAALP.CVRA_VAR.
+    RUN VALIDATE-T-SMAALP.WAR_PCT.
+    RUN VALIDATE-T-BENEFICIARY.
+    RUN VALIDATE-T-SMAALP.CvrA_amt.
+    /*RUN VALIDATE-T-SMAALP.PRMFND.*/
+    RUN VALIDATE-t-alpins1.ADD_SUBRYR.
+    RUN VALIDATE-t-alpins2.ADD_SUBRYR.
+    RUN VALIDATE-KYN-GENERAL.
+END PROCEDURE.
+
+PROCEDURE VALIDATE-T-SMAALP.PRMPCT:
+        IF T-SMAALP.PrmPct <> 0 THEN do:
+            IF T-SMAALP.PrmPct > t-stralp.MaxPrmRate THEN DO:
+                 RUN SETMessage ("Maximum Premium % Is: " + TRIM(STRING(T-STRALP.MaxPrmRate,">>9.99 %"))).
+                 IF PC_SELF <> "" THEN RETURN "".
+            END.
+        END.
+/*        ELSE DO:
+            RUN SETMessage ("Premium % Can Not Be Zero").
+            IF PC_SELF <> "" THEN RETURN "".
+        END.*/
+END.
+
+PROCEDURE VALIDATE-T-POLCOM.Anl_Premium:
+    IF T-POLCOM.Anl_Premium <> 0 THEN DO:
+       IF T-STRALP.MinRegularPrmYear <> 0 AND T-POLCOM.Anl_Premium < T-STRALP.MinRegularPrmYear THEN DO:
+          RUN SETMESSAGE ("Annual Premium Cannot be < " + TRIM(STRING(T-STRALP.MinRegularPrmYear))).
+          IF PC_SELF <> "" THEN RETURN "".
+       END.
+       IF T-STRALP.MaxRegularPrmYear <> 0 AND NOT LL_Amendment AND T-POLCOM.Anl_Premium > T-STRALP.MaxRegularPrmYear THEN DO:
+          RUN SETMESSAGE ("Annual Premium Cannot be > " + TRIM(STRING(T-STRALP.MaxRegularPrmYear))).
+          IF PC_SELF <> "" THEN RETURN "".
+       END.
+    END.
+END.
+
+PROCEDURE VALIDATE-T-SMAALP.GrpPolicy:
+    IF TRIM(T-SMAALP.GrpProduct) = "" AND T-SMAALP.GrpPolicy = 0 THEN RETURN "".
+    FIND PRODUCT WHERE PRODUCT.Product = T-SMAALP.GrpProduct NO-LOCK NO-ERROR.
+    IF AVAILABLE PRODUCT THEN DO:
+        DEF BUFFER B-POLCOM FOR POLCOM.
+        
+        FIND B-POLCOM WHERE B-POLCOM.Rec_Type  = "1"
+                        AND B-POLCOM.Product   = T-SMAALP.GrpProduct
+                        AND B-POLCOM.Policy_No = T-SMAALP.GrpPolicy NO-LOCK NO-ERROR.
+        IF AVAILABLE B-POLCOM THEN DO:
+            IF B-POLCOM.STATUS_CODE = "I" THEN DO:
+                RUN INSUR\PROD\ALPGETSTR.P (B-POLCOM.PRODUCT,B-POLCOM.STR_NO,"PrefixCode",B-POLCOM.CUR_CODE,OUTPUT LC_Work).        
+                IF TRIM(LC_Work) <> {&SAFIR_PLAN} THEN DO:
+                    RUN SetMessage ("Product must be SAFIR PLAN.").
+                    IF PC_SELF <> "" THEN RETURN "".    
+                END.
+            END.
+            ELSE DO:
+                RUN SetMessage ("Related Policy " + b-polcom.product + "/" + STRING(b-polcom.policy_no) + "  should be Inforce.").
+                IF PC_SELF <> "" THEN RETURN "".                    
+            END.
+        END.
+        ELSE DO:     
+            RUN SetMessage ("Invalid Related Policy No.").
+            IF PC_SELF <> "" THEN RETURN "".                                
+        END.
+    END.
+    ELSE DO:     
+        RUN SetMessage ("Invalid Related Product Name.").
+        IF PC_SELF <> "" THEN RETURN "".    
+    END.    
+END.
+
+PROCEDURE VALIDATE-T-SMAALP.CvrA_amt:
+    IF T-SMAALP.CvrA_amt <= 0 THEN DO:
+        RUN SETMessage ("Capital Can Not Be Less or equal Zero").
+        IF PC_SELF <> "" THEN RETURN "".
+    END.
+    IF T-STRALP.TermLifePlan THEN DO:
+
+        IF  T-STRALP.TrmMinSumIns <> 0 AND T-SMAALP.CvrA_amt < T-STRALP.TrmMinSumIns THEN DO:
+            RUN SETMESSAGE ("Capital Amount Cannot be < " + TRIM(STRING(T-STRALP.TrmMinSumIns))).
+            IF PC_SELF <> "" THEN RETURN "".
+        END.
+        IF  T-STRALP.TrmMaxSumIns <> 0 AND T-SMAALP.CvrA_amt > T-STRALP.TrmMaxSumIns THEN DO:
+            RUN SETMESSAGE ("Capital Amount Cannot be > " + TRIM(STRING(T-STRALP.TrmMaxSumIns))).
+            IF PC_SELF <> "" THEN RETURN "".
+        END.
+
+    END.
+
+END PROCEDURE.
+
+PROCEDURE VALIDATE-T-POLCOM.Net_Frq:
+    IF T-POLCOM.Net_Frq <> 0 THEN DO: 
+       CASE T-POLCOM.Pay_Frq:
+            WHEN "Y" THEN ASSIGN iNbrPayments = 1
+                                 dMinPremium  = T-STRALP.MinRegularPrmYear
+                                 dMaxPremium  = T-STRALP.MaxRegularPrmYear.
+            WHEN "H" THEN ASSIGN iNbrPayments = 2
+                                 dMinPremium  = T-STRALP.MinRegularPrmHalfYear
+                                 dMaxPremium  = T-STRALP.MaxRegularPrmHalfYear.
+            WHEN "Q" THEN ASSIGN iNbrPayments = 4
+                                 dMinPremium  = T-STRALP.MinRegularPrmQuarter
+                                 dMaxPremium  = T-STRALP.MaxRegularPrmQuarter.
+            WHEN "M" THEN ASSIGN iNbrPayments = 12
+                                 dMinPremium  = T-STRALP.MinRegularPrmMonth
+                                 dMaxPremium  = T-STRALP.MaxRegularPrmMonth.
+            WHEN "S" THEN ASSIGN iNbrPayments = 1
+                                 dMinPremium  = T-STRALP.MinSinglePrem
+                                 dMaxPremium  = T-STRALP.MaxSinglePrem.
+       END.
+       IF dMinPremium > 0 AND T-POLCOM.Net_Frq < dMinPremium THEN DO:
+              RUN SetMessage ("Frequency Premium Cannot be < " + TRIM(STRING(dMinPremium))).
+              IF PC_SELF <> "" THEN RETURN "".
+       END.
+       IF dMaxPremium > 0 AND NOT LL_Amendment AND T-POLCOM.Net_Frq > dMaxPremium THEN DO:
+          RUN SetMessage ("Frequency Premiu m Cannot be > " + TRIM(STRING(dMaxPremium))).
+          IF PC_SELF <> "" THEN RETURN "".
+       END.
+    END.
+END.
+
+PROCEDURE VALIDATE-T-SMAALP.varrate:
+        IF T-STRALP.MinVarRate <> 0 AND T-SMAALP.VarRate < T-STRALP.MinVarRate THEN DO:
+          RUN SETMESSAGE ("Yearly Variaion Cannot Be Less Than " + TRIM(STRING(T-STRALP.MinVarRate,">>9.99 %"))).
+          IF PC_SELF <> "" THEN RETURN "".
+        END.
+        IF T-STRALP.MaxVarRate <> 0 AND T-SMAALP.VarRate > T-STRALP.MaxVarRate THEN DO:
+          RUN SETMESSAGE ("Yearly Variaion Cannot Be Greater Than " + TRIM(STRING(T-STRALP.MaxVarRate,">>9.99 %"))).
+          IF PC_SELF <> "" THEN RETURN "".
+        END.
+END.
+
+PROCEDURE VALIDATE-T-SMAALP.BST_AMT:
+       IF T-SMAALP.BST_AMT > 0 THEN DO:
+           IF T-STRALP.MinBooster > 0 AND T-SMAALP.BST_AMT < T-STRALP.MinBooster THEN DO:
+              RUN SetMessage ("Booster Amount Cannot Be Less Than " + TRIM(STRING(T-STRALP.MinBooster,">>>,>>>,>>>,>>9"))).
+              IF PC_SELF <> "" THEN RETURN "".
+           END.
+           IF T-STRALP.MaxBooster > 0 AND T-SMAALP.BST_AMT > T-STRALP.MaxBooster THEN DO:
+              RUN SetMessage ("Booster Amount Cannot Be Greater Than " + TRIM(STRING(T-STRALP.MaxBooster,">>>,>>>,>>>,>>9"))).
+              IF PC_SELF <> "" THEN RETURN "".
+           END.
+       END.
+END.
+
+PROCEDURE VALIDATE-T-SMAALP.Annuity_year:
+       IF T-SMAALP.Retir_opt = "A" THEN DO:
+           IF T-SMAALP.Annuity_year = 0 THEN DO:
+              RUN SetMessage ("Undefined Annuity Years").
+              IF PC_SELF <> "" THEN RETURN "".
+           END.
+           ELSE DO:
+              IF T-STRALP.MinAnnuityPrd > 0 AND T-SMAALP.Annuity_year < T-STRALP.MinAnnuityPrd THEN DO:
+                 RUN SetMessage ("Annuity Years Cannot Be Less Than " + TRIM(STRING(T-STRALP.MinAnnuityPrd,"99"))).
+                 IF PC_SELF <> "" THEN RETURN "".
+              END.
+              IF T-STRALP.MaxAnnuityPrd > 0 AND T-SMAALP.Annuity_year > T-STRALP.MaxAnnuityPrd THEN DO:
+                 RUN SetMessage ("Annuity Years Cannot Be Greater Than " + TRIM(STRING(T-STRALP.MaxAnnuityPrd,"99"))).
+                 IF PC_SELF <> "" THEN RETURN "".
+              END.
+           END.
+       END.
+END.
+
+PROCEDURE VALIDATE-T-SMAALP.CvrA_pct:
+        IF T-SMAALP.CvrA_pct < T-STRALP.CoverAMinPct THEN DO:
+            RUN SetMessage ("Cover A percentage Cannot Be Less Than " + TRIM(STRING(T-STRALP.CoverAMinPct,">>9.99 %"))).
+            IF PC_SELF <> "" THEN RETURN "".
+        END.
+END.
+
+PROCEDURE VALIDATE-T-SMAALP.CntrPrd:
+    DEF VAR LI_MIN      AS INT      NO-UNDO.
+    DEF VAR LI_MAX      AS INT      NO-UNDO.
+    
+    IF T-SMAALP.CntrPrd = 0 THEN DO:
+        RUN SetMessage ("Contract Period Can Not Be Zero"). 
+        IF PC_SELF <> "" THEN RETURN "".
+    END.
+    IF NOT LL_Amendment AND 
+       T-STRALP.MinCtrctPrd > 0 AND T-SMAALP.CntrPrd < T-STRALP.MinCtrctPrd THEN DO:
+       RUN SETMESSAGE("Contract Period Can Not Be Less Than : " + STRING(t-stralp.MinCtrctPrd,">>9")).
+       IF PC_SELF <> "" THEN RETURN "".
+    END.
+    IF T-STRALP.MaxCtrctPrd > 0 AND T-SMAALP.CntrPrd > T-STRALP.MaxCtrctPrd THEN DO:
+       RUN SETMESSAGE("Contract Period Can Not Be Greater Than : " + STRING(t-stralp.MaxCtrctPrd,">>9")).
+       IF PC_SELF <> "" THEN RETURN "".
+    END.
+    IF T-STRALP.EducationPlan THEN DO:
+        ASSIGN LI_MIN = 0
+               LI_MAX = 0.
+
+        FOR EACH T-ALPDPND NO-LOCK:
+              ASSIGN LI_MIN = MAX(LI_MIN,(T-ALPDPND.Dp_Schl_Term_Age - T-ALPDPND.Dp_age))
+                     LI_MAX = MAX(LI_MAX,(T-ALPDPND.Dp_Schl_Term_Age - T-ALPDPND.Dp_age + T-ALPDPND.Dp_unv_yr)).
+        END.
+        /*ASSIGN LI_MAX = LI_MAX - 1.*/
+
+        /*IF (LI_MAX + T-ALPINS1.INSAGE) > t-stralp.MaxTermAge THEN LI_MAX = (t-stralp.MaxTermAge - T-ALPINS1.INSAGE).*/
+
+        IF li_min > li_max THEN li_min = li_max.
+
+        IF T-SMAALP.CntrPrd <> LI_MIN AND T-SMAALP.CntrPrd <> LI_MAX AND T-SMAALP.CntrPrd <> (LI_MAX - 1) THEN DO:
+            RUN SETMESSAGE("Payment Period Must Be Either " + STRING(li_min) + " Or " + STRING(li_max)).
+            IF PC_SELF <> "" THEN RETURN "".
+        END.
+    END.
+END.    
+
+PROCEDURE VALIDATE-T-SMAALP.PayPrd:
+    IF T-SMAALP.PayPrd = 0 THEN DO:
+        RUN SETMESSAGE("Payment Period Cannot Be Zero").
+        IF PC_SELF <> "" THEN RETURN "".
+    END.
+    IF T-SMAALP.PayPrd > T-SMAALP.CntrPrd AND T-SMAALP.CntrPrd <> 0 THEN DO:
+        RUN SETMESSAGE("Payment Period Cannot Be Greater Than : " + STRING(T-SMAALP.CntrPrd,">>9")).
+        IF PC_SELF <> "" THEN RETURN "".
+    END.
+END PROCEDURE.
+
+PROCEDURE VALIDATE-T-SMAALP.CvrB_mth:
+        IF T-SMAALP.CvrB_pct <> 0 AND T-SMAALP.CvrB_mth = 0 THEN DO:
+            RUN SetMessage ("Cover B Period Can Not Be Zero"). 
+            IF PC_SELF <> "" THEN RETURN "".
+        END.
+END.
+
+PROCEDURE VALIDATE-T-SMAALP.MAX_CHILD:
+        IF T-SMAALP.Cvrc_pct <> 0 AND T-SMAALP.MAX_CHILD = 0 THEN DO:
+            RUN SetMessage ("Cover C Maximum Age Can Not Be Zero"). 
+            IF PC_SELF <> "" THEN RETURN "".
+        END.
+END.
+
+PROCEDURE VALIDATE-T-SMAALP.ACC_PCT:
+        IF T-SMAALP.CVR_DTHACC THEN DO:
+            IF T-SMAALP.ACC_PCT = 0 THEN DO:
+                RUN SetMessage ("Accident Rate Can Not Be Zero"). 
+                IF PC_SELF <> "" THEN RETURN "".
+            END.
+            IF T-SMAALP.ACC_PCT > T-STRALP.AccdMaxSumPct THEN DO:
+               RUN SetMessage ("Rate Must Be Less or equal to " + TRIM(STRING(T-STRALP.AccdMaxSumPct,">>9.99 %"))). 
+               IF PC_SELF <> "" THEN RETURN "".
+            END.
+        END.
+end.    
+
+PROCEDURE VALIDATE-T-SMAALP.CVRA_VAR:
+    IF T-SMAALP.CvrA_Decreasing AND T-SMAALP.CVRA_VAR = 0 THEN DO:
+        RUN SetMessage ("Decreasing Rate Can Not Be Zero"). 
+        IF PC_SELF <> "" THEN RETURN "".
+    END.
+end. 
+
+PROCEDURE VALIDATE-T-SMAALP.WAR_PCT:
+        IF T-SMAALP.CVR_DTHWAR THEN DO:
+            IF T-SMAALP.WAR_PCT = 0 THEN DO:
+                RUN SetMessage ("War Rate Can Not Be Zero"). 
+                IF PC_SELF <> "" THEN RETURN "".
+            END.
+        END.
+END.
+
+PROCEDURE VALIDATE-T-SMAALP.ACC_AMT:
+        IF T-SMAALP.CVR_DTHACC THEN DO:
+            IF T-SMAALP.ACC_AMT = 0 THEN DO:
+                RUN SetMessage ("Accident Amount Can Not Be Zero"). 
+                IF PC_SELF <> "" THEN RETURN "".
+            END.
+            IF T-STRALP.AccdMaxAmt <> 0 AND T-SMAALP.ACC_amT > T-STRALP.AccdMaxAmt THEN DO:
+               RUN SetMessage ("Accident Amount Must Be Less or equal to " + TRIM(STRING(T-STRALP.AccdMaxAmt,">>>,>>>,>>>,>>9.99"))). 
+               IF PC_SELF <> "" THEN RETURN "".
+            END.
+        END.
+end.    
+
+PROCEDURE VALIDATE-T-SMAALP.WAR_AMT:
+        IF T-SMAALP.CVR_DTHWAR THEN DO:
+            IF T-SMAALP.WAR_AMT = 0 THEN DO:
+                RUN SetMessage ("War Amount Can Not Be Zero"). 
+                IF PC_SELF <> "" THEN RETURN "".
+            END.
+            IF T-STRALP.WarMaxAmt <> 0 AND T-SMAALP.ACC_amT > T-STRALP.WarMaxAmt THEN DO:
+               RUN SetMessage ("War Amount Must Be Less or equal to " + TRIM(STRING(T-STRALP.WarMaxAmt,">>>,>>>,>>>,>>9.99"))). 
+               IF PC_SELF <> "" THEN RETURN "".
+            END.
+        END.
+END.
+
+PROCEDURE VALIDATE-T-ALPDPND.Dp_CvrC_pct:
+        ASSIGN LD_PERCA = 0.
+        FOR EACH B-T-ALPDPND:
+            ASSIGN LD_PERCA = LD_PERCA + B-T-ALPDPND.Dp_CvrC_pct.
+        END.
+        IF LD_PERCA > T-SMAALP.Cvrc_pct THEN DO:
+           RUN SETMESSAGE ("Dependand Maximum Total % should not exceed: " + TRIM(STRING(T-SMAALP.Cvrc_pct,">>9"))). 
+           IF PC_SELF <> "" THEN RETURN "".
+        END.
+        IF pc_self = "" AND LD_PERCA <> T-SMAALP.Cvrc_pct THEN DO:
+           RUN SETMESSAGE ("Dependand Total % should be equal to: " + TRIM(STRING(T-SMAALP.Cvrc_pct,">>9"))). 
+        END.
+END.
+
+PROCEDURE VALIDATE-T-ALPDPND.Dp_age:
+    FOR EACH B-T-ALPDPND:
+        IF B-T-ALPDPND.Dp_Name = "" THEN DO:
+            RUN SETMESSAGE("Missing Dependant Name.").
+        END.
+        IF B-T-ALPDPND.Dp_age > B-t-ALPDPND.Dp_Schl_Term_Age THEN DO:
+           RUN SETMESSAGE (TRIM(B-T-ALPDPND.DP_NAME) + " age should not exceed: " + TRIM(STRING(B-T-ALPDPND.Dp_Schl_Term_Age,">9"))). 
+        END.
+        IF B-T-ALPDPND.Dp_DoBirth > TODAY OR B-T-ALPDPND.Dp_DoBirth < 01/01/1900 OR B-T-ALPDPND.Dp_DoBirth = ? THEN DO:
+           RUN SETMESSAGE (TRIM(B-T-ALPDPND.DP_NAME) + " has an invalid date of birth ?"). 
+        END.
+        /*IF TRIM(T-STRALP.PrefixCode) = "KUN1" THEN DO:*/
+        IF T-STRALP.EducationPlan THEN DO:
+            IF B-T-ALPDPND.Dp_university = 0 THEN DO:
+                RUN SETMESSAGE( "University Tuition Cannot Be Zero (For: " + TRIM(B-T-ALPDPND.DP_NAME) + ")").
+            END.
+            IF T-SMAALP.MAX_CHILD - B-T-ALPDPND.Dp_Age <= 0 THEN DO:
+                RUN SETMESSAGE(TRIM(B-T-ALPDPND.DP_NAME) + " has an invalid schooling years").
+            END.
+        END.
+
+    END.
+END.
+
+PROCEDURE VALIDATE-T-BENEFICIARY:
+    FIND FIRST T-POLSPCL WHERE T-POLSPCL.Pol_SerNo = T-POLCOM.Pol_SerNo
+                           AND T-POLSPCL.RecType   = "T"   /* Beneficiary */
+                           AND T-POLSPCL.RecNo     = 1
+                         NO-LOCK NO-ERROR.
+    IF AVAILABLE t-polspcl THEN DO:
+          DO LI_WORK = 1 TO NUM-ENTRIES(T-POLSPCL.Details,CHR(13)):
+                  LC_WORK = ENTRY(LI_WORK,T-POLSPCL.Details,CHR(13)).
+                  LC_WORK = REPLACE(LC_WORK,"  "," ").
+                  IF LC_WORK <> "" THEN DO:
+                     IF ENTRY(1,LC_WORK,"|") = "" THEN DO:
+                         RUN SETMESSAGE ("Missing Beneficiary Name").
+                     END.
+                     IF DATE (ENTRY(3,LC_WORK,"|")) > TODAY OR DATE (ENTRY(3,LC_WORK,"|")) < 01/01/1900 THEN DO:
+                        RUN SETMESSAGE (TRIM(ENTRY(1,LC_WORK,"|")) + " has an invalid date of birth ?"). 
+                     END.
+                     IF DEC  (ENTRY(4,LC_WORK,"|")) = 0 THEN DO:
+                        RUN SETMESSAGE (TRIM(ENTRY(1,LC_WORK,"|")) + " has an invalid Share"). 
+                     END.
+                     ASSIGN LD_SHARES = LD_SHARES +  DEC  (ENTRY(4,LC_WORK,"|")).
+                  END.
+          END.
+          IF LD_SHARES <> 100 THEN DO:
+               RUN SETMESSAGE ("Beneficiary Total Shares should not be equal to  100%").
+               IF PC_SELF <> "" THEN RETURN "".
+          END.
+    END.
+END.
+
+PROCEDURE VALIDATE-T-SMAALP.PRMFND:
+    DEF VAR Lc_ProfileNo        AS CHAR     NO-UNDO.
+    DEF VAR LC_FUNDLIST         AS CHAR     NO-UNDO.
+    DEF VAR LC_FundsPct         AS CHAR     NO-UNDO.
+    DEF VAR LD_TOTPCT           AS DEC      NO-UNDO.
+    DEF VAR Lc_iProfileNo       AS CHAR     NO-UNDO.
+    DEF VAR LC_iFUNDLIST        AS CHAR     NO-UNDO.
+    DEF VAR LC_iFundsPct        AS CHAR     NO-UNDO.
+    DEF VAR LD_iTOTPCT          AS DEC      NO-UNDO.
+    DEF VAR i                   AS INT      NO-UNDO.
+    
+    IF NUM-ENTRIES(T-SMAALP.PRMFND, "|") > 1 THEN DO:
+      ASSIGN Lc_ProfileNo =  ENTRY(1,T-SMAALP.PRMFND, "|")
+             LC_FUNDLIST  =  ENTRY(3,T-SMAALP.PRMFND, "|")
+             LC_FundsPct  =  ENTRY(4,T-SMAALP.PRMFND, "|").
+      DO I = 1 TO NUM-ENTRIES(LC_FUNDSPCT):
+          ASSIGN LD_TOTPCT = LD_TOTPCT + DEC (TRIM(ENTRY(I,LC_FUNDSPCT))).
+      END.
+      IF LD_TOTPCT <> 100 THEN DO:
+          RUN SETMESSAGE("Total Funds Percentage Must Be Equal To 100%").
+          /*IF PC_SELF <> "" THEN RETURN "".*/
+      END.
+      DO I = 1 TO NUM-ENTRIES(LC_FUNDLIST):
+          FIND PRODFUND WHERE PRODFUND.Product  = T-SMAALP.Fleet_Main
+                          AND PRODFUND.Str_No   = T-SMAALP.Fleet_StrNo
+                          AND PRODFUND.FundCode = ENTRY(i,LC_FUNDLIST)
+                        NO-LOCK NO-ERROR.
+          IF AVAILABLE PRODFUND THEN DO:
+              IF DEC(ENTRY(I,LC_FundsPct)) > prodfund.maxpct AND prodfund.maxpct > 0 THEN DO:
+                  RUN SETMESSAGE("Fund " + TRIM(ENTRY(i,LC_FUNDLIST)) + " Percentage Has Exceeded its Limit Of: " + STRING(prodfund.maxpct,">>9.99")).
+                  /*IF PC_SELF <> "" THEN RETURN "".*/
+              END.
+              IF DEC(ENTRY(I,LC_FundsPct)) < prodfund.minpct AND DEC(ENTRY(I,LC_FundsPct)) <> 0 THEN DO:
+                  RUN SETMESSAGE("Fund " + TRIM(ENTRY(i,LC_FUNDLIST)) + " Percentage Is Below Limit Of: " + STRING(prodfund.minpct,">>9.99")).
+                  /*IF PC_SELF <> "" THEN RETURN "".*/
+              END.
+          END.
+          ELSE DO:
+              RUN SETMESSAGE("Invalid Fund " + TRIM(ENTRY(i,LC_FUNDLIST))).
+          END.
+      END.
+    END.
+
+    IF t-smaalp.bst_amt > 0 THEN DO:
+        IF NUM-ENTRIES(T-SMAALP.bstFND, "|") > 1 THEN DO:
+          ASSIGN Lc_iProfileNo =  ENTRY(1,T-SMAALP.bstFND, "|")
+                 LC_iFUNDLIST  =  ENTRY(3,T-SMAALP.bstFND, "|")
+                 LC_iFundsPct  =  ENTRY(4,T-SMAALP.bstFND, "|").
+          DO I = 1 TO NUM-ENTRIES(LC_IFUNDSPCT):
+              ASSIGN LD_ITOTPCT = LD_ITOTPCT + DEC (TRIM(ENTRY(I,LC_IFUNDSPCT))).
+          END.
+          IF LD_ITOTPCT <> 100 THEN DO:
+              RUN SETMESSAGE("Total Funds Percentage Must Be Equal To 100%").
+              /*IF PC_SELF <> "" THEN RETURN "".*/
+          END.
+          DO I = 1 TO NUM-ENTRIES(LC_iFUNDLIST):
+              FIND PRODFUND WHERE PRODFUND.Product  = T-SMAALP.Fleet_Main
+                              AND PRODFUND.Str_No   = T-SMAALP.Fleet_StrNo
+                              AND PRODFUND.FundCode = ENTRY(i,LC_iFUNDLIST)
+                            NO-LOCK NO-ERROR.
+              IF AVAILABLE PRODFUND THEN DO:
+                  IF DEC(ENTRY(I,LC_iFundsPct)) > prodfund.maxpct AND prodfund.maxpct > 0 THEN DO:
+                      RUN SETMESSAGE("Fund " + TRIM(ENTRY(i,LC_iFUNDLIST)) + " Percentage Has Exceeded its Limit Of: " + STRING(prodfund.maxpct,">>9.99")).
+                      /*IF PC_SELF <> "" THEN RETURN "".*/
+                  END.
+                  IF DEC(ENTRY(I,LC_iFundsPct)) < prodfund.minpct AND DEC(ENTRY(I,LC_iFundsPct)) <> 0 THEN DO:
+                      RUN SETMESSAGE("Fund " + TRIM(ENTRY(i,LC_iFUNDLIST)) + " Percentage Is Below Limit Of: " + STRING(prodfund.minpct,">>9.99")).
+                      /*IF PC_SELF <> "" THEN RETURN "".*/
+                  END.
+              END.
+              ELSE DO:
+                RUN SETMESSAGE("Invalid Fund " + TRIM(ENTRY(i,LC_FUNDLIST))).
+              END.
+          END.
+       END.        
+    END.
+END PROCEDURE.
+
+PROCEDURE VALIDATE-T-SMAALP.PTD_pct_dth:
+    IF T-SMAALP.CVR_DTHPTD <> "*" THEN DO:
+        IF T-SMAALP.PTD_pct_dth = 0 OR T-SMAALP.PTD_pct_dth > 100 THEN DO:
+            RUN SETMESSAGE("PTD\Critical Illness Rate Must Be Greater Than 0 And Less Than 100").
+            IF PC_SELF <> "" THEN RETURN "".
+        END.
+    END.
+END PROCEDURE.
+
+PROCEDURE VALIDATE-t-alpins1.ADD_SUBRYR:
+    IF t-alpins1.ADD_SUBRYR <> 0 AND t-alpins1.ADD_SUBRYR > T-SMAALP.CntrPrd THEN DO:
+        RUN SETMESSAGE("Substandard Additional Year(s) For 1st Insured Must Be Less Than: " + STRING(T-SMAALP.CntrPrd,">>9")).
+        IF PC_SELF <> "" THEN RETURN "".
+    END.
+END PROCEDURE.
+PROCEDURE VALIDATE-t-alpins2.ADD_SUBRYR:
+    IF AVAILABLE T-ALPINS2 AND t-alpins2.ADD_SUBRYR <> 0 AND t-alpins2.ADD_SUBRYR > T-SMAALP.CntrPrd THEN DO:
+        RUN SETMESSAGE("Substandard Additional Year(s) For 2nd Insured Must Be Less Than: " + STRING(T-SMAALP.CntrPrd,">>9")).
+        IF PC_SELF <> "" THEN RETURN "".
+    END.
+END PROCEDURE.
+
+/* TREMPLIN RIDER */
+PROCEDURE VALIDATE-T-SMAALP.TRMP_PRD:
+    IF AVAIL T-SMAALP AND T-SMAALP.TRMP_PIN <> 0 THEN DO:
+        IF T-SMAALP.TRMP_PRD >= T-STRALP.TrmpMinTrm THEN DO:
+            IF T-ALPINS3.TrmAge > T-STRALP.TrmpMaxTrmDthAge THEN DO:
+                RUN SETMESSAGE("Rider Term Age must be less than " + STRING(T-STRALP.TrmpMaxTrmDthAge) + " .").
+            END.
+        END.
+        ELSE DO:
+            RUN SETMESSAGE("Rider Period must be greate or equal than " + STRING(T-STRALP.TrmpMinTrm) + " .").
+        END.
+    END.
+END PROCEDURE.
+
+PROCEDURE VALIDATE-T-ALPINS3.TRMAGE:
+    IF AVAIL T-ALPINS3 AND T-ALPINS3.PIN <> 0 THEN DO:
+        IF T-SMAALP.TRMP_PRD >= T-STRALP.TrmpMinTrm THEN DO:
+            IF T-ALPINS3.TRMP_CVRDTHPTD = "*" THEN DO:
+                IF T-ALPINS3.TrmAge > T-STRALP.TrmpMaxTrmDthAge THEN DO:
+                    RUN SETMESSAGE("Rider Term Age must be less than " + STRING(T-STRALP.TrmpMaxTrmDthAge) + " .").
+                END.
+            END.
+            ELSE DO:
+                /*IF T-ALPINS3.TrmAge > T-STRALP.TrmpMaxTrmPTDAge THEN DO:
+                    RUN SETMESSAGE("Rider Term Age must be less than " + STRING(T-STRALP.TrmpMaxTrmPTDAge) + " if PTD Selected.").
+                END.*/
+            END.
+        END.
+        ELSE DO:
+            RUN SETMESSAGE("Rider Period must be greate or equal than " + STRING(T-STRALP.TrmpMinTrm) + " .").
+        END.
+    END.        
+END PROCEDURE.
+
+PROCEDURE VALIDATE-KYN-GENERAL:
+
+     FIND PERSONS WHERE PERSONS.PIN = T-ALPINS1.PIN NO-LOCK NO-ERROR.
+     IF NOT AVAILABLE  PERSON THEN DO:
+         RUN SETMESSAGE("Invalid 1st Insured PIN").
+     END.
+     ASSIGN ld_date = ?
+            ld_date = DATE(PERSONS.DOB_Month, PERSONS.DOB_Day, PERSONS.DOB_Year) NO-ERROR.
+     IF LD_DATE = ? THEN DO:
+        RUN SETMESSAGE ("Invalid Date of birth For 1st Insured").
+     end.
+     FIND PROFESSION WHERE PROFESSION.Prof_Code = T-ALPINS1.Prof_code NO-LOCK NO-ERROR.
+     IF NOT AVAILABLE PROFESSION OR T-ALPINS1.Prof_code = 0 THEN DO:
+        RUN SETMESSAGE("Undefined Profession For 1st Insured").
+     END.
+
+     IF T-ALPINS1.GENDER <> "M" AND T-ALPINS1.GENDER <> "F" THEN DO:
+        RUN SETMESSAGE ("Invalid Gender for 1st Insured ").
+     END.
+     IF T-ALPINS1.InsAge < t-stralp.MinEntryAge AND t-stralp.MinEntryAge <> 0 AND NOT LL_Amendment THEN DO:
+         RUN SETMESSAGE ("1st Insured Age Can Not Be Less Than " + TRIM(STRING(t-stralp.MinEntryAge))).
+     END.
+     IF T-ALPINS1.InsAge > t-stralp.MaxEntryAge AND t-stralp.MaxEntryAge <> 0 AND NOT LL_Amendment THEN DO:
+         RUN SETMESSAGE ("1st Insured Age Can Not Be Greater Than " + TRIM(STRING(t-stralp.MaxEntryAge))).
+     END.
+     IF T-ALPINS1.TRMAGE > t-stralp.MaxTermAge AND t-stralp.MaxTermAge <> 0 THEN DO:
+         RUN SETMESSAGE ("1st Insured Term Age Can Not Be Greater Than " + TRIM(STRING(t-stralp.MaxTermAge))).
+     END.
+     IF T-SMAALP.CvrB_pct <> 0 THEN DO:
+        IF T-STRALP.CoverBMaxEntryAge <> 0 AND T-ALPINS1.InsAge > T-STRALP.CoverBMaxEntryAge AND NOT LL_Amendment THEN DO:
+           RUN SETMESSAGE("To Select Cover B, Insured Age Must Be Less Than " + TRIM(STRING(T-STRALP.CoverBMaxEntryAge,">>9"))).
+        END.
+        /*IF T-STRALP.CoverBMaxTermAge <> 0 AND T-ALPINS1.TrmAge > T-STRALP.CoverBMaxTermAge THEN DO:
+           RUN SETMESSAGE("To Select Cover B, Term Age Must Be Less Than " + TRIM(STRING(T-STRALP.CoverBMaxTermAge,">>9"))).
+        END.*/
+     END.
+
+     IF T-SMAALP.CvrC_pct <> 0 THEN DO:
+        IF T-STRALP.CoverCMaxEntryAge <> 0 AND T-ALPINS1.InsAge > T-STRALP.CoverCMaxEntryAge AND NOT LL_Amendment THEN DO:
+            RUN SETMESSAGE("To Select Cover C, Insured Age Must Be Less Then " + TRIM(STRING(T-STRALP.CoverCMaxEntryAge,">>9"))).
+        END.
+        /*IF T-STRALP.CoverCMaxTermAge <> 0 AND T-ALPINS1.TrmAge > T-STRALP.CoverCMaxTermAge THEN DO:
+             RUN SETMESSAGE("To Select Cover C, Term Age Must Be Less Than " + TRIM(STRING(T-STRALP.CoverCMaxTermAge,">>9"))).
+        END.*/
+     END.
+
+     IF T-STRALP.JointLife AND AVAILABLE T-ALPINS2 AND T-ALPINS2.PIN > 0 THEN DO:
+         IF T-ALPINS1.PIN = T-ALPINS2.PIN THEN DO:
+             RUN SETMESSAGE("2nd Insured can not be same as the 1st insured").
+         END.
+         FIND PERSONS WHERE PERSONS.PIN = T-ALPINS2.PIN NO-LOCK NO-ERROR.
+         IF NOT AVAILABLE  PERSON THEN DO:
+             RUN SETMESSAGE("Invalid 2st Insured PIN").
+         END.
+         ASSIGN ld_date = ?
+                ld_date = DATE(PERSONS.DOB_Month, PERSONS.DOB_Day, PERSONS.DOB_Year) NO-ERROR.
+         IF LD_DATE = ? THEN DO:
+            RUN SETMESSAGE("Invalid Date of birth For 2st Insured").
+         end.
+         FIND PROFESSION WHERE PROFESSION.Prof_Code = T-ALPINS2.Prof_code NO-LOCK NO-ERROR.
+         IF NOT AVAILABLE PROFESSION OR T-ALPINS1.Prof_code = 0 THEN DO:
+             RUN SETMESSAGE("Undefined Profession For 2nd Insured").
+         END.
+
+         IF T-ALPINS2.GENDER <> "M" AND T-ALPINS2.GENDER <> "F" THEN DO:
+            RUN SETMESSAGE ("Invalid Gender for 2nd Insured ").
+         END.
+         IF T-ALPINS2.InsAge < t-stralp.MinEntryAge AND t-stralp.MinEntryAge <> 0 AND NOT LL_Amendment THEN DO:
+             RUN SETMESSAGE ("2nd Insured Age Can Not Be Less Than " + TRIM(STRING(t-stralp.MinEntryAge))).
+         END.
+         IF T-ALPINS2.InsAge > t-stralp.MaxEntryAge AND t-stralp.MaxEntryAge <> 0 AND NOT LL_Amendment THEN DO:
+             RUN SETMESSAGE ("2nd Insured Age Can Not Be Greater Than " + TRIM(STRING(t-stralp.MaxEntryAge))).
+         END.
+
+         IF T-ALPINS2.TRMAGE > t-stralp.MaxTermAge AND t-stralp.MaxTermAge <> 0 THEN DO:
+             RUN SETMESSAGE ("2nd Insured Term Age Can Not Be Greater Than " + TRIM(STRING(t-stralp.MaxTermAge))).
+         END.
+         IF T-SMAALP.CvrB_pct <> 0 THEN DO:
+            IF T-STRALP.CoverBMaxEntryAge <> 0 AND T-ALPINS2.InsAge > T-STRALP.CoverBMaxEntryAge AND NOT LL_Amendment THEN DO:
+               RUN SETMESSAGE("To Select Cover B, Insured Age Must Be Less Than " + TRIM(STRING(T-STRALP.CoverBMaxEntryAge,">>9"))).
+            END.
+            /*IF T-STRALP.CoverBMaxTermAge <> 0 AND T-ALPINS1.TrmAge > T-STRALP.CoverBMaxTermAge THEN DO:
+               RUN SETMESSAGE("To Select Cover B, Term Age Must Be Less Than " + TRIM(STRING(T-STRALP.CoverBMaxTermAge,">>9"))).
+            END.*/
+         END.
+
+         IF T-SMAALP.CvrC_pct <> 0 THEN DO:
+            IF T-STRALP.CoverCMaxEntryAge <> 0 AND T-ALPINS2.InsAge > T-STRALP.CoverCMaxEntryAge AND NOT LL_Amendment THEN DO:
+                RUN SETMESSAGE("To Select Cover C, Insured Age Must Be Less Then " + TRIM(STRING(T-STRALP.CoverCMaxEntryAge,">>9"))).
+            END.
+            /*IF T-STRALP.CoverCMaxTermAge <> 0 AND T-ALPINS1.TrmAge > T-STRALP.CoverCMaxTermAge THEN DO:
+                 RUN SETMESSAGE("To Select Cover C, Term Age Must Be Less Than " + TRIM(STRING(T-STRALP.CoverCMaxTermAge,">>9"))).
+            END.*/
+         END.
+
+         /* TREMPLIN RIDER */
+         IF AVAIL T-ALPINS3 THEN DO:
+             IF T-ALPINS3.PIN <> 0 THEN DO:
+                RUN SETMESSAGE("Tremplin Rider can not be selected when JointLife.").            
+             END.
+         END.
+     END. /*END Joint-Life*/
+     
+     /* TREMPLIN RIDER */
+     IF AVAIL T-ALPINS3 AND T-ALPINS3.PIN <> 0 THEN DO:
+         FIND PERSONS WHERE PERSONS.PIN = T-ALPINS3.PIN NO-LOCK NO-ERROR.
+         IF NOT AVAILABLE PERSON THEN DO:
+             RUN SETMESSAGE("Invalid Tremplin Rider PIN.").
+         END.
+         ASSIGN LD_Date = ?
+                LD_Date = DATE(PERSONS.DOB_Month, PERSONS.DOB_Day, PERSONS.DOB_Year) NO-ERROR.
+         IF LD_Date = ? THEN DO:
+            RUN SETMESSAGE ("Invalid Date of birth for Tremplin Rider.").
+         END.
+         FIND PROFESSION WHERE PROFESSION.Prof_Code = T-ALPINS3.Prof_Code NO-LOCK NO-ERROR.
+         IF NOT AVAILABLE PROFESSION OR T-ALPINS3.Prof_code = 0 THEN DO:
+            RUN SETMESSAGE("Undefined Profession for Tremplin Rider.").
+         END.
+         IF T-ALPINS3.GENDER <> "M" AND T-ALPINS3.GENDER <> "F" THEN DO:
+            RUN SETMESSAGE("Invalid Gender for Tremplin Rider.").
+         END.         
+         IF (T-ALPINS3.PIN = T-ALPINS1.PIN OR T-ALPINS3.PIN = T-ALPINS2.PIN) THEN DO:
+            RUN SETMESSAGE("Father can not be the same as the first insured or the second insured.").
+         END.
+         IF T-ALPINS1.InsAge < T-STRALP.TrmpMinFirstInsAge THEN DO:
+            RUN SETMESSAGE("1st Insured Age Can Not Be Less Than " + STRING(T-STRALP.TrmpMinFirstInsAge) + " When Tremplin Selected.").
+         END.
+         IF T-ALPINS1.InsAge > T-STRALP.TrmpMaxFirstInsAge THEN DO:
+            RUN SETMESSAGE("1st Insured Age Can Not Be Greater Than " + STRING(T-STRALP.TrmpMaxFirstInsAge) + " When Tremplin Selected.").
+         END.
+         IF T-ALPINS3.InsAge < T-STRALP.TrmpMinEntryAge AND T-STRALP.TrmpMinEntryAge <> 0 AND NOT LL_Amendment THEN DO:
+             RUN SETMESSAGE("Tremplin Rider Age Can Not Be Less Than " + TRIM(STRING(T-STRALP.TrmpMinEntryAge))).
+         END.
+         IF T-ALPINS3.InsAge > T-STRALP.TrmpMaxEntryAge AND T-STRALP.TrmpMaxEntryAge <> 0 AND NOT LL_Amendment THEN DO:
+             RUN SETMESSAGE("Tremplin Rider Age Can Not Be Greater Than " + TRIM(STRING(T-STRALP.TrmpMaxEntryAge))).
+         END.
+     END.
+
+     /******** FOR PTD OR CRITICAL ILLNESS CONTROL*********************/
+     FIND FIRST B-ALPINSCVR WHERE B-ALPINSCVR.pol_SerNo   = T-POLCOM.pol_SerNo
+                              AND B-ALPINSCVR.pin         = T-ALPINS1.PIN
+                              AND B-ALPINSCVR.COVER       = {&PTD_CVR_CODE}  /*ATPDA*/
+                              NO-LOCK NO-ERROR.
+     IF AVAILABLE B-ALPINSCVR THEN DO:
+         IF T-ALPINS1.InsAge > T-STRALP.DisabilityMaxEntryAge AND T-STRALP.DisabilityMaxEntryAge <> 0 AND NOT LL_Amendment THEN DO:
+            RUN SETMESSAGE("To Select PTD Cover, 1st Insured Age Must not Be greater Than " + TRIM(STRING(T-STRALP.DisabilityMaxEntryAge,">>9"))).
+         END.
+         IF B-alpinscvr.CvrOption = T-STRALP.CILLCoverCode THEN DO:
+             IF T-SMAALP.CvrC_pct <> 0 OR T-SMAALP.Cvrb_pct <> 0 THEN DO:
+                 RUN setmessage("Covers -B- and -C- are not allowed with Critical Illness Cover").
+             END.
+             IF T-SMAALP.CvrA_amt > T-STRALP.CrtclMaxAmt AND T-STRALP.CrtclMaxAmt <> 0 THEN DO:
+                 RUN SETMESSAGE("To Select Critical Illness Cover, Cover -A- amount must not exceed " + TRIM(STRING(T-STRALP.CrtclMaxAmt,">>>,>>>,>>>,>>9.99"))).
+             END.
+         END.
+     END.
+     IF AVAILABLE t-alpins2 AND T-ALPINS2.PIN > 0 THEN DO:
+        FIND FIRST B-ALPINSCVR WHERE B-ALPINSCVR.pol_SerNo   = T-POLCOM.pol_SerNo
+                                 AND B-ALPINSCVR.pin         = T-ALPINS2.PIN
+                                 AND B-ALPINSCVR.COVER       = {&PTD_CVR_CODE}  /*ATPDA*/
+                                 NO-LOCK NO-ERROR.
+         IF AVAILABLE B-ALPINSCVR THEN DO:
+             IF T-ALPINS2.InsAge > T-STRALP.DisabilityMaxEntryAge AND T-STRALP.DisabilityMaxEntryAge <> 0 AND NOT LL_Amendment THEN DO:
+                RUN SETMESSAGE("To Select PTD Cover, 2nd Insured Age Must not Be greater Than " + TRIM(STRING(T-STRALP.DisabilityMaxEntryAge,">>9"))).
+             END.
+         END.
+     END.
+     /* TREMPLIN COVER */
+     IF AVAILABLE T-ALPINS3 AND T-ALPINS3.PIN > 0 THEN DO:
+        FIND FIRST B-ALPINSCVR WHERE B-ALPINSCVR.Pol_SerNo   = T-POLCOM.Pol_SerNo
+                                 AND B-ALPINSCVR.PIN         = T-ALPINS3.PIN
+                                 AND B-ALPINSCVR.COVER       = {&PTD_CVR_CODE}  /*ATPDA*/ NO-LOCK NO-ERROR.
+         IF AVAILABLE B-ALPINSCVR THEN DO:             
+             IF T-ALPINS3.InsAge > T-STRALP.TrmpMaxTrmPTDAge AND T-STRALP.TrmpMaxTrmPTDAge <> 0 AND NOT LL_Amendment THEN DO:
+                RUN SETMESSAGE("To Select PTD Cover, 2nd Insured Age Must not Be greater Than " + TRIM(STRING(T-STRALP.TrmpMaxTrmPTDAge,">>9"))).
+             END.
+         END.
+     END.
+     /******** FOR ACCIDENT CONTROL *********************/
+     FIND FIRST B-ALPINSCVR WHERE B-ALPINSCVR.pol_SerNo   = T-POLCOM.pol_SerNo
+                              AND B-ALPINSCVR.pin         = T-ALPINS1.PIN
+                              AND B-ALPINSCVR.COVER       = {&ACC_CVR_CODE}  
+                              NO-LOCK NO-ERROR.
+     IF AVAILABLE B-ALPINSCVR THEN DO:
+         IF T-ALPINS1.InsAge > T-STRALP.AccdMaxEntryAge AND T-STRALP.AccdMaxEntryAge <> 0 AND NOT LL_Amendment THEN DO:
+            RUN SETMESSAGE("To Select Accident Cover, 1st Insured Age Must Be Less Than " + TRIM(STRING(T-STRALP.AccdMaxEntryAge,">>9"))).
+         END.
+     END.
+     IF AVAILABLE t-alpins2 AND T-ALPINS2.PIN > 0 THEN DO:
+        FIND FIRST B-ALPINSCVR WHERE B-ALPINSCVR.pol_SerNo   = T-POLCOM.pol_SerNo
+                                 AND B-ALPINSCVR.pin         = T-ALPINS2.PIN
+                                 AND B-ALPINSCVR.COVER       = {&ACC_CVR_CODE}  
+                                 NO-LOCK NO-ERROR.
+         IF AVAILABLE B-ALPINSCVR THEN DO:
+             IF T-ALPINS2.InsAge > T-STRALP.AccdMaxEntryAge AND T-STRALP.AccdMaxEntryAge <> 0 AND NOT LL_Amendment THEN DO:
+                RUN SETMESSAGE("To Select Accident Cover, 2nd Insured Age Must Be Less Than " + TRIM(STRING(T-STRALP.AccdMaxEntryAge,">>9"))).
+             END.
+         END.
+     END.
+     /******** FOR WAR CONTROL *********************/
+     FIND FIRST B-ALPINSCVR WHERE B-ALPINSCVR.pol_SerNo   = T-POLCOM.pol_SerNo
+                              AND B-ALPINSCVR.pin         = T-ALPINS1.PIN
+                              AND B-ALPINSCVR.COVER       = {&WAR_CVR_CODE}  
+                              NO-LOCK NO-ERROR.
+     IF AVAILABLE B-ALPINSCVR THEN DO:
+         IF T-ALPINS1.InsAge > T-STRALP.WARMaxEntryAge AND T-STRALP.WARMaxEntryAge <> 0 AND NOT LL_Amendment THEN DO:
+            RUN SETMESSAGE("To Select War Cover, 1st Insured Age Must Be Less Than " + TRIM(STRING(T-STRALP.WARMaxEntryAge,">>9"))).
+         END.
+     END.
+     IF AVAILABLE t-alpins2 AND T-ALPINS2.PIN > 0 THEN DO:
+        FIND FIRST B-ALPINSCVR WHERE B-ALPINSCVR.pol_SerNo   = T-POLCOM.pol_SerNo
+                                 AND B-ALPINSCVR.pin         = T-ALPINS2.PIN
+                                 AND B-ALPINSCVR.COVER       = {&WAR_CVR_CODE}  
+                                 NO-LOCK NO-ERROR.
+        IF AVAILABLE B-ALPINSCVR THEN DO:
+             IF T-ALPINS2.InsAge > T-STRALP.WARMaxEntryAge AND T-STRALP.WARMaxEntryAge <> 0 AND NOT LL_Amendment THEN DO:
+                RUN SETMESSAGE("To Select War Cover, 2nd Insured Age Must Be Less Than " + TRIM(STRING(T-STRALP.WARMaxEntryAge,">>9"))).
+             END.
+         END.
+     END.
+
+     IF T-SMAALP.BST_AMT <> 0 THEN DO:
+         IF T-SMAALP.Bst_Startyr = 0 THEN DO:
+             RUN SETMESSAGE("Additional Booster Starting Year Can Not Be Zero").
+         END.
+         IF T-SMAALP.Bst_Startyr <> 0 AND T-SMAALP.Bst_Startyr > T-SMAALP.CntrPrd THEN DO:
+            RUN SETMESSAGE("Additional Booster Starting Year Can Not Be Greater Than The Contract Period").
+         END.
+         IF T-SMAALP.Bst_Eachyr = 0 THEN DO:
+             RUN SETMESSAGE ("Additional Booster Payment Each Year(s) Can Not Be Zero").
+         END.
+         IF T-SMAALP.Bst_nbr = 0 THEN DO:
+            RUN setmessage("Number Of Booster Can Not Be Zero").
+         END.
+         /*IF TRIM(T-STRALP.PrefixCode) = "KYN2" THEN DO:*/
+             IF T-SMAALP.Bst_Eachyr + T-SMAALP.Bst_Startyr > T-SMAALP.CntrPrd  THEN DO:
+                RUN SETMESSAGE("Additional Booster Starting Year + Each Years Can Not Be Greater Than The Contract Period").
+             END.
+             IF T-SMAALP.Bst_nbr > (T-SMAALP.CntrPrd / T-SMAALP.Bst_Eachyr) THEN DO:
+                RUN setmessage("Number Of Booster Can Not Be Greater Than : " + STRING((T-SMAALP.CntrPrd / T-SMAALP.Bst_Eachyr),">>>9")).
+             END.
+         /*END.*/
+     END.
+     
+     FIND FIRST T-POLSPCL WHERE T-POLSPCL.Pol_SerNo = T-POLCOM.Pol_SerNo
+                            AND INDEX("T,8",T-POLSPCL.RecType) > 0   /* Beneficiary */
+                            AND T-POLSPCL.RecNo     = 1
+                          NO-LOCK NO-ERROR.
+     IF NOT AVAILABLE T-POLSPCL THEN DO:
+         RUN SETMESSAGE ("Missing Beneficiary").
+     END.
+
+END PROCEDURE.
+
+PROCEDURE SETMESSAGE:
+  DEF INPUT PARAMETER P_Message AS CHAR    NO-UNDO.
+  ASSIGN LC_Message = LC_Message + (IF LC_Message <> "" THEN CHR(13) + CHR(10) + P_Message ELSE P_Message)
+         PC_MESSAGE = LC_Message.
+  RETURN "".
+END.

@@ -1,0 +1,20 @@
+/* Program: acc\Cards\GnrCrCC.p 
+   Purpose: Generate CASHLESS Card No       */
+
+DEF INPUT        PARAMETER  P_Action  AS CHAR   NO-UNDO.
+DEF INPUT        PARAMETER  P_Serial  AS INT    NO-UNDO.
+DEF INPUT-OUTPUT PARAMETER  P_CardNo  AS CHAR   NO-UNDO.
+DEF VAR                     LI_Serial AS INT    NO-UNDO.
+
+/*
+ASSIGN LI_Serial = (IF P_Action = "Add"
+                       THEN P_Serial + 1
+                       ELSE INTEGER(SUBSTR(P_CardNo, 11,5)) )
+       P_CardNo  = "9000" +
+                   STRING(LI_Serial,"9999999999") +
+                   "0".
+*/
+MESSAGE "Cashless Cards Does Not Support Company Card Any more!" SKIP
+        "Please Disable Company Card & Enter the Cashless Card" SKIP(1)
+   VIEW-AS ALERT-BOX INFORMATION.
+RETURN "ERROR".

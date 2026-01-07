@@ -1,0 +1,27 @@
+/* File: insur\ProdRI.vld */
+ASSIGN LC_Errors = "Err#  M e s s a g e" + CRLF
+       LI_Errors = 0.
+   
+IF PRODRI.MinSIAmt < 0 THEN
+      {insur\ValidErr.vli "Invalid 1st U/w Limit."}
+
+IF PRODRI.MaxSIAmt > 0 AND
+   PRODRI.MaxSIAmt < PRODRI.MinSIAmt THEN
+      {insur\ValidErr.vli "2nd U/w Limit must be >= 1st U/w Limit."}
+
+IF PRODRI.TTYShieldLimit > 0 AND
+   PRODRI.TTYShieldLimit < PRODRI.MinSIAmt THEN
+      {insur\ValidErr.vli "Treaty Shield Limit must be >= 1st U/w Limit."}
+      
+IF PRODRI.TTYShieldLimit > 0 AND
+   PRODRI.TTYShieldLimit < PRODRI.MaxSIAmt THEN
+      {insur\ValidErr.vli "Treaty Shield Limit must be >= 2nd U/w Limit."}
+
+IF PRODRI.QSPct <= 0 OR
+   PRODRI.QSPct > 100 THEN
+      {insur\ValidErr.vli "Invalid 1st and 2nd U/w % of Q/Share Limit."}
+
+IF LI_Errors > 0 THEN DO:
+   MESSAGE LC_Errors.
+   RETURN "ERROR".
+END.

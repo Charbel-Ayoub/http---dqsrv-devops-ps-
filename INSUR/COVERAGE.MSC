@@ -1,0 +1,96 @@
+/*---------------------------------------------------------------------
+     TEMPLATE: TBLMAINT.W
+       AUTHOR: DATA QUEST - Nabil J. Salloum
+         DATE: October 11, 1995.
+
+         File: insur\coverage.msc
+      Purpose: insur\coverage.w MAIN Special Code
+                 
+----------------------------------------------------------------------*/
+
+/*  BEFORE the MAIN ----------------------------------*/
+PROCEDURE MAIN-START-CODE:
+
+END PROCEDURE.
+
+/*  BEFORE Running Enable_UI in the MAIN-BLOCK -------*/
+PROCEDURE BEFORE-ENABLE_UI:
+
+END PROCEDURE.
+
+/*  AFTER Running Enable_UI in the MAIN-BLOCK --------*/
+PROCEDURE AFTER-ENABLE_UI:
+
+END PROCEDURE.
+
+/*  BEFORE DISPLAYING &LIST-1 IN MAIN-FRAME ----------*/
+PROCEDURE PRE-MAIN-DISPLAY:
+   
+END PROCEDURE.
+
+/*  AFTER MOVE IN MAIN-UPDATE-FRAME ------------------*/
+PROCEDURE MAIN-AFTER-MOVE:
+
+END PROCEDURE.
+
+/*  BEFORE ADDING a MAIN -----------------------------*/
+PROCEDURE MAIN-PRE-ADD:
+
+END PROCEDURE.
+
+/*  AFTER  ADDING a MAIN -----------------------------*/
+PROCEDURE MAIN-AFTER-ADD:
+   ASSIGN COVERAGE.Deductible = yes.
+   RUN MAIN-AFTER-EDIT.
+END PROCEDURE.
+
+/*  BEFORE EDITING a MAIN ----------------------------*/
+PROCEDURE MAIN-PRE-EDIT:
+
+END PROCEDURE.
+
+/*  AFTER  EDITING a MAIN ----------------------------*/
+PROCEDURE MAIN-AFTER-EDIT:
+   DEF VAR LC_INDEX AS CHAR NO-UNDO.
+   DEF VAR LC_LIST  AS CHAR NO-UNDO.
+   DEF VAR I AS INT NO-UNDO.
+   DEF VAR J AS INT NO-UNDO.
+   DEF VAR LC_SOUND AS CHAR NO-UNDO.
+   ASSIGN COVERAGE.Cover_Word = COVERAGE.Ins_Type + "$ "
+          LC_LIST = ""
+          LC_INDEX = COVERAGE.Eng_Desc + " " + COVERAGE.Frn_Desc + " " + 
+                     COVERAGE.Arb_Desc.
+   {insur\AdjStr.i LC_INDEX}
+   ASSIGN J = NUM-ENTRIES(LC_INDEX, " ").
+   DO I = 1 TO J:
+      LC_WORK = ENTRY(I, LC_INDEX, " ").
+      IF LENGTH(LC_WORK) > 2 THEN DO:
+         /* RUN LIB\SOUNDEX.P(LC_WORK, OUTPUT LC_SOUND).
+         LC_LIST = LC_LIST + " " + LC_SOUND.*/
+         LC_LIST = LC_LIST + " " + LC_WORK.
+      END.
+   END.
+   ASSIGN COVERAGE.Cover_Word = COVERAGE.Cover_Word + " " + LC_LIST.
+
+
+END PROCEDURE.
+
+/*  BEFORE DELETING a MAIN ---------------------------*/
+PROCEDURE MAIN-PRE-DELETE:
+   IF CAN-FIND(FIRST PRODTMPL WHERE PRODTMPL.Cover = COVERAGE.Cover) THEN DO:
+      {incl\MsgErr.i "CV0001"}
+   END.
+END PROCEDURE.
+
+/*  AFTER  DELETING a MAIN----------------------------*/
+PROCEDURE MAIN-AFTER-DELETE:
+
+END PROCEDURE.
+
+
+/*  BEFORE CLOSING THIS-PROCEDURE --------------------*/
+PROCEDURE MAIN-CLOSE-CODE:
+
+END PROCEDURE.
+
+/* EOF */

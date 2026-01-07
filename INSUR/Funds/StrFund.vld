@@ -1,0 +1,88 @@
+/* File: Insur\Funds\StrFund.Vld */
+
+DEF VAR nbr AS INT NO-UNDO.
+DEF VAR i AS INT NO-UNDO.
+IF PRODFUND.FUNDCODE = "" THEN DO:
+   RUN ErrorMsg ("Invalid Fund Code!").
+   APPLY "ENTRY" TO PRODFUND.FUNDCODE .
+   RETURN "ERROR".
+END.
+
+IF PRODFUND.MinPct > PRODFUND.MaxPct AND
+   PRODFUND.MaxPct > 0 THEN DO:
+   RUN ErrorMsg ("Invalid Minimum / Maximum % of Fund!").
+   APPLY "ENTRY" TO PRODFUND.MinPct.
+   RETURN "ERROR".
+END.
+IF PRODFUND.MgtFeeFrq <> "" THEN DO:
+   /*
+   IF PRODFUND.ComFees > 0 AND
+      PRODFUND.MgtFees = "" THEN DO:
+      RUN ErrorMsg ("Management Fees Computation is Not Defined!").
+      APPLY "ENTRY" TO PRODFUND.ComFees.
+      RETURN "ERROR".
+   END.
+   */
+   LI_Work = INTEGER(PRODFUND.MgtFeeFrqDay) NO-ERROR.
+   IF ERROR-STATUS:ERROR OR
+      LI_Work = 0 THEN DO:
+      RUN ErrorMsg ("Invalid " + PRODFUND.MgtFeeFrqDay:LABEL).
+      APPLY "ENTRY" TO PRODFUND.MgtFeeFrqDay.
+      RETURN "ERROR".
+   END.
+   IF INDEX("BW",PRODFUND.MgtFeeFrq) > 0 THEN DO:
+      IF LI_work < 2 OR LI_Work > 7 THEN DO:
+         RUN ErrorMsg ("Invalid Day of Week!").
+         APPLY "ENTRY" TO PRODFUND.MgtFeeFrqDay.
+         RETURN "ERROR".
+      END.
+   END.
+   ELSE DO:
+      IF LI_work < 1 OR LI_Work > 31 THEN DO:
+         RUN ErrorMsg ("Invalid Day of Month!").
+         APPLY "ENTRY" TO PRODFUND.MgtFeeFrqDay.
+         RETURN "ERROR".
+      END.
+   END.
+END. 
+IF PRODFUND.DealingFrq <> "" AND
+   PRODFUND.DealingFrq <> "D" THEN DO:
+   IF PRODFUND.DealingDays = "" THEN DO:
+      RUN ErrorMsg ("Missing Dealing " + PRODFUND.DealingDays:LABEL).
+      APPLY "ENTRY" TO PRODFUND.DealingDays.
+      RETURN "ERROR".
+   END.
+   nbr = NUM-ENTRIES(PRODFUND.DealingDays).
+   DO i = 1 TO nbr:
+      LC_Work = ENTRY(i, PRODFUND.DealingDays).
+      LI_Work = INTEGER(LC_Work).
+      IF ERROR-STATUS:ERROR OR
+         LI_Work = 0 THEN DO:
+         RUN ErrorMsg ("Invalid Entry: " + STRING(i,">9") + " in Dealing Days: " + PRODFUND.DealingDays).
+         APPLY "ENTRY" TO PRODFUND.DealingDays.
+         RETURN "ERROR".
+      END.
+      IF INDEX("BW",PRODFUND.DealingFrq) > 0 THEN DO:
+         IF LI_work < 2 OR LI_Work > 7 THEN DO:
+            RUN ErrorMsg ("Invalid Day of Week:" + STRING(LI_Work) + " in Dealing Days!").
+            APPLY "ENTRY" TO PRODFUND.DealingDays.
+            RETURN "ERROR".
+         END.
+      END.
+      ELSE DO:
+         IF LI_work < 1 OR LI_Work > 31 THEN DO:
+            RUN ErrorMsg ("Invalid Day of Month:" + STRING(LI_Work) + " in Dealing Days!").
+            APPLY "ENTRY" TO PRODFUND.DealingDays.
+            RETURN "ERROR".
+         END.
+      END.
+   END.
+END.
+/*
+IF PRODFUND.ComSwitch > 0 AND
+   PRODFUND.SwitchFees = "" THEN DO:
+   RUN ErrorMsg ("Switching Fees Computation is Not Defined!").
+   APPLY "ENTRY" TO PRODFUND.ComSwitch.
+   RETURN "ERROR".
+END.
+*/

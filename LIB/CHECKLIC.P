@@ -1,0 +1,118 @@
+/* File: lib\CheckLic.p */
+
+DEF INPUT  PARAMETER P_License   AS CHAR NO-UNDO.
+DEF INPUT  PARAMETER P_Client    AS CHAR NO-UNDO.
+DEF OUTPUT PARAMETER P_Valid     AS LOG  NO-UNDO.
+DEF OUTPUT PARAMETER P_Demo      AS LOG  NO-UNDO.
+DEF OUTPUT PARAMETER P_NbrCos    AS INT  NO-UNDO.
+DEF OUTPUT PARAMETER P_NbrUsers  AS INT  NO-UNDO.
+DEF OUTPUT PARAMETER P_DateLimit AS DATE NO-UNDO.
+
+DEF VAR LC_PART16    AS CHAR EXTENT 3    NO-UNDO.
+DEF VAR i            AS INT              NO-UNDO.
+DEF VAR LI_Demo      AS INT              NO-UNDO.
+DEF VAR LC_Result    AS CHAR             NO-UNDO.
+DEF VAR LC_Work      AS CHAR             NO-UNDO.
+DEF VAR LC_Segment   AS CHAR EXTENT 6    NO-UNDO.
+DEF VAR LL_Demo      AS LOG              NO-UNDO.
+DEF VAR LI_LicenseNo AS INT              NO-UNDO.
+DEF VAR LI_NbrUsers  AS INT              NO-UNDO.
+DEF VAR LI_NbrCos    AS INT              NO-UNDO.
+DEF VAR LD_DateLimit AS DATE             NO-UNDO.
+DEF VAR NI_LicenseNo AS INT              NO-UNDO.
+DEF VAR NC_LicenseNo AS CHAR             NO-UNDO.
+DEF VAR NC_Encode    AS CHAR             NO-UNDO.
+DEF VAR NC_Result    AS CHAR             NO-UNDO.
+
+   ASSIGN LC_PART16[1]  = CAPS(SUBSTR(P_Client, 1, 16))
+          LC_PART16[2]  = CAPS(SUBSTR(P_Client,17, 16))
+          LC_PART16[3]  = CAPS(SUBSTR(P_Client,33))
+          LC_Segment[1] = SUBSTR(P_License, 13, 4)
+          LC_Segment[2] = SUBSTR(P_License,  1, 4)
+          LC_Segment[3] = SUBSTR(P_License, 17, 4)
+          LC_Segment[4] = SUBSTR(P_License,  5, 4)
+          LC_Segment[5] = SUBSTR(P_License, 21, 4)
+          LC_Segment[6] = SUBSTR(P_License,  9, 4)
+          LC_Work       = LC_Segment[1] + LC_Segment[2] + LC_Segment[3] +
+                          LC_Segment[4] + LC_Segment[5] + LC_Segment[6]
+          LC_Result     = SUBSTR(LC_Work, 7,6) +
+                          SUBSTR(LC_Work, 1,6) +
+                          SUBSTR(LC_Work,19,6) +
+                          SUBSTR(LC_Work,13,6)
+          LL_Demo       = (IF SUBSTR(LC_Result,1,1) = "1" THEN yes ELSE no)
+          LI_Demo       = (IF LL_Demo THEN 1 ELSE 2)
+          LI_LicenseNo  = INTEGER(SUBSTR(LC_Result, 2,9))
+          LI_NbrCos     = INTEGER(SUBSTR(LC_Result,11,2))
+          LI_NbrUsers   = INTEGER(SUBSTR(LC_Result,13,4))
+          LD_DateLimit  = DATE(SUBSTR(LC_Result,17,2) + "/" +
+                               SUBSTR(LC_Result,19,2) + "/" +
+                               SUBSTR(LC_Result,21,4))
+          NC_Encode     = ""
+          NC_LicenseNo  = ""
+          NI_LicenseNo  = 0 NO-ERROR.
+   
+   IF ERROR-STATUS:ERROR THEN DO:
+      ASSIGN P_Valid     = no
+             P_Demo      = ?
+             P_NbrCos    = ?
+             P_NbrUsers  = ?
+             P_DateLimit = ?.
+      RETURN.
+   END.
+   
+   DO i = 1 TO 3:
+      IF LC_PART16[i] <> "" THEN
+         NC_ENCODE = NC_Encode + CAPS(ENCODE(LC_PART16[i])).
+   END.       
+
+   DO i = 1 TO LENGTH(NC_Encode):
+      NI_LicenseNo = NI_LicenseNo + 
+                     (ASC(SUBSTR(NC_Encode,i,1)) * LI_NbrCos) +
+                     LI_NbrUsers +
+                     LI_Demo +
+                     DAY(LD_DateLimit) +
+                     MONTH(LD_DateLimit) +
+                     YEAR(LD_DateLimit).
+   END.
+   
+   ASSIGN NC_Result = (IF LL_Demo THEN "1" ELSE "0") +
+                      STRING(NI_LicenseNo * LI_NbrCos, "999999999")  +
+                      STRING(LI_NbrCos               , "99")         +
+                      STRING(LI_NbrUsers             , "9999")       +
+                      STRING(LD_DateLimit            , "99/99/9999")
+            LC_Work = REPLACE(NC_Result, "/", "")
+          NC_Result = SUBSTR(LC_Work, 7,6) +
+                      SUBSTR(LC_Work, 1,6) +
+                      SUBSTR(LC_Work,19,6) +
+                      SUBSTR(LC_Work,13,6)
+      LC_Segment[1] = SUBSTR(NC_Result,  1, 4)
+      LC_Segment[2] = SUBSTR(NC_Result,  5, 4)
+      LC_Segment[3] = SUBSTR(NC_Result,  9, 4)
+      LC_Segment[4] = SUBSTR(NC_Result, 13, 4)
+      LC_Segment[5] = SUBSTR(NC_Result, 17, 4) 
+      LC_Segment[6] = SUBSTR(NC_Result, 21, 4)
+       NC_LicenseNo = LC_Segment[2] + "-" +
+                      LC_Segment[4] + "-" +
+                      LC_Segment[6] + "-" +
+                      LC_Segment[1] + "-" +
+                      LC_Segment[3] + "-" +
+                      LC_Segment[5]
+            P_Valid = (P_License = REPLACE(NC_LicenseNo, "-", ""))
+             P_Demo = LL_Demo
+           P_NbrCos = LI_NbrCos
+         P_NbrUsers = LI_NbrUsers
+        P_DateLimit = LD_DateLimit.
+   /*
+   MESSAGE  "V[" + STRING(P_Valid, "Valid/Invalid")  + "]" SKIP
+            "P[" + P_License                         + "]" SKIP
+            "R[" + REPLACE(NC_LicenseNo, "-", "")    + "]" SKIP
+            "D[" + STRING(P_Demo, "Demo/Real")       + "]" SKIP
+            "C[" + STRING(P_NbrCos, "99")            + "]" SKIP
+            "U[" + STRING(P_NbrUsers, "9999")        + "]" SKIP
+            "L[" + STRING(P_DateLimit, "99/99/9999") + "]"
+      VIEW-AS ALERT-BOX.
+   */
+
+RETURN.
+
+/* eof lib\CheckLic.p */

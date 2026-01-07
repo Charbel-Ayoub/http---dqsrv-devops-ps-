@@ -1,0 +1,209 @@
+/*---------------------------------------------------------------------
+     TEMPLATE: TBLMAINT.W
+       AUTHOR: DATA QUEST - Nabil J. Salloum
+         DATE: October 11, 1995.
+
+         File: acc\gl\chart.msc
+                 
+----------------------------------------------------------------------*/
+
+/*  BEFORE the MAIN ----------------------------------*/
+PROCEDURE MAIN-START-CODE:
+
+END PROCEDURE.
+
+/*  BEFORE Running Enable_UI in the MAIN-BLOCK -------*/
+PROCEDURE BEFORE-ENABLE_UI:
+
+END PROCEDURE.
+
+/*  AFTER Running Enable_UI in the MAIN-BLOCK --------*/
+PROCEDURE AFTER-ENABLE_UI:
+
+END PROCEDURE.
+
+/*  BEFORE DISPLAYING &LIST-1 IN MAIN-FRAME ----------*/
+PROCEDURE PRE-MAIN-DISPLAY:
+   Run lib\GetFull.p("G/L Type", CHART.GL_Type , 
+                     GC_APPLANG, no, OUTPUT LC_GLType).
+   IF CHART.Formula_ID <> "" THEN
+      RUN lib\GetAnlFr.p(CHART.Formula_ID, no, OUTPUT LC_Formula).
+   ELSE LC_Formula = "".
+   ASSIGN LD_FC-Bal  = 0
+          LD_LC-Bal  = 0
+          LD_CC-Bal  = 0
+          LD_Rate    = 0
+          LD_CC_Rate = 0.
+   IF CHART.GL_DETAIL OR
+      CHART.GL_3rdParty THEN DO:
+      FIND CURRENCY OF CHART NO-LOCK NO-ERROR.
+      LC_CurShort = CURRENCY.Cur_Short.
+      FIND LEDGER WHERE LEDGER.Fiscal_Year = GC_Fiscal
+                    AND LEDGER.GL_NO = CHART.GL_NO NO-LOCK NO-ERROR.
+      IF NOT AVAILABLE LEDGER THEN DO:
+         {incl\Message.i "GL9001"}
+      END.
+      ELSE DO:
+         ASSIGN LD_FC-Bal = LEDGER.FC_Credit[14] - LEDGER.FC_Debit[14]
+                LD_LC-Bal = LEDGER.LC_Credit[14] - LEDGER.LC_Debit[14]
+                LD_CC-Bal = LEDGER.CC_Credit[14] - LEDGER.CC_Debit[14]
+                LD_Rate   = (IF CHART.Cur_Code = CY_LC_Code
+                                THEN 1 
+                                ELSE Round(ABSOLUTE(LD_LC-Bal / LD_FC-Bal), 2))
+                LD_CC_Rate = Round(ABSOLUTE(LD_LC-Bal / LD_CC-Bal), 2).
+         IF LD_Rate = ?    THEN LD_Rate    = 0.
+         IF LD_CC_Rate = ? THEN LD_CC_Rate = 0.
+      END.             
+   END.
+END PROCEDURE.
+
+/*  AFTER MOVE IN MAIN-UPDATE-FRAME ------------------*/
+PROCEDURE MAIN-AFTER-MOVE:
+   Run lib\GetFull.p("G/L Type", CHART.GL_Type , GC_APPLANG, no, OUTPUT LC_GLType).
+   IF CHART.Formula_ID <> "" THEN
+      RUN lib\GetAnlFr.p(CHART.Formula_ID, no, OUTPUT LC_Formula).
+   ELSE LC_Formula = "".
+   RUN lib\GetCYDes.p(CHART.Cur_Code, no, OUTPUT LC_WORK).
+   ASSIGN LC_CurDesc = ENTRY(1, LC_WORK).
+END PROCEDURE.
+
+/*  BEFORE ADDING a MAIN -----------------------------*/
+PROCEDURE MAIN-PRE-ADD:              
+DO WITH FRAME MAIN-UPDATE-FRAME:
+   ASSIGN LC_GLType = ""
+          LC_CurDesc = ""
+          LC_Formula = ""
+          CHART.GL_Analysis:SENSITIVE = yes
+          CHART.GL_3rdParty:SENSITIVE = yes
+          CHART.GL_3rdParty:SCREEN-VALUE = "no"
+          CHART.GL_Analysis:SCREEN-VALUE = "no"
+          CHART.GL_DETAIL:SENSITIVE = yes
+          CHART.GL_Detail:SCREEN-VALUE   = "no"
+          CHART.GL_Analysis:SENSITIVE = no
+          CHART.GL_3rdParty:SENSITIVE = no
+          CHART.Formula_ID:SENSITIVE  = no
+          CHART.Override_Formula:SENSITIVE = no.
+END.
+RETURN "".
+END PROCEDURE.
+
+/*  AFTER  ADDING a MAIN -----------------------------*/
+PROCEDURE MAIN-AFTER-ADD:
+   DEF VAR i AS INT NO-UNDO.
+   DEF VAR j AS INT NO-UNDO.
+   ASSIGN CHART.User_No  = GI_UserNo
+          CHART.GL_Trial = no.
+   IF CHART.GL_DETAIL = yes OR
+      CHART.GL_3rdParty = yes THEN DO:
+      Assign CHART.GL_Trial = yes.
+      IF NOT CHART.GL_DETAIL THEN CHART.GL_Code = "".
+      RUN Create_LEDGER.
+   END.
+   ELSE 
+      CHART.GL_Code = "".
+RETURN "".
+END PROCEDURE.
+
+/*  BEFORE EDITING a MAIN ----------------------------*/
+PROCEDURE MAIN-PRE-EDIT:
+
+END PROCEDURE.
+
+/*  AFTER  EDITING a MAIN ----------------------------*/
+PROCEDURE MAIN-AFTER-EDIT:
+   Assign CHART.User_No  = GI_UserNo.
+   IF CHART.GL_DETAIL OR
+      CHART.GL_3rdParty THEN DO:
+      ASSIGN CHART.GL_Trial = yes.
+      IF NOT CHART.GL_DETAIL THEN CHART.GL_Code = "".
+      FIND LEDGER WHERE LEDGER.Fiscal_Year = GC_Fiscal
+                    AND LEDGER.GL_NO       = CHART.GL_NO NO-LOCK NO-ERROR.
+      IF NOT AVAILABLE LEDGER THEN 
+         RUN Create_LEDGER.
+   END.
+   ELSE DO:
+      Assign CHART.GL_Trial = no
+             CHART.GL_Code  = "".
+      FIND LEDGER WHERE LEDGER.Fiscal_Year = GC_Fiscal
+                    AND LEDGER.GL_NO       = CHART.GL_NO 
+                  EXCLUSIVE NO-ERROR NO-WAIT.
+      IF AVAILABLE LEDGER THEN DELETE LEDGER.
+      ELSE IF LOCKED LEDGER THEN 
+              {incl\MsgErr.i "GL0302"}
+   END.
+RETURN "".
+END PROCEDURE.
+
+/*  BEFORE DELETING a MAIN ---------------------------*/
+PROCEDURE MAIN-PRE-DELETE:
+   DEF VAR i AS INT NO-UNDO.
+   IF NOT CHART.GL_DETAIL THEN DO:
+      IF NOT CHART.GL_3rdParty THEN DO:
+         FIND FIRST MAIN-BUFFER 
+                    WHERE MAIN-BUFFER.GL_PARENT = CHART.GL_NO 
+                       NO-LOCK NO-ERROR.
+         IF AVAILABLE MAIN-BUFFER THEN
+            {incl\MsgErr.i "GL0006"}
+      END.
+      ELSE DO:
+         FIND FIRST ACCOUNTS WHERE ACCOUNTS.GL_No = CHART.GL_NO
+                                   NO-LOCK NO-ERROR.
+         IF AVAILABLE ACCOUNTS THEN
+            {incl\MsgErr.i "GL0007"}
+         ELSE DO:
+            RUN Delete_LEDGERS.
+         END.
+      END.
+   END.
+   ELSE DO:
+      ASSIGN LL_WORK = True.
+      FIND FIRST GLDOCDET WHERE GLDOCDET.GL_NO  = CHART.GL_NO
+                                NO-LOCK NO-ERROR.
+      IF AVAILABLE GLDOCDET THEN DO:
+         {incl\Message.i "GL0009"}
+         LL_WORK = False.
+      END.
+      IF LL_WORK = False THEN RETURN "ERROR".
+      RUN Delete_LEDGERS.
+      RETURN "".
+   END. 
+
+END PROCEDURE.
+
+/*  AFTER  DELETING a MAIN----------------------------*/
+PROCEDURE MAIN-AFTER-DELETE:
+
+END PROCEDURE.
+
+
+/*  BEFORE CLOSING THIS-PROCEDURE --------------------*/
+PROCEDURE MAIN-CLOSE-CODE:
+
+END PROCEDURE.
+
+/*  CREATE LEDGER RECORD -----------------------------*/
+PROCEDURE Create_LEDGER:
+  CREATE LEDGER.
+  ASSIGN  LEDGER.Fiscal_Year  = GC_Fiscal
+          LEDGER.GL_No        = CHART.GL_NO
+          LEDGER.FC_Credit    = 0
+          LEDGER.FC_Debit     = 0
+          LEDGER.LC_Credit    = 0
+          LEDGER.LC_Debit     = 0
+          LEDGER.CC_Debit     = 0
+          LEDGER.CC_Credit    = 0.
+  RETURN "".
+END PROCEDURE.
+
+/*  DELETE LEDGER RECORDS -----------------------------*/
+PROCEDURE Delete_LEDGERS:
+   DEF VAR i AS INT NO-UNDO.
+   ASSIGN LI_WORK = INTEGER(GC_Fiscal) - 4.      
+   DO i = LI_WORK TO INTEGER(GC_Fiscal):
+      FIND LEDGER WHERE LEDGER.Fiscal_Year = STRING(i,"9999")
+                    AND LEDGER.GL_NO = CHART.GL_NO
+                        EXCLUSIVE NO-ERROR.
+      IF AVAILABLE LEDGER THEN DELETE LEDGER.
+   END.
+END PROCEDURE.
+/* EOF */

@@ -1,0 +1,47 @@
+/*    File: insur\prod\a-smamvi.i
+   Purpose: SMAMVI Assignment                                   */
+
+ASSIGN
+  {1}.PIN          = {2}.PIN
+  {1}.SingleDriver = {2}.SingleDriver
+  {1}.DriverName   = {2}.DriverName
+  {1}.BirthYear    = {2}.BirthYear
+  {1}.Gender       = {2}.Gender
+  {1}.Marital      = {2}.Marital
+  {1}.OccupClass   = {2}.OccupClass
+  {1}.LicenseNo    = {2}.LicenseNo
+  {1}.LicenseYear  = {2}.LicenseYear
+  {1}.AvgMilage    = {2}.AvgMilage
+  {1}.BrandName    = {2}.BrandName
+  {1}.VehClass     = {2}.VehClass
+  {1}.YearMade     = {2}.YearMade
+  {1}.HorsePower   = {2}.HorsePower
+  {1}.VehUsage     = {2}.VehUsage
+  {1}.NbrSeats     = {2}.NbrSeats
+  {1}.VehType      = {2}.VehType
+  {1}.ChassisNo    = {2}.ChassisNo
+  {1}.MotorNo      = {2}.MotorNo
+  {1}.PlateNo      = {2}.PlateNo
+  {1}.MarketValue  = {2}.MarketValue
+  {1}.ClaimExp     = {2}.ClaimExp
+  {1}.CoverType    = {2}.CoverType
+  {1}.TPLCover     = {2}.TPLCover
+  {1}.UnlimitedBI  = {2}.UnlimitedBI
+  {1}.TPLPrem      = {2}.TPLPrem
+  {1}.DeductCode   = {2}.DeductCode
+  {1}.Theft        = {2}.Theft
+  {1}.TheftPrem    = {2}.TheftPrem
+  {1}.HoldUp       = {2}.HoldUp
+  {1}.HoldUpPrem   = {2}.HoldUpPrem
+  {1}.CmprPrem     = {2}.CmprPrem
+  {1}.PsgrSI       = {2}.PsgrSI
+  {1}.PsgrScope    = {2}.PsgrScope
+  {1}.PsgrPrem     = {2}.PsgrPrem
+  {1}.SOSCover     = {2}.SOSCover
+  {1}.SOSPrem      = {2}.SOSPrem
+  {1}.ExtCover     = {2}.ExtCover
+  {1}.ExtPrem      = {2}.ExtPrem
+  {1}.TotalPrem    = {2}.TotalPrem
+  {1}.ManualRating = {2}.ManualRating
+  {1}.UWNotes      = {2}.UWNotes
+  {1}.NbrErr       = {2}.NbrErr.

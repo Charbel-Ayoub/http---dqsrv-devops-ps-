@@ -1,0 +1,111 @@
+/*---------------------------------------------------------------------
+     TEMPLATE: TBLMAINT.W
+       AUTHOR: DATA QUEST - Nabil J. Salloum
+         DATE: October 11, 1995.
+
+         File: acc\ap\InvRefer.msc
+----------------------------------------------------------------------*/
+
+/*  BEFORE the MAIN ----------------------------------*/
+PROCEDURE MAIN-START-CODE:
+
+END PROCEDURE.
+
+/*  BEFORE Running Enable_UI in the MAIN-BLOCK -------*/
+PROCEDURE BEFORE-ENABLE_UI:
+
+END PROCEDURE.
+
+/*  AFTER Running Enable_UI in the MAIN-BLOCK --------*/
+PROCEDURE AFTER-ENABLE_UI:
+
+END PROCEDURE.
+
+/*  BEFORE DISPLAYING &LIST-1 IN MAIN-FRAME ----------*/
+PROCEDURE PRE-MAIN-DISPLAY:
+   ASSIGN LL_FixedGL  = (CODES.Repl_With = "yes")
+          LC_DefGLNo  = CODES.Eng_Short
+          LC_GLBegins = CODES.Frn_Short.
+   IF LC_DefGLNo = "" THEN
+      LC_GLDesc = "".
+   ELSE
+      RUN lib\GetChart.p (LC_DefGLNo, no, OUTPUT LC_GLDesc).
+RETURN "".
+END PROCEDURE.
+
+/*  AFTER MOVE IN MAIN-UPDATE-FRAME ------------------*/
+PROCEDURE MAIN-AFTER-MOVE:
+
+END PROCEDURE.
+
+/*  BEFORE ADDING a MAIN -----------------------------*/
+PROCEDURE MAIN-PRE-ADD:
+   ASSIGN CODES.Tbl_Name = LC_Table.
+END PROCEDURE.
+
+/*  AFTER  ADDING a MAIN -----------------------------*/
+PROCEDURE MAIN-AFTER-ADD:
+   RUN MAIN-AFTER-EDIT.
+END PROCEDURE.
+
+/*  BEFORE EDITING a MAIN ----------------------------*/
+PROCEDURE MAIN-PRE-EDIT:
+
+END PROCEDURE.
+
+/*  AFTER  EDITING a MAIN ----------------------------*/
+PROCEDURE MAIN-AFTER-EDIT:
+DO WITH FRAME MAIN-UPDATE-FRAME:
+   ASSIGN LC_DefGLNo  = REPLACE(LC_DefGLNo, "-", "")
+          LC_DefGLNo  = REPLACE(LC_DefGLNo, ".", "")
+          LC_GLBegins = REPLACE(LC_GLBegins, "-","").
+   IF LC_DefGLNo = "" 
+      THEN LL_FixedGL = no.
+   ELSE DO:
+      FIND CHART WHERE CHART.GL_No = LC_DefGLNo NO-LOCK NO-ERROR.
+      IF NOT AVAILABLE CHART THEN DO:
+         MESSAGE "G/L no." STRING(LC_DefGLNo, "XX-XXX-XX.X") "Not Found!"
+            VIEW-AS ALERT-BOX ERROR.
+         RETURN "ERROR".
+      END.
+      IF NOT CHART.GL_Detail THEN DO:
+         MESSAGE "G/L no." STRING(LC_DefGLNo, "XX-XXX-XX.X") "must be a Detail A/c!"
+            VIEW-AS ALERT-BOX ERROR.
+         RETURN "ERROR".
+      END.
+      IF LL_FixedGL 
+         THEN LC_GLBegins = "".
+      ELSE DO:
+         IF LC_GLBegins <> "" AND 
+            NOT (LC_DefGLNo BEGINS LC_GLBegins) THEN DO:
+            MESSAGE "Discrepancy between Default G/L and G/L must Begin with!"
+                VIEW-AS ALERT-BOX ERROR.
+            RETURN "ERROR".
+         END.
+      END.
+   END.
+   ASSIGN CODES.Repl_With = (IF LL_FixedGL THEN "yes" ELSE "no")
+          CODES.Eng_Short = LC_DefGLNo
+          CODES.Frn_Short = LC_GLBegins
+          CODES.WordIndex = "%" + LC_Table + "% " + CODES.Eng_Full.
+END.
+RETURN "".
+END PROCEDURE.
+
+/*  BEFORE DELETING a MAIN ---------------------------*/
+PROCEDURE MAIN-PRE-DELETE:
+
+END PROCEDURE.
+
+/*  AFTER  DELETING a MAIN----------------------------*/
+PROCEDURE MAIN-AFTER-DELETE:
+
+END PROCEDURE.
+
+
+/*  BEFORE CLOSING THIS-PROCEDURE --------------------*/
+PROCEDURE MAIN-CLOSE-CODE:
+
+END PROCEDURE.
+
+/* EOF */

@@ -1,0 +1,12 @@
+/*   File: util\TstDbles.p 
+  Purpose: Tst Get Doubles of a Certain PIN
+*/
+DEF VAR LC_PINLIST AS CHAR NO-UNDO.
+
+FOR EACH PERSONS WHERE PERSONS.PIN > 10400 AND PERSONS.PIN < 10600 NO-LOCK:
+    RUN util\GetDbles.p (PERSONS.PIN, PERSONS.GENDER,
+                         PERSONS.FIRSTNAME, PERSONS.FATHER, PERSONS.FAMILY,
+                         PERSONS.MAIDEN, PERSONS.DOB_DAY, PERSONS.DOB_MONTH,
+                         PERSONS.DOB_YEAR, OUTPUT LC_PINLIST).
+    MESSAGE "Returned:" LC_PINLIST.
+END.

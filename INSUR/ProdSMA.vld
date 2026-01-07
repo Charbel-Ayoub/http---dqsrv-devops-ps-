@@ -1,0 +1,45 @@
+/* File: insur\ProdSMA.vld */
+IF PRODSMA.ToPrint THEN DO:
+   IF PRODSMA.WordHeader = "" THEN DO:
+      MESSAGE "Word Header is Required!"
+         VIEW-AS ALERT-BOX ERROR.
+      APPLY "ENTRY" TO PRODSMA.WordHeader.
+      RETURN "ERROR".
+   END.
+
+   LC_Work = " !@#$%^&*()-+={}[]|\:;'<>?,./`".
+   DO LI_Work = 1 TO LENGTH(LC_Work):
+      IF INDEX(PRODSMA.WordHeader, SUBSTR(LC_Work,LI_Work,1)) > 0 THEN DO:
+         MESSAGE "Invalid Character [" + SUBSTR(LC_Work,LI_Work,1) + "] in Word Header" SKIP(1)
+                 "This must be a One Token String w/o Special Characters"
+            VIEW-AS ALERT-BOX ERROR.
+         APPLY "ENTRY" TO PRODSMA.WordHeader.
+         RETURN "ERROR".
+      END.
+   END.
+
+   IF LOOKUP(PRODSMA.WordHeader, LC_PolComHdr) > 0 THEN DO:
+      MESSAGE "Field Header:" PRODSMA.WordHeader "is Reserved." SKIP
+         VIEW-AS ALERT-BOX ERROR.
+      APPLY "ENTRY" TO PRODSMA.WordHeader.
+      RETURN "ERROR".
+   END.
+
+   IF LOOKUP(SUBSTR(PRODSMA.WordHeader,1,5), "ICSI_,ICDED,ICSMA") > 0 THEN DO:
+      MESSAGE "Headers Starting with ICSI_ , ICDED or ICSMA are Reserved." SKIP
+         VIEW-AS ALERT-BOX ERROR.
+      RETURN NO-APPLY.
+   END.
+
+   FIND MAIN-BUFFER WHERE MAIN-BUFFER.Product    = PRODSMA.Product
+                      AND MAIN-BUFFER.Str_No     = PRODSMA.Str_No
+                      AND MAIN-BUFFER.WordHeader = PRODSMA.WordHeader
+                      AND MAIN-BUFFER.FieldID   <> PRODSMA.FieldID NO-LOCK NO-ERROR.
+   IF AVAILABLE MAIN-BUFFER THEN DO:
+      MESSAGE "Header:" PRODSMA.WordHeader "is being used in Field:" MAIN-BUFFER.FieldID SKIP
+              "This Data Must be Unique for a Product Design" SKIP(1)
+         VIEW-AS ALERT-BOX ERROR.
+      APPLY "ENTRY" TO PRODSMA.WordHeader.
+      RETURN "ERROR".
+   END.
+END.

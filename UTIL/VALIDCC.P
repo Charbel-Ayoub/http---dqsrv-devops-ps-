@@ -1,0 +1,96 @@
+def input param ip_card_type    as char no-undo.
+def input param ip_card_num     as char no-undo.
+def output param op_valid_card  as logi no-undo.
+
+op_valid_card = false.
+
+
+/* check validity based on card type, length, and certain positions of
+   numbers within the account number.*/
+
+case ip_card_type:
+    when "MC" then do:
+        /* MasterCard, First number is a 5 and Second number is between
+             a 1 and 5 inclusive, valid length = 16 */
+        IF NOT (ip_card_num begins "5" AND
+                (substring(ip_card_num,2,1) >= "1" and
+                        substring(ip_card_num,2,1) <= "5") AND
+                length(ip_card_num) = 16)
+        THEN leave.   /* bad card */
+    end.
+    
+    when "VI" then do:
+        /* Visa First number is 4 and length is either 13 or 16 */
+        IF NOT (ip_card_num begins "4" AND 
+                (length(ip_card_num) = 13 OR
+                  length(ip_card_num) = 16))
+        THEN leave.
+    end.
+    
+    when "DI" then do:
+        /* Discover begins with 6011, and length is 16 */
+        IF NOT (ip_card_num begins "6011" AND length(ip_card_num) = 16) THEN
+            leave.
+    end.
+    
+    when "AX" then do:
+        /* American express/Optum begins with 37 or 24 and has length of 15 */
+        IF NOT (ip_card_num begins "37" OR ip_card_num begins "34" AND
+                length(ip_card_num) = 15)
+        THEN leave.
+    end.
+end case.  /* passed card check based on numbers */
+
+
+
+
+/* check account number using luhn mod-10  */
+
+run mod10 (input ip_card_num, output op_valid_card). 
+
+/* v-good-card should be set to true if every test passwd */
+return.
+
+
+
+
+PROCEDURE mod10:
+/* sets flag to true if account number passes mod-10 validation */
+
+define input parameter ip_card_num as char no-undo.
+define output parameter v-valid as logi no-undo.
+
+def var v-chk_sum as integer no-undo.
+def var v-len as integer no-undo.
+def var v-counter as integer no-undo.
+def var v-weight as integer no-undo.
+def var v-sum as integer no-undo.
+def var v-digit as integer no-undo.
+def var v-themod as integer no-undo.
+
+v-len = length(ip_card_num).          
+v-chk_sum = int(substring(ip_card_num,length(ip_card_num),1)).
+
+v-weight = 2.
+v-sum = 0.
+
+do v-counter = v-len - 1 to 1 by -1:
+    v-digit = int(substring(ip_card_num,v-counter,1)).
+    v-digit = v-digit * v-weight.
+    v-sum = v-sum + truncate((v-digit / 10),0) + (v-digit mod 10). 
+    if v-weight = 2 then
+        v-weight = 1.
+    else
+        v-weight = 2.
+end.
+
+v-themod = (10 - (v-sum mod 10)) mod 10.
+
+if v-themod ne v-chk_sum then
+    v-valid = false.
+else
+    v-valid = true.
+return.
+
+end.
+

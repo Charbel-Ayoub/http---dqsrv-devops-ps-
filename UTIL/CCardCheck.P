@@ -1,0 +1,32 @@
+FUNCTION CCardCheck RETURNS LOG (INPUT cString AS CHAR):
+
+    DEF VAR iCnt   AS INT NO-UNDO.
+    DEF VAR iFact  AS INT NO-UNDO.
+    DEF VAR iDigit AS INT NO-UNDO.
+    DEF VAR iProd  AS INT NO-UNDO.
+    DEF VAR iTotal AS INT NO-UNDO.
+
+    ASSIGN cString = REPLACE(TRIM(cString),"-","")
+           cString = REPLACE(cString,"/","")
+           cString = REPLACE(cString," ","").
+
+    ASSIGN iTotal = 0
+           iFact  = 1.
+    CCard-Blk:
+    DO iCnt = LENGTH(cString) TO 1 BY -1:
+        ASSIGN iDigit = INT(SUBSTR(cString,iCnt,1)) NO-ERROR.
+        IF ERROR-STATUS:ERROR THEN DO:
+            iTotal = 1.
+            LEAVE CCard-Blk.
+        END.
+
+        ASSIGN iProd = iFact * iDigit
+               iFact = IF iFact = 1
+                        THEN 2 ELSE 1.
+        IF iProd > 9 THEN 
+        iProd = INT(SUBSTR(STRING(iProd,"99"),1,1)) +
+                INT(SUBSTR(STRING(iProd,"99"),2,1)).
+        iTotal = iTotal + iProd.
+    END.
+    RETURN iTotal MOD 10 = 0.
+END FUNCTION.

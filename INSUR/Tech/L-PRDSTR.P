@@ -1,0 +1,13 @@
+output to VALUE("\dev\ims\insur\tech\L-PRDSTR.txt").
+for each codes where codes.tbl_name = "_MVI-UW" NO-LOCK:
+  DISPLAY (IF CODES.Code_Status THEN SUBSTR(CODES.Code,1,3) 
+              ELSE " - " + SUBSTR(CODES.Code,5)) FORMAT "X(8)" COLUMN-LABEL "Code"
+          CODES.Eng_Full  FORMAT "X(40)"
+          CODES.Eng_Short FORMAT "X(15)"
+          CODES.Frn_Short FORMAT "X(15)"
+          CODES.Arb_Short FORMAT "X(15)"
+          CODES.Repl_With FORMAT "X(15)"
+     WITH FRAME XXX 30 down width 200 stream-io.
+  pause 0.
+END.
+OUTPUT CLOSE.

@@ -1,0 +1,21 @@
+/* File: Profess.VLD */
+ASSIGN {&LIST-2}
+       LC_Work = "".
+IF PROFESSION.LifeKtg  <> "" AND INDEX("1234", PROFESSION.LifeKtg) = 0 THEN
+   ASSIGN LC_Work = "Life".
+IF PROFESSION.DisKtg   <> "" AND INDEX("1234", PROFESSION.DisKtg) = 0 THEN
+   ASSIGN LC_Work = LC_Work + " Disability".
+IF PROFESSION.LTDKtg   <> "" AND INDEX("1234", PROFESSION.LTDKtg) = 0 THEN
+   ASSIGN LC_Work = LC_Work + " LTD".
+IF PROFESSION.AccKtg   <> "" AND INDEX("12345", PROFESSION.AccKtg) = 0 THEN
+   ASSIGN LC_Work = LC_Work + " Accident".
+IF PROFESSION.MedKtg   <> "" AND INDEX("1234", PROFESSION.MedKtg) = 0 THEN
+   ASSIGN LC_Work = LC_Work + " Health".
+IF PROFESSION.MotorKtg <> "" AND INDEX("1234", PROFESSION.MotorKtg) = 0 THEN
+   ASSIGN LC_Work = LC_Work + " Motor".
+IF LC_Work <> "" THEN DO:
+   MESSAGE "Invalid u/w Category for:" SKIP(1)
+           LC_Work
+      VIEW-AS ALERT-BOX ERROR.
+   RETURN "ERROR".
+END.

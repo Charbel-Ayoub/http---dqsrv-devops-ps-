@@ -1,0 +1,15 @@
+DEFINE SHARED BUFFER Proposals FOR ims.POLCOM.
+DEFINE SHARED BUFFER PRODUCT FOR ims.PRODUCT.
+DEFINE SHARED BUFFER CURRENCY FOR ims.CURRENCY.
+DEFINE SHARED QUERY qbf-query-1
+  FOR ims.Proposals,
+  ims.PRODUCT,
+  ims.CURRENCY
+  SCROLLING.
+
+OPEN QUERY qbf-query-1
+  FOR EACH ims.Proposals NO-LOCK
+    WHERE (Proposals.Rec_Type = "0"
+ AND Proposals.PIN <> 1),EACH ims.PRODUCT NO-LOCK
+    OF ims.Proposals,EACH ims.CURRENCY NO-LOCK
+    OF ims.Proposals.

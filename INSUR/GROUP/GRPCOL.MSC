@@ -1,0 +1,81 @@
+/*---------------------------------------------------------------------
+         File: insur\group\GRPSUB.msc
+----------------------------------------------------------------------*/
+
+/*  BEFORE the MAIN ----------------------------------*/
+PROCEDURE MAIN-START-CODE:
+
+END PROCEDURE.
+
+/*  BEFORE Running Enable_UI in the MAIN-BLOCK -------*/
+PROCEDURE BEFORE-ENABLE_UI:
+
+END PROCEDURE.
+
+/*  AFTER Running Enable_UI in the MAIN-BLOCK --------*/
+PROCEDURE AFTER-ENABLE_UI:
+
+END PROCEDURE.
+
+/*  BEFORE DISPLAYING &LIST-1 IN MAIN-FRAME ----------*/
+PROCEDURE PRE-MAIN-DISPLAY:
+   IF GRPCOL.Col_Cover <> "" THEN DO:
+      FIND GBENEFIT WHERE GBENEFIT.GB_Minor = SUBSTR(GRPCOL.Col_Cover,1,2) NO-LOCK NO-ERROR.
+      IF NOT AVAILABLE GBENEFIT
+         THEN LC_Cover = "** Benefit !Found ***".
+         ELSE LC_Cover = GBENEFIT.GB_EngDesc.
+      FIND GBOPTION WHERE GBOPTION.GB_Minor = SUBSTR(GRPCOL.Col_Cover,1,2)
+                      AND GBOPTION.GB_OptID = SUBSTR(GRPCOL.Col_Cover,3,2) NO-LOCK NO-ERROR.
+      IF NOT AVAILABLE GBOPTION
+         THEN LC_Cover = "**" + LC_Cover + " ** Option Not Found **".
+         ELSE LC_Cover = LC_Cover + " " + GBOPTION.GB_OptEng.
+   END.
+   ELSE 
+      LC_Cover = "".
+END PROCEDURE.
+
+/*  AFTER MOVE IN MAIN-UPDATE-FRAME ------------------*/
+PROCEDURE MAIN-AFTER-MOVE:
+   RUN PRE-MAIN-DISPLAY.
+END PROCEDURE.
+
+/*  BEFORE ADDING a MAIN -----------------------------*/
+PROCEDURE MAIN-PRE-ADD:
+   ASSIGN GRPCOL.Grp_Serno = GROUPS.Grp_SerNo.
+END PROCEDURE.
+
+/*  AFTER  ADDING a MAIN -----------------------------*/
+PROCEDURE MAIN-AFTER-ADD:
+
+END PROCEDURE.
+
+/*  BEFORE EDITING a MAIN ----------------------------*/
+PROCEDURE MAIN-PRE-EDIT:
+
+END PROCEDURE.
+
+/*  AFTER  EDITING a MAIN ----------------------------*/
+PROCEDURE MAIN-AFTER-EDIT:
+
+END PROCEDURE.
+
+/*  BEFORE DELETING a MAIN ---------------------------*/
+PROCEDURE MAIN-PRE-DELETE:
+  FOR EACH GRPCVR WHERE GRPCVR.Grp_Serial = GRPPOL.Grp_Serial
+                    AND GRPCVR.Col_no = GRPCOL.Col_No:
+      ASSIGN GRPCVR.Col_no = 0.
+  END.
+END PROCEDURE.
+
+/*  AFTER  DELETING a MAIN----------------------------*/
+PROCEDURE MAIN-AFTER-DELETE:
+
+END PROCEDURE.
+
+
+/*  BEFORE CLOSING THIS-PROCEDURE --------------------*/
+PROCEDURE MAIN-CLOSE-CODE:
+
+END PROCEDURE.
+
+/* EOF */

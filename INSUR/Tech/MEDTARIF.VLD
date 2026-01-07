@@ -1,0 +1,77 @@
+/* File: insur\tech\MedTarif.vld */
+
+DO WITH FRAME MAIN-UPDATE-FRAME:
+   IF MEDTARIF.MaxEntryAge > MEDTARIF.MaxCoverAge THEN DO:
+      RUN ErrorMsg ("Invalid Max. Entry and Cover Ages").
+      APPLY "ENTRY" TO MEDTARIF.MaxEntryAge.
+      RETURN "ERROR".
+   END.
+   IF MEDTARIF.MEAin = "3" AND
+      MEDTARIF.MaxEntryAge <= MEDTARIF.MinEntryAge THEN DO:
+      RUN ErrorMsg ("Invalid Min. and Max. Entry Ages").
+      APPLY "ENTRY" TO MEDTARIF.MaxEntryAge.
+      RETURN "ERROR".
+   END.
+
+   IF MEDTARIF.FamDisc > 0 AND
+      MEDTARIF.FamDiscNbr < 2 THEN DO:
+      RUN ErrorMsg ("Family Discount applies for more than One Person!").
+      APPLY "ENTRY" TO MEDTARIF.FamDiscNbr.
+      RETURN "ERROR".
+   END.
+   
+   ASSIGN MEDTARIF.AgeBrackets = MEDTARIF.AgeBrackets:LIST-ITEMS
+          MEDTARIF.IPClasses   = MEDTARIF.IPClasses:LIST-ITEMS
+          MEDTARIF.IPDedList   = MEDTARIF.IPDedList:LIST-ITEMS.
+   IF NUM-ENTRIES(MEDTARIF.IPDedList) = 0 OR
+      MEDTARIF.IPDedList = "" OR
+      MEDTARIF.IPDedList = ? THEN
+      ASSIGN MEDTARIF.IPDedList = STRING(0,">>>>>>9").
+
+   IF NUM-ENTRIES(MEDTARIF.IPClasses) = 0 OR
+      MEDTARIF.IPClasses = "" OR
+      MEDTARIF.IPClasses = ?  THEN DO:
+      RUN ErrorMsg ("You must define at least 1 I/P Class").
+      APPLY "ENTRY" TO MEDTARIF.IPClasses.
+      RETURN "ERROR".   
+   END.
+
+   IF MEDTARIF.TarifBase = "1" THEN DO:
+      IF NUM-ENTRIES(MEDTARIF.AgeBrackets) = 0 THEN DO:
+         RUN ErrorMsg ("Missing Age Brackets").
+         APPLY "ENTRY" TO MEDTARIF.TarifBase.
+         RETURN "ERROR".
+      END.
+      IF MEDTARIF.MaxCoverAge > INTEGER(ENTRY(NUM-ENTRIES(MEDTARIF.AgeBrackets),
+                                              MEDTARIF.AgeBrackets)) THEN DO:
+         RUN ErrorMsg ("Maximum Cover Age is not within Age Brackets").
+         APPLY "ENTRY" TO MEDTARIF.MaxCoverAge.
+         RETURN "ERROR".
+      END.
+   END.
+
+   ASSIGN MEDTARIF.OPBenefitList = MEDTARIF.OPBenefitList:LIST-ITEMS.
+   IF MEDTARIF.OPCover <> "1" THEN DO:
+      IF NUM-ENTRIES(MEDTARIF.OPBenefitList) = 0 THEN DO:
+         RUN ErrorMsg ("Missing O/Patient Benefit(s)").
+         APPLY "ENTRY" TO MEDTARIF.OPBenefitList.
+         RETURN "ERROR".
+      END.
+      IF MEDTARIF.OPCover = "2" THEN DO:
+         IF LOOKUP("00", MEDTARIF.OPBenefitList) = 0 THEN DO:
+            RUN ErrorMsg ("Missing O/Patient Flat Amount Benefit").
+            APPLY "ENTRY" TO MEDTARIF.OPBenefitList.
+            RETURN "ERROR".
+         END.
+      END.
+      ELSE DO:
+         IF LOOKUP("00", MEDTARIF.OPBenefitList) > 0 THEN DO:
+            RUN ErrorMsg ("O/Patient Flat Amount Benefit must be Deleted").
+            APPLY "ENTRY" TO MEDTARIF.OPBenefitList.
+            RETURN "ERROR".
+         END.
+      END.
+   END.     
+END.
+
+/* eof insur\tech\MedTrif.vld */

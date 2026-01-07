@@ -1,0 +1,43 @@
+/*  Program: acc\gl\GlChild.p 
+    Purpose: Used in acc\gl\GLBal.w to Compute Group G/L Balances
+       Note: Recursive Code
+*/
+
+DEF INPUT PARAMETER PC_GLNo   AS CHAR NO-UNDO.
+DEF INPUT PARAMETER PI_Fiscal AS INT  NO-UNDO.
+
+DEF VAR i            AS INT  NO-UNDO.
+
+DEF SHARED VAR GC_Fiscal AS CHAR NO-UNDO.
+DEF SHARED TEMP-TABLE ACBAL LIKE   ACBAL.
+
+FOR EACH CHART WHERE CHART.GL_Parent = PC_GLNo NO-LOCK:
+    IF NOT CHART.GL_Detail AND
+       NOT CHART.GL_3rdParty THEN
+       RUN acc\gl\GLChild.p (CHART.GL_No, PI_Fiscal).
+    ELSE DO:
+       FIND LEDGER WHERE LEDGER.Fiscal_Year = STRING(PI_Fiscal,"9999")
+                     AND LEDGER.GL_NO  = CHART.GL_NO NO-LOCK NO-ERROR.
+       IF NOT AVAILABLE LEDGER THEN NEXT.
+
+       /* Add BBF */
+       FIND ACBAL WHERE ACBAL.AB_RecNo = 0 NO-ERROR.
+       ASSIGN ACBAL.AB_Month   = " - BBF From " + STRING(PI_Fiscal - 1, "9999")
+              ACBAL.FC_Debit   = ACBAL.FC_Debit   + LEDGER.LC_DEBIT[13]
+              ACBAL.FC_Credit  = ACBAL.FC_Credit  + LEDGER.LC_CREDIT[13]
+              ACBAL.LC_Debit   = ACBAL.LC_Debit   + LEDGER.LC_DEBIT[13]
+              ACBAL.LC_Credit  = ACBAL.LC_Credit  + LEDGER.LC_CREDIT[13]
+              ACBAL.CC_Debit   = ACBAL.CC_Debit   + LEDGER.CC_DEBIT[13]
+              ACBAL.CC_Credit  = ACBAL.CC_Credit  + LEDGER.CC_CREDIT[13].
+
+        DO i = 1 TO 12:
+           FIND ACBAL WHERE ACBAL.AB_RecNo = i NO-ERROR.
+           ASSIGN ACBAL.FC_Debit   = ACBAL.FC_Debit   + LEDGER.LC_DEBIT[i]
+                  ACBAL.FC_Credit  = ACBAL.FC_Credit  + LEDGER.LC_CREDIT[i]
+                  ACBAL.LC_Debit   = ACBAL.LC_Debit   + LEDGER.LC_DEBIT[i]
+                  ACBAL.LC_Credit  = ACBAL.LC_Credit  + LEDGER.LC_CREDIT[i]
+                  ACBAL.CC_Debit   = ACBAL.CC_Debit   + LEDGER.CC_DEBIT[i]
+                  ACBAL.CC_Credit  = ACBAL.CC_Credit  + LEDGER.CC_CREDIT[i].
+        END.
+    END.
+END.

@@ -1,0 +1,221 @@
+/* Program: acc\R-PDisc.p
+   Purpose: Print Discount Form
+        
+ REPORT DEFINITION: *************************************************/
+
+{incl\sysvar.i}
+
+&SCOPED-DEFINE REP_NAME     "PRDISC"
+&SCOPED-DEFINE REP_DESC     "Print Discount Form"
+&SCOPED-DEFINE REP_TABLE    SUBFYL
+&SCOPED-DEFINE WHERE-CLAUSE REP_TABLE    
+&SCOPED-DEFINE REP_SCOPE    R
+&SCOPED-DEFINE PASS_RECID   yes
+&SCOPED-DEFINE REP_TYPE     "2"
+&SCOPED-DEFINE PAGE_WIDTH   80
+&SCOPED-DEFINE PAGE_LENGTH  60
+&SCOPED-DEFINE HEADER_SIZE  16
+&SCOPED-DEFINE PATH_NAME    "acc\"
+&SCOPED-DEFINE PROG_NAME    "R-PDISC.P"
+&SCOPED-DEFINE REP_TEMP     "PRDISC.PRN"
+&SCOPED-DEFINE STOP-AT-END  no
+
+/* &SCOPED-DEFINE TEST-MODE    yes    COMMENT THIS LINE TO IMPLEMENT */
+
+/* END REPORT DEFINITION.   *****************************************/
+
+&IF DEFINED(TEST-MODE) &THEN
+ &IF "{&REP_SCOPE}" = "R" &THEN 
+  DEF VAR P_RECID        AS RECID NO-UNDO.
+  DEF VAR P_Filename     AS CHAR  NO-UNDO.
+  FIND LAST {&REP_TABLE} NO-LOCK NO-ERROR.
+  IF AVAILABLE {&REP_TABLE} 
+     THEN P_RECID = RECID({&REP_TABLE}).
+  ELSE DO: MESSAGE "NO RECORD". RETURN. END.
+ &ELSE
+ &ENDIF
+&ELSE
+ &IF "{&REP_SCOPE}" = "R" &THEN
+  DEF INPUT  PARAMETER P_RECID    AS RECID NO-UNDO.
+  DEF OUTPUT PARAMETER P_Filename AS CHAR  NO-UNDO.
+ &ELSE
+  DEF INPUT  PARAMETER P_RECID    AS RECID NO-UNDO.
+  DEF OUTPUT PARAMETER P_Filename AS CHAR  NO-UNDO.
+ &ENDIF
+&ENDIF
+
+/* DEFINITIONS: *****************************************************/
+
+DEF VAR REP-MSG1        AS CHAR                     NO-UNDO.
+DEF VAR REP-MSG2        AS CHAR                     NO-UNDO.
+DEF VAR LC_UserDir      AS CHAR                     NO-UNDO.
+DEF VAR LC_RepName      AS CHAR                     NO-UNDO.
+DEF VAR LC_RepDate      AS CHAR FORMAT "X(10)" LABEL "Date" NO-UNDO.
+DEF VAR LC_RepTime      AS CHAR FORMAT "X(5)"  LABEL "Time" NO-UNDO.
+DEF VAR LC_Fill         AS CHAR                     NO-UNDO.
+
+ASSIGN LC_UserDir  = GC_Dir 
+       LC_RepName  = LC_UserDir + {&REP_TEMP}
+       P_Filename  = LC_RepName
+       LC_RepDate  = STRING(TODAY, "99/99/9999")
+       LC_RepTime  = STRING(TIME, "HH:MM")
+       LC_Fill     = FILL("-", 100).
+
+DEF STREAM R-STREAM.
+
+/* {incl\Rep-Win.i} */
+
+/* N  O  T  E:          DO NOT ADD ANYTHING ABOVE THIS LINE *********/
+
+/* REPORT VARIABLES:    *********************************************/
+
+DEF VAR LI_Nbr          AS INT                      NO-UNDO.
+DEF VAR LD_Date         AS DATE FORMAT "99/99/9999" NO-UNDO.
+DEF VAR LI_User         LIKE USERS.User_No  LABEL "User" NO-UNDO.
+DEF VAR LC_NewCntr      AS CHAR                     NO-UNDO.
+DEF VAR i               AS INT                      NO-UNDO.
+DEF VAR LC_FullName     AS CHAR                     NO-UNDO.
+DEF VAR LC_CurDesc      AS CHAR                     NO-UNDO.
+DEF VAR LC_PolicyNo     AS CHAR                     NO-UNDO.
+DEF VAR LC_Receipt      AS CHAR                     NO-UNDO.
+DEF VAR LC_Reference    AS CHAR                     NO-UNDO.
+DEF VAR LC_Amount       AS CHAR                     NO-UNDO.
+DEF VAR LC_AmtDesc      AS CHAR                     NO-UNDO.
+DEF VAR LC_AmtDesc1     AS CHAR                     NO-UNDO.
+DEF VAR LC_AmtDesc2     AS CHAR                     NO-UNDO.
+DEF VAR LC_Dashes       AS CHAR                     NO-UNDO.
+DEF VAR LD_Discount     AS DEC                      NO-UNDO.
+
+/* END VARIABLES.           *****************************************/
+
+{incl\MakeRep.i}            /*****  DO NOT REMOVE THIS LINE  ********/
+
+/* REPORT LOGIC STARTS HERE *****************************************/
+
+DEF VAR LC_Empty        AS CHAR NO-UNDO.
+
+FIND SUBFYL WHERE RECID(SUBFYL) = P_RECID NO-LOCK NO-ERROR.
+IF NOT AVAILABLE SUBFYL THEN DO:
+   MESSAGE "Could not Find Subscription Record!"
+      VIEW-AS ALERT-BOX ERROR
+          IN WINDOW ACTIVE-WINDOW.
+   RETURN "ERROR".
+END.
+FIND PERSONS OF SUBFYL NO-LOCK NO-ERROR.
+IF NOT AVAILABLE PERSONS THEN RETURN "ERROR".
+ASSIGN LC_FullName = {incl\FullName.i}.
+
+RUN lib\GetCYdes.p (SUBFYL.Cur_Code, no, OUTPUT LC_CurDesc).
+   ASSIGN LC_CurDesc   = ENTRY(2, LC_CurDesc).
+   
+ASSIGN LI_User    = GI_UserNo
+       LD_Date    = TODAY
+       LI_Nbr     = 0.
+
+OUTPUT STREAM R-STREAM TO VALUE(LC_RepName)
+        PAGED PAGE-SIZE {&PAGE_LENGTH}.
+
+/* FORMS DEFINITION:    *********************************************/
+
+   FORM HEADER
+        LC_Reference                   AT 20 FORMAT "X(36)"        SKIP(1)
+        "Date:"                        AT 65
+          SUBFYL.Issued                    FORMAT "99/99/9999"     SKIP(1)
+        LC_Amount                      TO 80    FORMAT "X(40)"     SKIP(1)
+        "Received from:"               AT  5
+          CAPS(GC_CoName)                       FORMAT "X(40)"     SKIP(1)
+        "The Amount"                   AT  5
+        "of:"                          AT  5
+          LC_AmtDesc                            FORMAT "X(67)"     
+          LC_AmtDesc1                  AT  9    FORMAT "X(67)"  
+          LC_AmtDesc2                  AT  9    FORMAT "X(67)"     SKIP(1)
+        "Representing a Discount on Policy No." AT 5
+          LC_PolicyNo                           FORMAT "X(38)"     SKIP(2)
+        LC_Dashes                      TO 80    FORMAT "X(70)"     SKIP(1)
+        LC_FullName                    TO 80    FORMAT "X(70)"
+   WITH FRAME REP-Header PAGE-TOP COLUMN 1 WIDTH {&PAGE_WIDTH}
+              NO-LABELS NO-BOX USE-TEXT STREAM-IO.
+
+   FORM
+        LC_Empty            FORMAT "X(1)"       AT  1
+   WITH FRAME REP-Detail-E DOWN WIDTH {&PAGE_WIDTH}
+              NO-LABELS NO-BOX USE-TEXT STREAM-IO.
+
+/* END OF FORMS DEFINITION:   **************************************/
+
+ASSIGN LD_Discount  = SUBFYL.Discount + SUBFYL.AddDiscount
+       LC_PolicyNo  = SUBFYL.Product + "/" + 
+                      Trim(String(SUBFYL.Policy_No, ">>>>>>>9")) +
+                      (IF SUBFYL.Endors_No > 0 
+                          THEN "End/Receipt No. " + Trim(String(SUBFYL.Endors_No, ">>>>>>>9"))
+                          ELSE "")
+       LC_Reference = "DISCOUNT REF: " + LC_PolicyNo + 
+                      (IF SUBFYL.Endors_No > 0 
+                          THEN " - " + Trim(String(SUBFYL.Endors_No, ">>>>>>>9"))
+                          ELSE "")
+       LC_PolicyNo  = LC_PolicyNo + "."
+       LC_Reference = FILL(" ", (34 - LENGTH(TRIM(LC_Reference)))) + 
+                      TRIM(LC_Reference)
+       LC_Amount    = LC_CurDesc + "**" + 
+                      Trim(String(LD_Discount, ">>>,>>>,>>>,>>9.99<")) +
+                      "**"
+       LC_Amount    = FILL(" ", (40 - LENGTH(TRIM(LC_Amount)))) + 
+                      TRIM(LC_Amount)
+       LC_Dashes    = FILL(" ", (70 - LENGTH(TRIM(LC_FullName)))) + 
+                      FILL("_", LENGTH(TRIM(LC_FullName)))
+       LC_FullName  = FILL(" ", (70 - LENGTH(TRIM(LC_FullName)))) + 
+                      TRIM(LC_FullName).
+
+RUN lib\DecToWrd.p (LD_Discount, OUTPUT LC_AmtDesc).
+ASSIGN LC_AmtDesc = TRIM(LC_CurDesc + " " + LC_AmtDesc + " Only.")
+       LC_AmtDesc1 = ""
+       LC_AmtDesc2 = "".
+IF LENGTH(LC_AmtDesc) > 67 THEN DO:
+   i = 68.
+   DO WHILE SUBSTR(LC_AmtDesc,i,1) <> "":
+      i = i - 1.
+   END.
+   ASSIGN LC_AmtDesc1 = TRIM(SUBSTR(LC_AmtDesc, i))
+          LC_AmtDesc  = SUBSTR(LC_AmtDesc, 1, (i - 1)).
+   IF LENGTH(LC_AmtDesc1) > 67 THEN DO:
+      i = 68.
+      DO WHILE SUBSTR(LC_AmtDesc,i,1) <> "":
+         i = i - 1.
+      END.
+      ASSIGN LC_AmtDesc2 = TRIM(SUBSTR(LC_AmtDesc1, i))
+             LC_AmtDesc1 = SUBSTR(LC_AmtDesc, 1, (i - 1)).
+   END.
+END.
+
+VIEW STREAM R-STREAM FRAME REP-Header.    
+
+DISPLAY STREAM R-STREAM
+        LC_Empty
+   WITH FRAME REP-Detail-E.    
+DOWN STREAM R-STREAM  WITH FRAME REP-Detail-E.
+
+OUTPUT STREAM R-STREAM CLOSE.
+RETURN "".
+
+/* EOF acc\PDisc.p  */
+
+
+/* REPORT LAYOUT DESIGN:    ****************************************************
+....+....1....+....2....+....3....+....4....+....5....+....6....+....7....+....8
+                   DISCOUNT REF: XXX/99999999/99999999
+                                                                Date: dd/mm/yyyy
+
+                                                    XXXX **>>>,>>>,>>>,>>9.99<**
+    
+    Received from: xxxxxxxxx.xxxxxxxxx.xxxxxxxxx.xxxxxxxxx.
+    
+    the Amount 
+    of: xxxx xxxxxxxxx.xxxxxxxxx.xxxxxxxxx.xxxxxxxxx.xxxxxxxxx.xxxxxxxxx.xx Only
+    
+    Representing a discount of Policy No. XXX/99999999 End/Receipt No. 99999999
+
+                    xxxxxxxxx.xxxxxxxxx.xxxxxxxxx.xxxxxxxxx.xxxxxxxxx.xxxxxxxxx.
+    
+....+....1....+....2....+....3....+....4....+....5....+....6....+....7....+....8
+END REPORT LAYOUT DESIGN.   ***************************************************/
+

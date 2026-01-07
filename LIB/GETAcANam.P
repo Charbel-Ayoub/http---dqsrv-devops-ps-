@@ -1,0 +1,29 @@
+/* =======================================================================
+      FILE: lib\GetAcANam.p
+   PURPOSE: Get Person's Full Name + 3rd Party A/C Arabic Name the PIN & PIN_SEQ
+    AUTHOR: N. Salloum
+==========================================================================*/
+DEF INPUT  PARAMETER P_PIN      LIKE ACCOUNTS.PIN.
+DEF INPUT  PARAMETER P_PIN_SEQ  LIKE ACCOUNTS.PIN_SEQ.
+DEF INPUT  PARAMETER P_Message   AS LOG  NO-UNDO.
+DEF OUTPUT PARAMETER P_ACC_NAME AS CHAR.
+
+DEF SHARED VAR DQ-LIB1 AS HANDLE NO-UNDO.
+DEF        VAR LC_WORK AS CHAR   NO-UNDO.
+   
+RUN lib\GetPName.p (P_PIN, P_Message, OUTPUT LC_WORK).
+IF RETURN-VALUE = "ERROR" THEN RETURN "ERROR".
+ASSIGN P_ACC_NAME = LC_WORK.
+FIND ACCOUNTS WHERE ACCOUNTS.PIN     = P_PIN
+                AND ACCOUNTS.PIN_SEQ = P_PIN_SEQ NO-LOCK NO-ERROR.
+IF NOT AVAILABLE ACCOUNTS THEN DO:
+   P_ACC_NAME = "*** ERROR ***".
+   IF P_Message THEN
+      {\dqprog\incl\Message.i "AC0102"}   /* Account Not Found */
+   RETURN "ERROR".
+END.
+ASSIGN P_ACC_NAME = P_ACC_NAME + " - " + ACCOUNTS.Acc_AName.
+   
+RETURN "".
+
+/* EOF lib\GetAcANam.p */

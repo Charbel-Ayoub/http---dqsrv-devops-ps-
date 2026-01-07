@@ -1,0 +1,380 @@
+/*---------------------------------------------------------------------
+     TEMPLATE: TBLMAINT.W
+       AUTHOR: DATA QUEST - Nabil J. Salloum
+         DATE: October 11, 1995.
+
+         File: insur\re\ripath.msc
+      Purpose: insur\re\ripath.w MAIN Special Code
+                 
+----------------------------------------------------------------------*/
+
+/*  BEFORE the MAIN ----------------------------------*/
+PROCEDURE MAIN-START-CODE:
+
+END PROCEDURE.
+
+/*  BEFORE Running Enable_UI in the MAIN-BLOCK -------*/
+PROCEDURE BEFORE-ENABLE_UI:
+DO WITH FRAME MAIN-UPDATE-FRAME:
+   ASSIGN LL_Work = RIPATH.WXoLimit[2]:MOVE-AFTER-TAB (RIPATH.WXoLPriority:Handle)
+          LL_Work = RIPATH.WXoLimit[3]:MOVE-AFTER-TAB (RIPATH.WXoLimit[2]:Handle)
+          LL_Work = RIPATH.WXoLType:MOVE-AFTER-TAB (RIPATH.WXoLimit[3]:Handle)
+          LL_Work = RIPATH.CXoLimit[1]:MOVE-AFTER-TAB (RIPATH.WXoLType:Handle)
+          LL_Work = RIPATH.CXoLPriority:MOVE-AFTER-TAB (RIPATH.CXoLimit[1]:Handle)
+          LL_Work = RIPATH.CXoLimit[2]:MOVE-AFTER-TAB (RIPATH.CXoLPriority:Handle)
+          LL_Work = RIPATH.CXoLimit[3]:MOVE-AFTER-TAB (RIPATH.CXoLimit[2]:Handle)
+          LL_Work = RIPATH.SLMinLR:MOVE-AFTER-TAB (RIPATH.CXoLimit[3]:Handle)
+          LL_Work = RIPATH.SLMaxLR[1]:MOVE-AFTER-TAB (RIPATH.SLMinLR:Handle)
+          LL_Work = RIPATH.SLMaxLR[2]:MOVE-AFTER-TAB (RIPATH.SLMaxLR[1]:Handle)
+          LL_Work = RIPATH.SLMaxLR[3]:MOVE-AFTER-TAB (RIPATH.SLMaxLR[2]:Handle).
+END.
+END PROCEDURE.
+
+/*  AFTER Running Enable_UI in the MAIN-BLOCK --------*/
+PROCEDURE AFTER-ENABLE_UI:
+
+END PROCEDURE.
+
+/*  BEFORE DISPLAYING &LIST-1 IN MAIN-FRAME ----------*/
+PROCEDURE PRE-MAIN-DISPLAY:
+DEF VAR LC_Treaties AS CHAR NO-UNDO.
+DEF VAR LC_CurList  AS CHAR NO-UNDO.
+DEF VAR i           AS INT  NO-UNDO.
+    
+    RUN lib\GetCYDes.p (RIPATH.Path_Cur, no, OUTPUT LC_CurList).
+    ASSIGN LC_CurDesc = ENTRY(1, LC_CurList)
+           LC_Cur     = ENTRY(1, LC_CurList).
+
+    FIND CLOFBUS WHERE CLOFBUS.Class_Code = RIPATH.Class_Code NO-LOCK NO-ERROR.
+    IF AVAILABLE CLOFBUS THEN DO:
+       ASSIGN LL_EQLimit = CLOFBUS.EQRisks
+              LC_Class = CLOFBUS.Class_Desc 
+              LC_ClassType = CLOFBUS.Class_Type. 
+    END.
+    ELSE DO:
+       ASSIGN LL_EQLimit = no
+              LC_Class = "*** Error - Class of Business Not Found ***"
+              LC_ClassType = "".
+    END.
+       
+    ASSIGN SEL_Treaties:LIST-ITEMS IN FRAME MAIN-FRAME = ""
+           Bn_Facultative:Sensitive = yes
+           Bn_Accounts:Sensitive    = no
+           Bn_Securities:Sensitive  = no
+           Bn_UW_Risks:Sensitive    = no
+           LC_Class2 = LC_Class
+           LC_Cur1 = LC_Cur.
+
+    ASSIGN LC_Treaties = (IF RIPATH.Quota_Share 
+                             THEN "Quota Share"
+                             ELSE "Own Retention").
+    DO i = 1 TO 3:
+       IF RIPATH.Surplus[i] > 0 
+          THEN LC_Treaties = LC_Treaties + ",Surplus " + string(i, "9").
+    END.
+    DO i = 1 TO 3:
+       IF RIPATH.Facob_Mode[i] = yes
+          THEN LC_Treaties = LC_Treaties + ",Facob " + string(i, "9").
+    END.    
+    DO i = 1 TO 3:
+       IF RIPATH.WXoLimit[i] > 0
+          THEN LC_Treaties = LC_Treaties + ",Working XoL " + string(i, "9").
+    END.
+    DO i = 1 TO 3:
+       IF RIPATH.CXoLimit[i] > 0
+          THEN LC_Treaties = LC_Treaties + ",Catastrophy XoL " + string(i, "9").
+    END.
+    DO i = 1 TO 3:
+       IF RIPATH.SLMaxLR[i] > 0 
+          THEN LC_Treaties = LC_Treaties + ",Stop Loss " + string(i, "9").
+    END.
+
+    ASSIGN Sel_Treaties:LIST-ITEMS IN FRAME MAIN-FRAME = LC_Treaties.
+    RUN SetWXoLoss.
+    RUN SetCXoLoss.
+
+    CASE RIPATH.Path_Status:
+         WHEN "0" THEN LC_Status = "Pending".
+         WHEN "1" THEN LC_Status = "Revised".
+         WHEN "2" THEN LC_Status = "Tentative".
+         WHEN "3" THEN LC_Status = "Locked".
+         WHEN "4" THEN LC_Status = "Controlled".
+         WHEN "6" THEN LC_Status = "Old Path".
+         WHEN "9" THEN LC_Status = "Closed".
+         OTHERWISE     LC_Status = "Pending".
+    END CASE.
+    ASSIGN LC_Status1 = LC_Status.
+END PROCEDURE.
+
+/*  AFTER MOVE IN MAIN-UPDATE-FRAME ------------------*/
+PROCEDURE MAIN-AFTER-MOVE:
+    RUN PRE-MAIN-DISPLAY.
+END PROCEDURE.
+
+/*  BEFORE ADDING a MAIN -----------------------------*/
+PROCEDURE MAIN-PRE-ADD:
+   ASSIGN LC_Class2 = ""
+          LC_Cur    = ""
+          LC_Status = "Pending".
+END PROCEDURE.
+
+/*  AFTER  ADDING a MAIN -----------------------------*/
+PROCEDURE MAIN-AFTER-ADD:
+
+END PROCEDURE.
+
+/*  BEFORE EDITING a MAIN ----------------------------*/
+PROCEDURE MAIN-PRE-EDIT:
+
+END PROCEDURE.
+
+/*  AFTER  EDITING a MAIN ----------------------------*/
+PROCEDURE MAIN-AFTER-EDIT:
+DEF VAR i               AS INT      NO-UNDO.
+DEF VAR j               AS INT      NO-UNDO.
+
+DO TRANSACTION
+   ON ERROR  UNDO, RETURN "ERROR"
+   ON ENDKEY UNDO, RETURN "ERROR"
+   ON STOP   UNDO, RETURN "ERROR"
+   ON QUIT   UNDO, RETURN "ERROR":
+   /* If it's a Header Path then Update all its Linked Paths */
+   IF RIPATH.PathType = "2" THEN DO:
+      FOR EACH MAIN-BUFFER WHERE MAIN-BUFFER.PathType  = "3"
+                             AND MAIN-BUFFER.LinkClass = RIPATH.Class_Code
+                             AND MAIN-BUFFER.LinkSeq   = RIPATH.Path_Seq:
+          IF NOT AVAILABLE MAIN-BUFFER THEN DO:
+             RUN ErrorMsg ("Someone is Locking a Related R/I Path - Retry Later").
+             UNDO, RETURN "ERROR".
+          END.
+          ASSIGN MAIN-BUFFER.Path_Cur   = RIPATH.Path_Cur
+                 MAIN-BUFFER.Path_Date  = RIPATH.Path_Date
+                 MAIN-BUFFER.Und_Year   = RIPATH.Und_Year
+                 MAIN-BUFFER.UY_Based   = RIPATH.UY_Based
+                 MAIN-BUFFER.HeaderName = RIPATH.HeaderName.
+      END.
+   END.
+
+   FOR EACH RIPTHRSK WHERE RIPTHRSK.Class_Code = RIPATH.Class_Code
+                       AND RIPTHRSK.Path_Seq   = RIPATH.Path_Seq:
+       DO i = 1 TO 3:
+          IF RIPATH.Surplus[i] = 0 THEN
+             ASSIGN RIPTHRSK.Excluded[i] = no
+                    RIPTHRSK.Limit[i]    = 0.
+          ELSE DO:
+             IF RIPTHRSK.Excluded[i] THEN
+                ASSIGN RIPTHRSK.Limit[i] = 0.
+             ELSE 
+                ASSIGN RIPTHRSK.Limit[i] = ROUND(RIPTHRSK.QS_Limit * 
+                                                 RIPATH.Surplus[i], 0).
+          END.
+       END.
+       DO i = 1 TO 3:
+          j = i + 3.
+          IF RIPATH.Facob_Mode[i] = no THEN
+             ASSIGN RIPTHRSK.Excluded[j] = no
+                    RIPTHRSK.Limit[j]    = 0.
+          ELSE DO:
+             IF RIPTHRSK.Excluded[j] THEN
+                RIPTHRSK.Limit[j] = 0.
+             ELSE DO:
+                IF RIPATH.Facob_Lines[i] > 0 THEN
+                   ASSIGN RIPTHRSK.Limit[j] = ROUND(RIPTHRSK.QS_Limit * 
+                                                    RIPATH.Facob_Lines[i], 0).
+             END.
+          END.
+       END.                 
+   END.
+   
+   /* Clean Treaties if necessary */
+   DO i = 1 TO 3:
+      IF RIPATH.Surplus[i] = 0 THEN DO:
+         ASSIGN LC_Work = "S" + String(i,"9").
+         RUN CleanTreaty (RIPATH.Class_Code, RIPATH.Path_Seq, LC_Work).
+      END.
+      IF RIPATH.Facob_Mode[i] = no THEN DO:
+         ASSIGN LC_Work = "F" + String(i,"9").
+         RUN CleanTreaty (RIPATH.Class_Code, RIPATH.Path_Seq, LC_Work).
+      END.
+      IF RIPATH.WXoLimit[i] = 0 THEN DO:
+         ASSIGN LC_Work = "W" + String(i,"9").
+         RUN CleanTreaty (RIPATH.Class_Code, RIPATH.Path_Seq, LC_Work).
+      END.
+      IF RIPATH.CXoLimit[i] = 0 THEN DO:
+         ASSIGN LC_Work = "C" + String(i,"9").
+         RUN CleanTreaty (RIPATH.Class_Code, RIPATH.Path_Seq, LC_Work).
+      END.
+      IF RIPATH.SLMaxLR[i] = 0 THEN DO:
+         ASSIGN LC_Work = "L" + String(i,"9").
+         RUN CleanTreaty (RIPATH.Class_Code, RIPATH.Path_Seq, LC_Work).
+      END.
+   END.
+   IF NOT RIPATH.Quota_Share THEN DO:
+      RUN CleanTreaty (RIPATH.Class_Code, RIPATH.Path_Seq, "QS").
+   END.
+
+   IF RIPATH.PathType < "3" THEN DO:
+      FIND TTYSECUR WHERE TTYSECUR.Class_Code = RIPATH.Class_Code
+                      AND TTYSECUR.Path_Seq   = RIPATH.Path_Seq
+                      AND TTYSECUR.Type       = "QS"
+                      AND TTYSECUR.PIN        = GI_CoPIN NO-LOCK NO-ERROR.
+      IF NOT AVAILABLE TTYSECUR THEN DO:
+         CREATE TTYSECUR.
+         ASSIGN TTYSECUR.Class_Code = RIPATH.Class_Code
+                TTYSECUR.Path_Seq   = RIPATH.Path_Seq
+                TTYSECUR.Type       = "QS"
+                TTYSECUR.PIN        = GI_CoPIN
+                TTYSECUR.Sec_Share  = (IF RIPATH.Quota_Share THEN 0 ELSE 100)
+                TTYSECUR.Sec_Refer  = "O/Retention".
+      END.
+   END.
+   ELSE DO:
+      FOR EACH TTYSECUR WHERE TTYSECUR.Class_Code = RIPATH.Class_Code
+                          AND TTYSECUR.Path_Seq   = RIPATH.Path_Seq:
+          DELETE TTYSECUR.
+      END.
+   END.
+   IF LC_ClassType <> "" THEN DO:
+      IF RIPATH.PremiumMode = "" THEN DO:
+         LC_Work = "_" + RIPATH.Class_Code + "-" + STRING(RIPATH.Path_Seq,"999").
+         IF CAN-FIND(FIRST QXTABLE WHERE QXTABLE.QxTable = LC_Work NO-LOCK) THEN DO:
+            LL_Work = ?.
+            MESSAGE "Age Rates Tables Exists for:" RIPATH.RIPathName SKIP(1)
+                    "Which are Not Needed anymore since R/I Cession" SKIP
+                    "Premiums will be SAME AS ISSUED." SKIP(1)
+                    "Would you like to DELETE these Tables?" SKIP(1)
+               VIEW-AS ALERT-BOX QUESTION BUTTONS YES-NO-CANCEL
+              TITLE "Please Confirm..."
+             UPDATE LL_Work.
+            IF LL_Work = ? THEN RETURN "ERROR".
+            IF LL_Work THEN DO:
+               FOR EACH QXTABLE WHERE QXTABLE = LC_Work:
+                   DELETE QXTABLE.
+               END.
+               RUN DBSysLog IN DQ-LIB1 ("R/I", "QxTables", 55, 
+                   "Age Related Tables of: " + LC_Work + " - " + RIPATH.RIPathName + " Were Deleted.").
+            END.
+            ELSE DO:
+               RUN DBSysLog IN DQ-LIB1 ("R/I", "QxTables", 55, 
+                   "Age Related Tables of: " + LC_Work + " - " + RIPATH.RIPathName + 
+                   " Were NOT Deleted based on User's Request.").
+            END.
+         END.
+
+         IF CAN-FIND(FIRST PRODTRF WHERE PRODTRF.Product = LC_Work NO-LOCK) THEN DO:
+            LL_Work = ?.
+            MESSAGE "Rates/Tarif Tables Exists for:" RIPATH.RIPathName SKIP(1)
+                    "Which are Not Needed anymore since R/I Cession" SKIP
+                    "Premiums will be SAME AS ISSUED." SKIP(1)
+                    "Would you like to DELETE these Tables?" SKIP(1)
+               VIEW-AS ALERT-BOX QUESTION BUTTONS YES-NO-CANCEL
+              TITLE "Please Confirm..."
+             UPDATE LL_Work.
+            IF LL_Work = ? THEN RETURN "ERROR".
+            IF LL_Work THEN DO:
+               FOR EACH QXTABLE WHERE QXTABLE = LC_Work:
+                   DELETE QXTABLE.
+               END.
+               RUN DBSysLog IN DQ-LIB1 ("R/I", "Tarifs", 55, 
+                   "Rates/Tarif Tables of: " + LC_Work + " - " + RIPATH.RIPathName + " Were Deleted.").
+            END.
+            ELSE DO:
+               RUN DBSysLog IN DQ-LIB1 ("R/I", "Tarifs", 55, 
+                   "Rates/Tarif Tables of: " + LC_Work + " - " + RIPATH.RIPathName + 
+                   " Were NOT Deleted based on User's Request.").
+            END.
+         END.
+      END.
+   END.
+END.
+RETURN "".
+END PROCEDURE.
+
+/*  BEFORE DELETING a MAIN ---------------------------*/
+PROCEDURE MAIN-PRE-DELETE:
+FOR EACH CODES WHERE CODES.Tbl_Name = "_RI-CESSION-TYPE" NO-LOCK:
+    IF CAN-FIND(FIRST CESSION WHERE CESSION.Rec_Type = CODES.CODE
+                                AND CESSION.Class_Code = RIPATH.Class_Code
+                                AND CESSION.Path_Seq   = RIPATH.Path_Seq) THEN DO:
+       RUN ErrorMsg("R/I Path have Written Cessions - Cannot Delete!").
+       RETURN "ERROR".
+    END.
+END.
+IF RIPATH.PathType = "2" AND
+   CAN-FIND(FIRST MAIN-BUFFER WHERE MAIN-BUFFER.PathType  = "3" /* Child */
+                                AND MAIN-BUFFER.LinkClass = RIPATH.Class_Code 
+                                AND MAIN-BUFFER.LinkSeq   = RIPATH.Path_Seq)
+        THEN DO:     /* Header Path */
+   RUN ErrorMsg("This Header Path has Other Related Paths - Cannot Delete!").
+   RETURN "ERROR".
+END.
+
+DO TRANSACTION
+   ON ERROR  UNDO, RETURN "ERROR"
+   ON ENDKEY UNDO, RETURN "ERROR"
+   ON STOP   UNDO, RETURN "ERROR"
+   ON QUIT   UNDO, RETURN "ERROR":
+   FOR EACH RIPTHRSK WHERE RIPTHRSK.Class_Code = RIPATH.Class_Code
+                       AND RIPTHRSK.Path_Seq   = RIPATH.Path_Seq:
+       DELETE RIPTHRSK.
+   END.
+
+   FOR EACH RICOBRSK WHERE RICOBRSK.Class_Code = RIPATH.Class_Code
+                       AND RICOBRSK.Path_Seq   = RIPATH.Path_Seq:
+       DELETE RICOBRSK.
+   END.
+
+   FOR EACH TREATY WHERE TREATY.Class_Code = RIPATH.CLass_Code 
+                     AND TREATY.Path_Seq   = RIPATH.Path_Seq:
+       DELETE TREATY.
+   END.
+
+   FOR EACH TTYSECUR WHERE TTYSECUR.Class_Code = RIPATH.Class_Code
+                       AND TTYSECUR.Path_Seq   = RIPATH.Path_Seq:
+       DELETE TTYSECUR.
+   END.
+END.
+RETURN "".  
+END PROCEDURE.
+
+/*  AFTER  DELETING a MAIN----------------------------*/
+PROCEDURE MAIN-AFTER-DELETE:
+
+END PROCEDURE.
+
+
+/*  BEFORE CLOSING THIS-PROCEDURE --------------------*/
+PROCEDURE MAIN-CLOSE-CODE:
+
+END PROCEDURE.
+
+
+PROCEDURE CleanTreaty:
+DEF INPUT PARAMETER PC_Class AS CHAR NO-UNDO.
+DEF INPUT PARAMETER PC_Seq   AS INT  NO-UNDO.
+DEF INPUT PARAMETER PC_Type  AS CHAR NO-UNDO.
+DO TRANSACTION
+   ON ERROR  UNDO, RETURN "ERROR"
+   ON ENDKEY UNDO, RETURN "ERROR"
+   ON STOP   UNDO, RETURN "ERROR"
+   ON QUIT   UNDO, RETURN "ERROR":
+   /* Delete Treaty Layer Accounts */
+   FOR EACH TREATY WHERE TREATY.Class_Code = PC_Class
+                     AND TREATY.Path_Seq   = PC_Seq
+                     AND TREATY.Type       = PC_Type:
+       DELETE TREATY.
+   END.
+   /* Delete Treaty Layer Securities, 
+      Unless we're talking about the Q/S) Layer and Operating Co. Record */
+   FOR EACH TTYSECUR WHERE TTYSECUR.Class_Code = PC_Class
+                       AND TTYSECUR.Path_Seq   = PC_Seq
+                       AND TTYSECUR.Type       = PC_Type:
+       IF PC_Type = "QS" AND
+          TTYSECUR.PIN = GI_CoPIN THEN NEXT.
+       DELETE TTYSECUR.
+   END.
+END.
+RETURN "".
+END PROCEDURE.
+
+/* EOF */

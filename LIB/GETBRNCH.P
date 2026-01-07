@@ -1,0 +1,23 @@
+/* =======================================================================
+      FILE: lib\GetBrnch.p
+   PURPOSE: Get Branch Description given the Code
+    AUTHOR: N. Salloum
+==========================================================================*/
+DEF INPUT  PARAMETER P_Branch_Code AS CHAR NO-UNDO.
+DEF INPUT  PARAMETER P_Message     AS LOG  NO-UNDO.
+DEF OUTPUT PARAMETER P_Branch_Desc AS CHAR NO-UNDO.
+
+DEF SHARED VAR DQ-LIB1 AS HANDLE NO-UNDO.
+DEF        VAR LC_WORK AS CHAR   NO-UNDO.
+FIND BRANCH WHERE BRANCH.Br_Code = P_Branch_Code NO-LOCK NO-ERROR.
+IF NOT AVAILABLE BRANCH THEN DO:
+   P_Branch_Desc = "*** ERROR ***".
+   IF P_Message THEN 
+      {\dqprog\incl\MsgErr.i "RS0112"}  /* Branch Not Found */
+   RETURN "ERROR".
+END.
+P_Branch_Desc = BRANCH.Eng_Desc.
+  
+RETURN "".
+
+/* EOF lib\GetBrnch.p */

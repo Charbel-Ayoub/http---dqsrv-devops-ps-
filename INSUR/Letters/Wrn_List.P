@@ -1,0 +1,129 @@
+/* Print A List of Warnings  */
+
+DEFINE INPUT  PARAMETER PD_EXTRACDATE AS DATE  NO-UNDO.
+DEFINE INPUT  PARAMETER PC_ACTION     AS CHAR  NO-UNDO.
+DEFINE INPUT  PARAMETER PC_STATUS     AS CHAR  NO-UNDO.
+DEFINE OUTPUT PARAMETER PC_MSG        AS CHAR  NO-UNDO.
+
+/**************** for the report***************************/
+&SCOPED-DEFINE PAGE_WIDTH   200 /*150*/
+&SCOPED-DEFINE PAGE_LENGTH  60
+&SCOPED-DEFINE HEADER_SIZE  7
+&SCOPED-DEFINE TEST-MODE    yes
+
+DEF BUFFER T-CURRENCY FOR CURRENCY.
+
+/***********************************************************/
+DEF VAR LC_RepName   AS CHAR    NO-UNDO.
+DEF VAR LC_RepDate   AS CHAR    NO-UNDO.
+DEF VAR LC_BordDATE  AS CHAR    NO-UNDO.
+DEF VAR LC_CoName    AS CHAR    NO-UNDO.
+DEF VAR LC_Product   AS CHAR    NO-UNDO.
+DEF VAR Li_policy    AS INT     NO-UNDO.
+DEF VAR LC_polname   AS CHAR    NO-UNDO.
+DEF VAR Li_rcpt      AS INT     NO-UNDO.
+DEF VAR lc_cur       AS CHAR    NO-UNDO.
+DEF VAR Ld_amnt      AS DEC     NO-UNDO.
+DEF VAR LC_warning   AS CHAR    NO-UNDO.
+DEF VAR Lc_ltr       AS CHAR    NO-UNDO.
+DEF VAR LC_stat      AS CHAR    NO-UNDO.
+DEF BUFFER BF-CODES FOR CODES.
+
+{INCL\SYSVAR.I}
+DEF STREAM R-STREAM.
+
+
+IF PD_EXTRACDATE = ? THEN DO:
+   PC_MSG = "Invalid Date!".
+   RETURN "Error".
+END.
+ASSIGN LC_RepName  = GC_Dir + "WR" + STRING(YEAR(PD_EXTRACDATE),"9999") + 
+                                     STRING(MONTH(PD_EXTRACDATE),"99") + 
+                                     STRING(DAY(PD_EXTRACDATE),"99") + ".PRN"
+       LC_RepDate  = STRING(TODAY, "99/99/9999")
+       LC_BordDATE = STRING(PD_EXTRACDATE,"99/99/9999")
+       LC_CoName   = GC_CoName.
+OUTPUT STREAM R-STREAM TO VALUE(LC_RepName) PAGED PAGE-SIZE {&PAGE_LENGTH}.
+/********************************* forms*******************************************/
+FORM HEADER
+     LC_CoName                               AT 2    FORMAT "X(40)"
+     "Date:"                                 AT 120
+     LC_RepDate                               FORMAT "X(10)" 
+     SKIP(1)
+     "Warnings List As At: "                 AT 45
+     LC_BordDATE                                FORMAT "X(10)"
+     "Page:"                                 AT 120
+    TRIM(STRING(PAGE-NUMBER(R-STREAM),">>9")) FORMAT "X(3)"   
+     SKIP
+     /*LC_timdate                              AT 46 FORMAT "X(45)" */
+     SKIP(1)
+    " Product    Policy             Policy Holder             Receipt   C\Y         Amount               Warning          Letter Type       Status            " AT 1 
+    " -------  --------- ------------------------------------ -------- ----- -------------------- ------------------------ --------------- ------------       " AT 1
+    /* xxxx    >>>>>>>9   xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx >>>>>>>9 xxxx ->>>,>>>,>>>,>>9.99< xxxxxxxxxxxxxxxxxxxxxxxxx xxxxxxxxxxxxxxx  xxxxxxxxx        */
+                                                                                                
+    WITH FRAME REP-Header PAGE-TOP COLUMN 1 WIDTH {&PAGE_WIDTH}
+              NO-LABELS NO-BOX USE-TEXT STREAM-IO.
+
+/*    VIEW STREAM R-STREAM FRAME REP-Header. */
+
+
+FORM LC_Product          AT 2     FORMAT "X(4)"                  NO-LABEL     
+     Li_policy           AT 9     FORMAT ">>>>>>>9"              NO-LABEL  
+     LC_polname          AT 20    FORMAT "X(35)"                 NO-LABEL
+     Li_rcpt             AT 57    FORMAT ">>>>>>>9"              NO-LABEL
+     lc_cur              AT 67    FORMAT "X(4)"                  NO-LABEL
+     Ld_amnt             AT 72    FORMAT "->>>,>>>,>>>,>>9.99<"  NO-LABEL  
+     LC_warning          AT 95    FORMAT "X(25)"                 NO-LABEL  
+     Lc_ltr              AT 121   FORMAT "X(15)"                 NO-LABEL  
+     LC_stat             AT 136   FORMAT "X(9)"                  NO-LABEL
+     WITH FRAME REP-DETAIL DOWN WIDTH {&PAGE_WIDTH}
+                NO-BOX USE-TEXT STREAM-IO.  
+
+/**********************************************************************************/
+VIEW STREAM R-STREAM FRAME REP-Header.
+FOR EACH WARNINGS WHERE Warnings.Extract_Date = PD_EXTRACDATE 
+                    AND can-do(PC_ACTION, warnings.wrn_Action)  
+                    AND can-do(PC_STATUS,warnings.wrn_status) USE-INDEX warnbyact NO-LOCK,
+    EACH polcom   WHERE polcom.rec_type   = "1" 
+                    AND polcom.product = warnings.product 
+                    AND polcom.policy_no = warnings.policy_no NO-LOCK,
+    EACH unpaid   WHERE unpaid.refercode  = warnings.refercode 
+                    AND unpaid.serialno = warnings.serialno NO-LOCK,
+    EACH subfyl   WHERE subfyl.sub_serno  = unpaid.serialno NO-LOCK,
+    EACH currency WHERE currency.cur_code = polcom.cur_code NO-LOCK:
+    
+    FIND codes WHERE codes.tbl_name = "_WRN_STATUS"
+                 AND CODES.CODE     = warnings.wrn_status
+               NO-LOCK NO-ERROR.
+    FIND BF-CODES WHERE BF-CODES.TBL_NAME = "WRN_ACTION"
+                    AND BF-CODES.CODE     = warnings.wrn_Action NO-LOCK.
+    ASSIGN LC_Product   = WARNINGS.Product
+           Li_policy    = WARNINGS.Policy_No
+           LC_polname   = POLCOM.PolicyName
+           Li_rcpt      = SUBFYL.Endors_No
+           lc_cur       = CURRENCY.Cur_Short
+           Ld_amnt      = SUBFYL.FC_Total
+           LC_warning   = WARNINGS.Wrn_Action + "-" + CODES.Eng_Full
+           Lc_ltr       = WARNINGS.Ltr_Ref    + "-" + WARNINGS.Ltr_Typ
+           LC_stat      = (IF AVAILABLE CODES THEN CODES.Eng_Full ELSE "Unknown").
+
+
+            DISPLAY STREAM R-STREAM
+                LC_Product 
+                Li_policy  
+                LC_polname 
+                Li_rcpt    
+                lc_cur     
+                Ld_amnt    
+                LC_warning 
+                Lc_ltr     
+                LC_stat     
+           WITH FRAME REP-DETAIL.
+        DOWN STREAM R-STREAM  WITH FRAME REP-DETAIL .   
+    
+END.
+
+IF PC_MSG <> "" THEN RETURN "ERROR".
+OUTPUT STREAM R-STREAM CLOSE.
+RUN util\ViewFilD.w (LC_RepName).
+RETURN "".

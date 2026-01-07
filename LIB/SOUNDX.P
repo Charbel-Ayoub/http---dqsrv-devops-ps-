@@ -1,0 +1,53 @@
+/************************************************************************************
+	PROCEDURE: soundex.p
+	PURPOSE:   Converts a character string to a code to better
+                   search on character strings
+	SYNTAX:    RUN samples/soundex.p (INPUT in, OUTPUT out).
+	REMARKS:   This code converts a character string so that phonetic
+		   searches can be done.
+	PARAMETERS:
+            INPUT:  character string
+            OUTPUT: phonetic code
+ ************************************************************************************/
+
+/*
+The soundex code is a useful function for finding names phonetically.
+The best use of this would be to have a file with an non-unique indexed
+field called Soundex, and to place into this field the soundex code for
+the name.  Then, when the user inputs a name, convert that input to a
+soundex code, and do the find on that.  This will narrow down the
+choices considerably, and the user can then choose from the resulting
+list.
+Note that better algorithms exist for phonetic matching then soundex,
+(for example, 'PH' and 'F' should be equivalent, 'KN' at the beginning
+of words should match 'N', etc.) but soundex is popular both for its
+speed and simplicity, and also the fact that it works well most of the
+time.
+*/
+
+DEFINE INPUT  PARAMETER name AS CHARACTER NO-UNDO.
+DEFINE OUTPUT PARAMETER code AS CHARACTER NO-UNDO.
+
+DEFINE VAR i      AS INT  NO-UNDO.
+DEFINE VAR j      AS INT  NO-UNDO.
+DEFINE VAR LC_LET AS CHAR NO-UNDO.
+DEFINE VAR LC_DIG AS CHAR NO-UNDO.
+DEFINE VAR LC_PRV AS CHAR NO-UNDO.
+DEFINE VAR LC_CHR AS CHAR NO-UNDO.
+
+ASSIGN LC_LET = "BFPVCGJKQSXZDTLMNR"      /* Disregard "AEHIOUWY" */
+       LC_DIG = "111122222222334556"
+       name   = CAPS(name)
+       code = SUBSTRING(name,1,1)
+       LC_PRV = Code.
+DO i = 2 TO LENGTH(name):
+  LC_CHR = SUBSTR(name,i,1).
+  IF LC_CHR <> LC_PRV THEN DO:
+     ASSIGN LC_PRV = LC_CHR
+            j = INDEX(LC_LET, LC_CHR).
+     IF j > 0 THEN Code = Code + SUBSTR(LC_DIG,j,1).
+     IF LENGTH(Code) > 3 THEN LEAVE.
+  END.
+END.
+code = SUBSTRING(code + "000",1,4).
+RETURN.

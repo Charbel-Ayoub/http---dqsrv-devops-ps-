@@ -1,0 +1,187 @@
+/*---------------------------------------------------------------------
+     TEMPLATE: TBLMAINT.W
+       AUTHOR: DATA QUEST - Nabil J. Salloum
+         DATE: October 11, 1995.
+
+         File: insur\Polcom.msc
+      Purpose: Special Code (*.msc) for agents.w program.
+                 
+----------------------------------------------------------------------*/
+
+/*  BEFORE the MAIN ----------------------------------*/
+PROCEDURE MAIN-START-CODE:
+
+END PROCEDURE.
+
+/*  BEFORE Running Enable_UI in the MAIN-BLOCK -------*/
+PROCEDURE BEFORE-ENABLE_UI:
+
+END PROCEDURE.
+
+/*  AFTER Running Enable_UI in the MAIN-BLOCK --------*/
+PROCEDURE AFTER-ENABLE_UI:
+
+END PROCEDURE.
+
+/*  BEFORE DISPLAYING &LIST-1 IN MAIN-FRAME ----------*/
+PROCEDURE PRE-MAIN-DISPLAY:
+ DO WITH FRAME MAIN-UPDATE-FRAME:
+  RUN lib\GetFull.p ("_POL-STATUS", POLCOM.Status_Code, "0", no, OUTPUT LC_Status).
+  ASSIGN LC_Status1 = LC_Status.
+  RUN lib\GetProd.p (POLCOM.Product, no, OUTPUT LC_Product).
+  FIND PRODUCT WHERE PRODUCT.Product = POLCOM.Product NO-LOCK NO-ERROR.
+  FIND PRODSTR WHERE PRODSTR.Product = POLCOM.Product
+                 AND PRODSTR.Str_No  = POLCOM.Str_No NO-LOCK NO-ERROR.
+  IF AVAILABLE PRODSTR 
+     THEN ASSIGN LC_Pyramid = PRODSTR.Pyr_ID.
+     ELSE ASSIGN LC_Pyramid = ?.
+  RUN lib\GetCYDes.p(POLCOM.Cur_Code, no, OUTPUT LC_WORK).
+  ASSIGN LC_CurCode = ENTRY(1, LC_WORK)
+         LC_PolCur  = ENTRY(2, LC_WORK).
+  FIND PERSONS WHERE PERSONS.PIN = POLCOM.InsPIN NO-LOCK NO-ERROR.
+  IF AVAILABLE PERSONS
+     THEN LC_InsuredName = {incl\FullName.i}.
+     ELSE LC_InsuredName = "*** ERROR - Insured Not Found ***".
+  RUN lib\GetGCond.p (POLCOM.Product, POLCOM.Inception, OUTPUT LC_GCondRef).
+  RUN insur\PSpcList.p (POLCOM.Pol_SerNo, OUTPUT LC_Work).
+  ASSIGN SEL-SPCL:LIST-ITEMS = LC_Work.
+ END.
+END PROCEDURE.
+
+/*  AFTER MOVE IN MAIN-UPDATE-FRAME ------------------*/
+PROCEDURE MAIN-AFTER-MOVE:
+   RUN PRE-MAIN-DISPLAY.
+   RUN SetFrame.
+END PROCEDURE.
+
+/*  BEFORE ADDING a MAIN -----------------------------*/
+PROCEDURE MAIN-PRE-ADD:
+   FIND LAST MAIN-BUFFER USE-INDEX POLSERNO NO-LOCK NO-ERROR.
+   IF NOT AVAILABLE MAIN-BUFFER THEN
+      ASSIGN POLCOM.Pol_SerNo = 1.
+   ELSE
+      ASSIGN POLCOM.Pol_SerNo = MAIN-BUFFER.Pol_SerNo + 1.
+   ASSIGN POLCOM.PIN = LI_PIN 
+          POLCOM.Policy_Seq = 0
+          POLCOM.Rec_Type = "0" 
+          POLCOM.Nbr_Risks = 1
+          POLCOM.Status_Code = "0"
+          POLCOM.Status_Date = TODAY
+          POLCOM.Issued = ?
+          POLCOM.EndInception = ?
+          POLCOM.Endors_No = 0
+          POLCOM.UWReq  = ","
+          POLCOM.Change_Date = ?
+          POLCOM.Lang   = PERSONS.Cor_Lang
+          POLCOM.User_No = GI_UserNo
+          POLCOM.Pay_Frq = "Y"
+          POLCOM.SecondUW = LL_2UWMember
+          LL_Amendment = no.
+
+ DO WITH FRAME MAIN-UPDATE-FRAME:
+   IF LC_FromProd = LC_ToProd THEN
+      POLCOM.Product = LC_FromProd.
+  
+   IF LC_HolderSex = "I" THEN DO:
+      ASSIGN POLCOM.Src_of_Bus:SENSITIVE = no
+             POLCOM.Src_of_Bus = "1"
+             POLCOM.AB_Ref:SENSITIVE = yes
+             POLCOM.AB_Share:SENSITIVE = yes
+             POLCOM.PropSigned:SENSITIVE = no
+             POLCOM.PropSigned = yes.
+      FIND AGENTS WHERE AGENTS.PIN = LI_PIN NO-LOCK NO-ERROR.
+      IF NOT AVAILABLE AGENTS THEN DO:
+         MESSAGE "Insurance Co. must have an Agent Code.".
+         RETURN "ERROR".
+      END.
+      FIND INSURCO WHERE INSURCO.PIN = LI_PIN NO-LOCK NO-ERROR.
+      IF NOT AVAILABLE INSURCO THEN DO:
+         MESSAGE "Insurance Co. has no Record for Business!".
+         RETURN "ERROR".
+      END.
+      IF NOT INSURCO.Accept THEN DO:
+         MESSAGE "Our Acceptance Policy Excludes this Insurance Co." SKIP
+                 "You may not Accept this Business".
+         RETURN "ERROR".
+      END.
+      ASSIGN POLCOM.Agt_Code = AGENTS.Agt_Code
+             POLCOM.Agt_Area = AGENTS.Agt_Area 
+             POLCOM.Agt_Type = AGENTS.Agt_Type
+             POLCOM.IntrodAgt = ""
+             POLCOM.Pay_Frq   = "Y" 
+             POLCOM.Pay_Mode  = "A"
+             POLCOM.Spc_Com   = yes 
+             POLCOM.Who_Pays  = "C"
+             POLCOM.Acc_PIN  = LI_PIN
+             POLCOM.Acc_PIN_Seq = 0
+             POLCOM.Adr_Seq = PERSONS.Col_Adr.
+   END.
+   ELSE DO:
+      ASSIGN POLCOM.Src_of_Bus:SENSITIVE = no
+             POLCOM.Src_of_Bus = "0"
+             POLCOM.AB_Ref = ""
+             POLCOM.AB_Share = 0
+             POLCOM.AB_Ref:SENSITIVE = no
+             POLCOM.AB_Share:SENSITIVE = no
+             POLCOM.InsPIN = LI_PIN
+             LC_InsuredName = LC_PINName
+             POLCOM.PropSigned:SENSITIVE = yes.
+   END.
+   
+ END.
+END PROCEDURE.
+
+/*  AFTER  ADDING a MAIN -----------------------------*/
+PROCEDURE MAIN-AFTER-ADD:
+
+END PROCEDURE.
+
+/*  BEFORE EDITING a MAIN ----------------------------*/
+PROCEDURE MAIN-PRE-EDIT:
+
+END PROCEDURE.
+
+/*  AFTER  EDITING a MAIN ----------------------------*/
+PROCEDURE MAIN-AFTER-EDIT:
+    ASSIGN POLCOM.User_No  = GI_UserNo
+           POLCOM.SecondUW = LL_2UWMember.
+END PROCEDURE.
+
+/*  BEFORE DELETING a MAIN ---------------------------*/
+PROCEDURE MAIN-PRE-DELETE:
+DO ON ERROR  UNDO, RETURN "ERROR"
+   ON QUIT   UNDO, RETURN "ERROR"
+   ON ENDKEY UNDO, RETURN "ERROR"
+   ON STOP   UNDO, RETURN "ERROR":
+   
+   FOR EACH POLATM WHERE POLATM.Pol_SerNo EXCLUSIVE-LOCK:
+       DELETE POLATM.
+   END.
+   FOR EACH CESSION WHERE CESSION.Product   = POLCOM.Product
+                      AND CESSION.Policy_No = POLCOM.Policy_No
+                      AND CESSION.Pol_SerNo = POLCOM.Pol_SerNo 
+                    EXCLUSIVE-LOCK:
+       DELETE CESSION.
+   END.
+   FOR EACH FACESS WHERE FACESS.Pol_SerNo = POLCOM.Pol_SerNo EXCLUSIVE-LOCK:
+       DELETE FACESS.
+   END.
+   FOR EACH POLSPCL WHERE POLSPCL.Pol_SerNo = POLCOM.Pol_SerNo EXCLUSIVE-LOCK:
+       DELETE POLSPCL.
+   END.
+END.
+RETURN "".
+END PROCEDURE.
+
+/*  AFTER  DELETING a MAIN----------------------------*/
+PROCEDURE MAIN-AFTER-DELETE:
+
+END PROCEDURE.
+
+
+/*  BEFORE CLOSING THIS-PROCEDURE --------------------*/
+PROCEDURE MAIN-CLOSE-CODE:
+
+END PROCEDURE.
+
+/* EOF */

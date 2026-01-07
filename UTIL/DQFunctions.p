@@ -1,0 +1,6 @@
+FUNCTION DecimalPlaces RETURNS INTEGER (INPUT decValue AS DECIMAL):
+  DEF VARIABLE chrValue AS CHARACTER NO-UNDO.
+  ASSIGN chrValue = STRING(decValue).
+  RETURN LENGTH(chrValue) - INDEX(chrValue,".").
+END FUNCTION.
+

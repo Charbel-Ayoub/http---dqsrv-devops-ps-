@@ -1,0 +1,32 @@
+/*---------------------------------------------------------------------
+         File: lib\AdjIDCrd.p
+       AUTHOR: DATA QUEST - Nabil J. Salloum
+         DATE: February 20th, 1996
+      Purpose: Adjust ID Card Tokens for Word Indexing.
+----------------------------------------------------------------------*/
+{\dqprog\incl\sysvar.i}
+
+DEF INPUT        PARAMETER IN_String  AS CHAR NO-UNDO.
+DEF INPUT-OUTPUT PARAMETER OUT_String AS CHAR NO-UNDO.
+   
+DEF VAR lc_Buffer  AS CHAR NO-UNDO.
+DEF VAR lc_char    AS CHAR NO-UNDO.
+DEF VAR Noise_Char AS CHAR NO-UNDO
+                      INIT " ~`!@#$%&()_+-={}|[]\:;'<>?,./Ü".
+DEF VAR li_length  AS INT NO-UNDO.
+DEF VAR i          AS INT NO-UNDO.
+   
+/* Eliminate Noise characters */
+   
+Assign li_Length = LENGTH(Noise_Char)
+       lc_Buffer = IN_String.
+DO i = 1 TO li_Length:
+   Assign lc_char   = substr(Noise_Char, i , 1).
+          lc_Buffer = REPLACE(lc_Buffer, lc_Char, "").
+END.
+
+Assign OUT_String = lc_Buffer.
+
+RETURN "".
+
+/* EOF lib\AdjIDCrd.p */

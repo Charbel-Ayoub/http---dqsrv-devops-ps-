@@ -1,0 +1,137 @@
+/*
+         File:  lib\ComboBox.p
+  Description:  Initialize all COMBO-BOXes in a Frame if Passed Handle is
+                a FRAME Handle, otherwise IT MUST be a COMBO-BOX Handle.
+                - Using the FRAME:Handle the program will loop to find all
+                  COMBO-BOXes and proceed for each as following:
+                  COMBO-BOX:PRIVATE-DATA will hold:
+                    Entry   Description
+                    -----   -----------
+                     1      (C)ode or (P)rogram,
+                     2      Table Name in TABLES if (C)ode, or
+                            Program Name to run that will return the List,
+                     3      will contain the List of codes.
+
+                     e.g:  C,Nationality,LEB
+                           P,lib\FCBUnit.p,02
+                            
+                            
+   Parameters:  INPUT         Handle (FRAME or COMBO-BOX),
+                INPUT         P_ACTION
+                              Code    Action
+                              ----    ------
+                              (I)     Initialize
+                              (S)     Set SCREEN-VALUE
+                              (R)     Reset Field/Variable.
+                INPUT-OUTPUT  <<Field/Variable>>
+       Author:  N. Salloum
+      Created:  October 11, 1995
+-------------------------------------------------------------*/
+{\dqprog\incl\sysvar.i}
+
+  DEF INPUT PARAMETER P_HANDLE   AS WIDGET-HANDLE.
+  DEF INPUT PARAMETER P_ACTION   AS CHAR.
+  DEF INPUT-OUTPUT PARAMETER P_FIELD AS CHAR.
+
+  DEF VAR LC_TYPE              AS CHAR                       NO-UNDO.
+  DEF VAR LC_LIST              AS CHAR                       NO-UNDO.
+  DEF VAR LC_FIELD             AS CHAR                       NO-UNDO.
+  DEF VAR LC_CODES             AS CHAR                       NO-UNDO.
+  DEF VAR LC_CODE              AS CHAR                       NO-UNDO.
+  DEF VAR LI_INDEX             AS INT                        NO-UNDO.
+  DEF VAR LC_TABLE             AS CHAR                       NO-UNDO.
+  DEF VAR LC_ACTION            AS CHAR                       NO-UNDO.
+  DEF VAR LC_LANGUAGE          AS CHAR                       NO-UNDO.
+  DEF VAR LH_HANDLE            AS WIDGET-HANDLE              NO-UNDO.
+  DEF VAR LH_LAST-CHILD        AS WIDGET-HANDLE              NO-UNDO.
+  
+  LC_LANGUAGE   = IF GL_USELANG THEN GC_APPLANG ELSE GC_LANGUAGE.
+  
+  LH_HANDLE = P_HANDLE.
+  
+     IF LH_HANDLE:TYPE = "COMBO-BOX" THEN
+        DO:
+           /*MESSAGE LH_HANDLE:TYPE   SKIP
+                     LH_HANDLE:NAME   SKIP
+                     LH_HANDLE:PRIVATE-DATA
+                VIEW-AS ALERT-BOX IN WINDOW ACTIVE-WINDOW. */
+           ASSIGN LC_TYPE   = ENTRY(1,LH_HANDLE:PRIVATE-DATA)
+                  LC_TABLE  = ENTRY(2,LH_HANDLE:PRIVATE-DATA)
+                  LC_LIST   = "".
+           CASE P_ACTION:
+             WHEN "I" THEN
+               DO:
+                  IF LC_TYPE = "C" THEN
+                    DO:
+                       FOR EACH CODES 
+                           WHERE CODES.Tbl_Name = LC_Table AND
+                                 CODES.Code_Status = True NO-LOCK
+                              BY CODES.Eng_Full:
+
+                           LC_CODES = LC_CODES + "|" + CODES.Code.
+                           LC_LIST  = LC_LIST + "," +
+                                     IF LC_LANGUAGE = "0" /* Eng */
+                                        THEN CODES.Eng_Full
+                                        ELSE (IF LC_LANGUAGE = "1" /* Frn */
+                                                 THEN CODES.Frn_Full
+                                                 ELSE CODES.Arb_Full).
+                       END.
+
+                       IF LC_LIST <> "" 
+                          THEN ASSIGN LC_LIST  = SUBSTR(LC_LIST,2)
+                                      LC_CODES = SUBSTR(LC_CODES,2).
+                       ASSIGN LH_HANDLE:LIST-ITEMS   = LC_LIST
+                              LH_HANDLE:PRIVATE-DATA = 
+                                        LH_HANDLE:PRIVATE-DATA + "," + 
+                                        LC_CODES.
+                    END.
+                  ELSE
+                    DO:
+                       IF LC_TABLE <> ""
+                          THEN RUN VALUE(LC_TABLE) (OUTPUT LC_LIST).
+                          ELSE MESSAGE "Program Not Found for " + 
+                                       LH_HANDLE:NAME
+                                  VIEW-AS ALERT-BOX ERROR
+                                    IN WINDOW ACTIVE-WINDOW.
+                       ASSIGN LH_HANDLE:LIST-ITEMS = LC_LIST.
+                    END. 
+               END.
+
+             WHEN "S" THEN   /* Set Object:SCREEN-VAKUE To P_FIELD code */
+               DO:
+                  ASSIGN LC_CODES = ENTRY(3, LH_HANDLE:PRIVATE-DATA)
+                         LI_INDEX = LOOKUP(P_FIELD, LC_CODES, "|")
+                         LH_HANDLE:SCREEN-VALUE = LH_HANDLE:ENTRY(LI_INDEX).
+               END.
+
+             WHEN "R" THEN   /* Set P_FIELD to Code Value */
+               DO:
+                  ASSIGN LC_CODES  = ENTRY(3, LH_HANDLE:PRIVATE-DATA)
+                         LI_INDEX  = LH_HANDLE:LOOKUP(LH_HANDLE:SCREEN-VALUE)
+                         P_FIELD   = ENTRY(LI_INDEX, LC_CODES, "|").
+               END.
+                        
+           END CASE.
+        END.
+     ELSE
+        DO:
+           IF LH_HANDLE:TYPE = "FRAME" OR
+              LH_HANDLE:TYPE = "FIELD-GROUP" THEN
+              DO:
+                 ASSIGN LC_ACTION     = P_ACTION
+                        LC_FIELD      = P_FIELD
+                        LH_HANDLE     = P_HANDLE:FIRST-CHILD
+                        LH_LAST-CHILD = P_HANDLE:LAST-CHILD.
+                 IF VALID-HANDLE(LH_HANDLE) THEN
+                    REPEAT:
+                      RUN lib\ComboBox.p(LH_HANDLE, LC_ACTION, INPUT-OUTPUT LC_FIELD).
+                      P_FIELD = LC_FIELD.
+                      IF LH_HANDLE = LH_LAST-CHILD THEN LEAVE.
+                      LH_HANDLE = LH_HANDLE:NEXT-SIBLING.
+                 END.
+              END.
+        END.
+  
+RETURN.
+
+/* END of lib\ComboBox.p */

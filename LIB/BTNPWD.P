@@ -1,0 +1,31 @@
+/* -----------------------------------------------------------
+        File: libl\BtnPwd.p
+     Purpose: Used in every UIB built program to Check the Button 
+              Password if Any.
+  Parameters: INPUT  Button Handle
+              INPUT  P_ENTRY   (1 for MAIN-MODULE, 2 for SUB-MODULE)
+     Returns: "Yes"  if OK to Run
+              "No"   if not.
+-------------------------------------------------------------*/
+DEF SHARED VAR GL_DEVELOP      AS LOG    NO-UNDO.
+DEF INPUT PARAMETER Btn_HANDLE AS HANDLE NO-UNDO.
+DEF INPUT PARAMETER P_ENTRY    AS INT    NO-UNDO.
+
+DEF VAR H_FRAME   AS HANDLE   NO-UNDO.
+DEF VAR LL_OK     AS LOG      NO-UNDO.
+
+ASSIGN H_FRAME = Btn_Handle:FRAME
+       H_FRAME:SENSITIVE = no
+       LL_OK   = True.
+
+IF ENTRY(P_ENTRY + 1, Btn_HANDLE:PRIVATE-DATA) <> "" THEN
+   IF NOT GL_DEVELOP THEN DO:
+      LL_OK = False.
+      RUN lib\GetPwd.p(ENTRY(P_ENTRY + 1, Btn_HANDLE:PRIVATE-DATA), 
+                        OUTPUT LL_OK).
+   END.
+H_FRAME:SENSITIVE = yes.
+RETURN IF LL_OK THEN "Yes" ELSE "No".
+
+/* EOF incl\BtnPwd.i */
+    

@@ -1,0 +1,4123 @@
+¸VQHLPEDFILE_3.00.014_006¸
+
+[PF]
+-1
+[EPF]
+[DICTIONARY]
+AF - Append Project FILES Section
+AM - Append Project MAP Section
+BI - Browse info
+AV - Audio/Video Project Options
+BX - Build Expression Index
+BM - Bookmarks
+BN - Browse group names
+BR - Bitmap root
+BE - Build Expression
+BP - Build Tag Pointer Strings
+BT - Build Tags
+CH - Character set
+CI - Citation
+CM - Context map
+CN - Context number
+CNI - Context Number Index
+CP - Compress
+CR - Copyright
+CS - Context string
+CSI - Context String Index
+CV - Compiler version
+CW - Compiler Switch(s)
+DH - Defined help styles
+D2 - Defined help styles - ver 2.00
+D3 - Defined help styles - Ver 3.00
+FM - Font markers
+FT - Font table
+F2 - Font markers - ver 2.00
+HA - Help author
+HC - Help compiler dir
+HF - Help files
+HX - Help comments
+HT - Help topic section
+HV - Help Magician Version
+IC - Icon FileName
+IN - Index
+JM - Jump markers
+J2 - Jump markers - ver 2.00
+J3 - Jump markers - ver 3.00
+KW - Keywords
+LN - Language
+LT - Links Tags
+MD - Macro definitions
+MD3 - Macro definitions - ver 3.00
+MM - Multimedia markers
+MK - Multiple keywords
+MI - Macro info
+MT - Mid Topic Context Strings
+NT - NTags
+OK - Old key phrase
+OP - Optimize for  CDROM
+PF - Project Flag
+PG - Paragraph Tags
+PJ - Project macro
+PK - Primary Key
+PKI - Primary Key Index
+PM - Popup markers
+P2 - Popup markers - ver 2.00
+P3 - Popup markers - ver 3.00
+PR - Paragraph markers
+PT - Page title
+RC - RTF Compatibility
+SK - Style Hot Keys
+TI - Title
+TLI - Title Index
+TM - Topic macro
+TP - Template
+TX - Help Text
+UB - Use Build Expression
+UI - Unique File ID
+WA - Warning
+WD - Window definitions
+WM - Write map file
+WP - Word Processor
+WS - Windows specification source
+[END OF DICTIONARY]
+
+[BT]
+[EBT]
+
+[BE]
+
+
+
+
+
+
+
+
+
+
+[EBE]
+
+[UB]
+False
+[EUB]
+
+[BX]
+ 1
+[EBX]
+
+[HA]
+[EHA]
+
+[HX]
+[EHX]
+
+[AF]
+[EAF]
+
+[AM]
+[EAM]
+
+[BM]
+0;0;0;0;0;0;0;0;0;0;0;0;0;0;0;0;0;0;0;0;
+[EBM]
+
+[OPT]
+[CH]
+0
+[ECH]
+
+[CM]
+IMS-H00.H
+[ECM]
+
+[CP]
+0
+[ECP]
+
+[HV]
+300014
+[EHV]
+
+[IN3]
+0
+[EIN3]
+
+[LN]
+0
+[ELN]
+
+[OK]
+0
+[EOK]
+
+[OP]
+0
+[EOP]
+
+[PJ]
+1
+[EPJ]
+
+[RC]
+2
+[ERC]
+
+[TI]
+ims-h00.hlx
+[ETI]
+
+[UI]
+15124740
+[EUI]
+
+[WA]
+3
+[EWA]
+
+[WM]
+1
+[EWM]
+
+[WS]
+0
+[EWS]
+
+[BR]
+[EBR]
+
+[AV]
+0 0 0 0
+[EAV]
+
+[HF]
+[EHF]
+
+[EOPT]
+[D3]
+0;0;Normal;0;0;0;0;0;MS Sans Serif;10;0;0;0;0;0;0;0;0;0;0;0;0;;0;0;0;8;50;;
+1;0;Emphasized;0;-1;0;0;0;MS Sans Serif;10;0;0;0;0;0;0;0;0;0;0;0;0;;0;0;0;8;50;;
+2;0;Topic Heading;0;0;0;0;0;MS Sans Serif;14;80;1;0;0;0;0;0;0;0;0;0;0;;0;0;0;8;50;;
+3;0;Paragraph Title;0;-1;0;0;0;MS Sans Serif;12;80;0;0;0;0;0;0;0;0;0;0;0;;0;0;0;8;50;;
+4;0;Bullet 1;0;0;0;0;0;MS Sans Serif;10;0;0;0;0;0;0;0;0;0;0;19;-19;Symbol;183;0;10;0;50;;
+5;0;Hanging Indent 1;0;0;0;0;0;MS Sans Serif;10;0;0;0;0;0;0;0;0;0;0;38;-38;;0;0;0;0;50;;
+6;0;Topic Heading, Nonscroll;0;0;0;0;0;MS Sans Serif;14;80;1;20;20;0;0;0;0;1;0;0;0;;0;0;0;0;50;;
+7;0;Nonscroll 2;0;0;0;0;0;MS Sans Serif;14;80;0;20;0;1;0;0;0;1;0;0;0;;0;0;0;0;50;;
+[ED3]
+
+[BN]
+[EBN]
+
+[MD3]
+1:B-Exit_Button;
+[EMD]
+
+[MI]
+000001CreateButton("B-Exit","Exit","Exit()")
+[EMI]
+
+[WD3]
+main="DEFAULT.HLX"(100,100,823,823),0,(255,255,255),(255,255,255),0,7
+[EWD]
+
+[SK]
+000001002003004005006007000000000000000000000000000000000000
+[ESK]
+
+[HT]
+[PK]
+151247400001
+[EPK]
+[PT]
+Contents
+[EPT]
+[J3]
+014100020000000010141000300000000201410012000000007014100130000000080141002300000000901410034000000003014100350000000040141007500000001001410076000000011
+[EJ3]
+
+[MT]
+[EMT]
+
+[PG]
+[EPG]
+
+[BI]
+
+[EBI]
+[CN]
+ 1 
+[ECN]
+[CS]
+Contents_15124740
+[ECS]
+[TX]
+{\fonttbl
+{\f0\fmodern\fcharset178 MS SANS SERIF;}
+{\f1\froman\fcharset2 SYMBOL;}
+}
+\paperw11355 \margr0\margl0 \plain \fs20 \ATXts720\sb45\sa45\ATXpt6\sl240 \fs24 \b \cf1 Insurance Management System\par
+IMS version 2.0\par
+\fs20 \b0 \cf0  \cf1 (c) 
+1998, Data Quest sal. All rights reserved.\par
+\fs28 \cf4 Contents\par
+\sb0\sa0\ATXpt0 \fs20 \cf0 \par
+\ATXpt4\li270\fi-270 \f1 ∑\f0 	\ATXul1026 \cf2 \ATXht1 Introduction\par
+\f1 \ATXul0 \cf0 \ATXht0 ∑\f0 	\ATXul1026 \cf2 \ATXht2 IMS.2 Components and
+ Architecture\par
+\ATXpt0\li0\fi0 \ATXul0 \cf0 \ATXht0 \par
+     \fs24 \b \cf3 Core System Layer\par
+\ATXpt4\li270\fi-270 \f1 \fs20 \b0 \cf0 ∑\f0 	\ATXul1026 \cf2 \ATXht7 Security Access and Administration (SAA)\par
+\f1 \ATXul0 \cf0 \ATXht0 ∑\f0 	\ATXul1026 \cf2 \ATXht8 Central File Management (CFM\ATXul0 \cf0 \ATXht0 )\par
+\f1 ∑\f0 	\ATXul1026 \cf2 \ATXht9 General Accounting Module (GAM\ATXul0 \cf0 \ATXht0 )\par
+	\par
+\ATXpt0\li0\fi0       \fs24 \b \cf3 Insurance Business Layer\par
+\ATXpt4\li270\fi-270 \f1 \fs20 \b0 \cf0 ∑\f0 	\ATXul1026 \cf2 \ATXht3 Insurance Business Setup (IBS)\par
+\f1 \ATXul0 \cf0 \ATXht0 ∑\f0 	\ATXul1026 \cf2 \ATXht4 Insurance Business Processes (IBP)\par
+\ATXpt0\li0\fi0 \ATXul0 \cf0 \ATXht0  \par
+\ATXpt4\li270\fi-270 \f1 
+∑\f0 	\ATXul1026 \cf2 \ATXht10 License Agreement\par
+\f1 \ATXul0 \cf0 \ATXht0 ∑\f0 	\ATXul1026 \cf2 \ATXht11 Copyright Information\par
+\ATXpt0\li0\fi0 \ATXul0 \cf0 \ATXht0  \par
+\ATXpt4\li270\fi-270 
+
+
+
+[ETX]
+[EHT]
+
+[PK]
+151247400002
+[EPK]
+[PT]
+Introduction
+[EPT]
+[MT]
+[EMT]
+
+[PG]
+[EPG]
+
+[BI]
+
+[EBI]
+[CN]
+ 101 
+[ECN]
+[CS]
+Introduction
+[ECS]
+[TX]
+{\fonttbl
+{\f0\fmodern\fcharset178 MS SANS SERIF;}
+{\f1\froman\fcharset2 SYMBOL;}
+}
+\paperw11355 \margr0\margl0 \plain \fs20 \ATXts720\sb45\sa45\ATXpt6\sl240 \fs28 \cf4 IMS.2 Introduction\par
+\ATXts240\sb0\sa0\ATXpt0\sl0 \fs20 \cf0 \par
+\ATXts720\sl240 IMS.2 is developed using  Progress, a Relational Database Management System (RDMS) coupled with a powerful 4th Generation Language (4GL),  to run on a Network of PC(s), with the Database engine residing on Windows NT Server, and Clients (or users) runn
+ing any version of  Windows 95/98 or Windows NT workstations.\par
+ \par
+IMS.2 runs in a Client-Server environment under Progress, a Relational Database Management System (RDBMS), and developed using the Progress 4th Generation Language (4GL).\par
+ 
+\par
+The Progress 4GL is a complete high-level application development language which allows to address all of a mission-critical application needs while reducing complexity and enhancing the developerís productivity.\par
+ \par
+Progress  RDBMS is a robus
+t database engine offering:\par
+\par
+\ATXpt4\li270\fi-270 \f1 ∑\f0 	Strict security access to data,\par
+\f1 ∑\f0 	Ability to generate reports using end-user query/reporting tools,\par
+\f1 ∑\f0 	Automatic roll-back and recovery of data in case of syst
+em failures\par
+\f1 ∑\f0 	Flexibility for future expansion and linkage to other systems through Open Data Base Connectivity (ODBC), and\par
+\f1 ∑\f0 	Internet access to the Progress Database via popular Web browsers by means of a WebSpeed Transaction S
+erver, where the results are HTML forms created on-the-fly from the Web server and are dynamically sent back to the browser.\par
+\ATXpt0\li0\fi0 \par
+\ATXts240\qj\sl0 \b \cf1 IMS.2 Features \par
+\ATXts720\ql\sl240 \b0 \cf0 \par
+\ATXts240\qj\sl0 IMS.2
+ is designed to take advantage of the above Progress offerings, and adding more features to address the Insurance business requirements.  Therefore, we can describe IMS.2 as:\par
+\ATXts720\ql\sl240 \par
+\ATXpt4\li270\fi-270 \f1 ∑\f0 \b 	User-friendly
+\b0 , since it uses the same Graphical User Interface (GUI) the Windows user is accustomed to,  plus having a standard Application User Interface (AUI) which reduces the userís learning curve to its minimum, and enables the company to reallocate resources 
+between its different functional units,\par
+\f1 ∑\f0 \b 	Menu driven\b0  in the same way as any other Windows application,\par
+\f1 ∑\f0 \b 	Secured\b0 , in terms of  "Who can do What", plus an automated audit trail tracing  "Who did What and When",
+\par
+\f1 ∑\f0 \b 	Multi-user\b0  with  \b Real-Time\b0   updates using the Transaction Processing approach, whereby a complete set of file updates constitute one transaction to be either completely done or none of which should be done, and finally,\par
+\f1 ∑\f0 \b 	Business-friendly\b0 , by means of reflecting the Insurance business processes as a whole, and not as a set of separate, fragmented tasks to be executed in a certain order,\par
+\f1 ∑\f0 \b 	Flexible\b0 , since it is designed to handle all kinds 
+of  Insurance Products by enabling the Insurance company to design its own Product Template that might include any type of coverage.  Product Templates can be thought of as a tool to respond fast  to the ever changing clients needs,\par
+\f1 ∑\f0 \b 	Int
+egrated\b0 , by means of reflecting any Transactionís effects throughout the Accounting, Reinsurance, Sales management and Claims modules,\par
+\ATXpt0\li0\fi0 
+
+[ETX]
+[EHT]
+
+[PK]
+151247400003
+[EPK]
+[PT]
+System Components
+[EPT]
+[J3]
+014100040000000080141001000000000601410011000000007
+[EJ3]
+
+[MT]
+[EMT]
+
+[PG]
+[EPG]
+
+[BI]
+
+[EBI]
+[CN]
+ 102 
+[ECN]
+[CS]
+System_Components
+[ECS]
+[TX]
+{\fonttbl
+{\f0\fmodern\fcharset178 MS SANS SERIF;}
+{\f1\froman\fcharset2 SYMBOL;}
+}
+\paperw11355 \margr0\margl0 \plain \fs20 \ATXts720\sb45\sa45\ATXpt6\sl240 \fs28 \cf4 IMS.2 System Components\par
+\sb0\sa0\ATXpt0 \fs20 \cf0 \par
+IMS.2 is built aroun
+d \b \ATXul1026 \cf2 \ATXht8 Common Funtionalities\b0 \ATXul0 \cf0 \ATXht0  across all of its modules, and its components are assembled into  two major layers:\par
+ \par
+\ATXpt4\li270\fi-270 \f1 ∑\f0 	The \b \ATXul1026 \cf2 \ATXht6 Core System Layer
+\b0 \ATXul0 \cf0 \ATXht0  (CSL), which can be described as a set of Data and Services common to any business regardless of its mission and objectives, and,\par
+\f1 \par
+∑\f0 	The \b \ATXul1026 \cf2 \ATXht7 Insurance Business Layer\b0 \ATXul0 \cf0 \ATXht0 
+ (IBL), which is built around and interfaces with the (CSL) to provide another set of Data and Services that focus on the Insurance business and its requirements.\par
+\ATXpt0\li0\fi0 
+
+
+
+
+
+
+[ETX]
+[EHT]
+
+[PK]
+151247400008
+[EPK]
+[PT]
+Common Functionalities
+[EPT]
+[J3]
+0141000500000000601410006000000007014100070000000080141000800000000901410009000000010
+[EJ3]
+
+[MT]
+[EMT]
+
+[PG]
+[EPG]
+
+[BI]
+
+[EBI]
+[CN]
+ 10210 
+[ECN]
+[CS]
+Common_Functionalities
+[ECS]
+[TX]
+{\fonttbl
+{\f0\fswiss\fcharset0 MS SANS SERIF;}
+{\f1\froman\fcharset2 SYMBOL;}
+}
+\paperw11355 \margr0\margl0 \plain \fs20 \ATXts720\sb45\sa45\ATXpt6\sl240 \fs28 \cf4 IMS.2 Common Functionalities \par
+\sb0\sa0\ATXpt0 \fs20 \cf0 \par
+In order not to r
+eplicate the common functionalities and features of the system in every and each module, we preferred to assemble and describe them in this section, so the reader will focus later on the subject matter that the module is trying to serve, without being re
+minded each time of these important functionalities.\par
+\par
+\ATXpt4\li270\fi-270 \f1 ∑\f0 \b 	\b0 \ATXul1026 \cf2 \ATXht6 Modeless Interface\par
+\f1 \ATXul0 \cf0 \ATXht0 ∑\f0 	\ATXul1026 \cf2 \ATXht7 Help Facility\par
+\f1 \ATXul0 \cf0 \ATXht0 ∑\f0 
+\b 	\b0 \ATXul1026 \cf2 \ATXht8 Database Integrity\par
+\f1 \ATXul0 \cf0 \ATXht0 ∑\f0 	\ATXul1026 \cf2 \ATXht9 Inquiry or Data Retrieval\par
+\f1 \ATXul0 \cf0 \ATXht0 ∑\f0 \b 	\b0 \ATXul1026 \cf2 \ATXht10 Critical Events Logging Management\par
+\f0 \b \ATXul0 \cf0 \ATXht0 \par
+
+
+
+
+
+
+
+
+
+
+[ETX]
+[EHT]
+
+[PK]
+151247400009
+[EPK]
+[PT]
+Modeless Interface
+[EPT]
+[MT]
+[EMT]
+
+[PG]
+[EPG]
+
+[BI]
+
+[EBI]
+[CN]
+ 10211 
+[ECN]
+[CS]
+Modeless_Interface
+[ECS]
+[TX]
+{\fonttbl
+{\f0\fmodern\fcharset178 MS SANS SERIF;}
+}
+\paperw11355 \margr0\margl0 \plain \fs20 \ATXts720\sb45\sa45\ATXpt6\sl240 \fs28 \cf4 IMS.2 Common Funtionalities\par
+\fs24 \b \cf1 Modeless Interface \par
+\sb0\sa0\ATXpt0 \fs20 \b0 \cf0 \par
+\ATXts240\qj\sl0 To the contrast of the Modal Interface, found in traditional systems, where the user has to finish (or abort) what he is doing in a Form or Screen, before switching to another process, IMS.2 promotes the Modeless Interface, where the user may w
+ork simultaneously on different processes by switching to different windows.\par
+\ATXts720\ql\sl240  
+
+
+
+[ETX]
+[EHT]
+
+[PK]
+151247400010
+[EPK]
+[PT]
+Help Facility
+[EPT]
+[MT]
+[EMT]
+
+[PG]
+[EPG]
+
+[BI]
+
+[EBI]
+[CN]
+ 10212 
+[ECN]
+[CS]
+Help_Facility
+[ECS]
+[TX]
+{\fonttbl
+{\f0\fmodern\fcharset178 MS SANS SERIF;}
+}
+\paperw11355 \margr0\margl0 \plain \fs20 \ATXts720\sb45\sa45\ATXpt6\sl240 \fs28 \cf4 IMS.2 Common Funtionalities\par
+\fs24 \b \cf1 Help Facility\par
+\sb0\sa0\ATXpt0 \f0 \fs20 \b0 \cf0 \par
+\ATXts240\qj\sl0 \f0 Anywhere in the system, two levels of Help exist;  one is similar to the standard Windowsô context-sensitive on-line Help with advanced capabilities (Hypertext links, Annotation made by end-users, etc.) ,  where  the user is presented  by  th
+e appropriate information directly related to where he stands in the application; and the second, when appropriate, the system will sense the need and present the user with a selection list of the data he would be looking for; i.e. when positioned on a C
+lient No. field, the user will be routed to the Client Lookup Facility, where he may search for a client, and once located, the Client no. will be brought back to the field.\par
+\ATXts720\ql\sl240 
+
+
+
+[ETX]
+[EHT]
+
+[PK]
+151247400011
+[EPK]
+[PT]
+Database Integrity
+[EPT]
+[MT]
+[EMT]
+
+[PG]
+[EPG]
+
+[BI]
+
+[EBI]
+[CN]
+ 10213 
+[ECN]
+[CS]
+Database_Integrity
+[ECS]
+[TX]
+{\fonttbl
+{\f0\fmodern\fcharset178 MS SANS SERIF;}
+}
+\paperw11355 \margr0\margl0 \plain \fs20 \ATXts720\sb45\sa45\ATXpt6\sl240 \fs28 \cf4 IMS.2 Common Funtionalities\par
+\fs24 \b \cf1 Database Integrity\par
+\sb0\sa0\ATXpt0 \fs20 \b0 \cf0 \par
+\ATXts240\qj\sl0 IMS.2 takes advantage of  Progressô Transaction Processing to promote Database Integrity through rollback features, thus ensuring that ALL or NONE of the updates take place at the same time.\par
+\ATXts720\ql\sl240 
+
+
+
+[ETX]
+[EHT]
+
+[PK]
+151247400012
+[EPK]
+[PT]
+Inquiry or Data Retrieval
+[EPT]
+[MT]
+[EMT]
+
+[PG]
+[EPG]
+
+[BI]
+
+[EBI]
+[CN]
+ 10214 
+[ECN]
+[CS]
+Inquiry_or_Data_Retrieval
+[ECS]
+[TX]
+{\fonttbl
+{\f0\fmodern\fcharset178 MS SANS SERIF;}
+}
+\paperw11355 \margr0\margl0 \plain \fs20 \ATXts720\sb45\sa45\ATXpt6\sl240 \fs28 \cf4 IMS.2 Common Funtionalities\par
+\fs24 \b \cf1 Inquiry or Data Retrieval\par
+\sb0\sa0\ATXpt0 \fs20 \b0 \cf0 
+\par
+\ATXts240\qj\sl0 All processes of IMS.2 contains \i Search\i0  facilities to inquire about a system entity (client, insured, account, contract, transaction, claim, etc...) using similar procedures which reduces the end-userís learning curve and facilita
+te his quest for data retrieval. \par
+\ATXts720\ql\sl240 \par
+\ATXts240\qj\sl0 Wherever allowed by the System Administrator (SA), and depending on the context of the inquiry, the user may decide to either visualize results on his screen, save them on a
+ file for later use, or print them on any printer on the Network, provided he has the authority to do so.\par
+\ATXts720\ql\sl240 
+
+
+
+[ETX]
+[EHT]
+
+[PK]
+151247400013
+[EPK]
+[PT]
+Critical Events Logging
+[EPT]
+[MT]
+[EMT]
+
+[PG]
+[EPG]
+
+[BI]
+
+[EBI]
+[CN]
+ 10215 
+[ECN]
+[CS]
+Critical_Events_Logging
+[ECS]
+[TX]
+{\fonttbl
+{\f0\fmodern\fcharset178 MS SANS SERIF;}
+}
+\paperw11355 \margr0\margl0 \plain \fs20 \ATXts720\sb45\sa45\ATXpt6\sl240 \fs28 \cf4 IMS.2 Common Funtionalities\par
+\fs24 \b \cf1 Critical Events Logging\par
+\sb0\sa0\ATXpt0 \fs20 \b0 \cf0 \par
+\ATXts240\qj\sl0 Critical events logging is defined by the (SA) on any process level, and reports are made available to monitor and audit system usage.\par
+\ATXts720\ql\sl240 
+
+
+
+[ETX]
+[EHT]
+
+[PK]
+151247400004
+[EPK]
+[PT]
+Core System Layer
+[EPT]
+[J3]
+014100120000000040141001300000000501410023000000006
+[EJ3]
+
+[MT]
+[EMT]
+
+[PG]
+[EPG]
+
+[BI]
+
+[EBI]
+[CN]
+ 10220 
+[ECN]
+[CS]
+Core_System_Layer
+[ECS]
+[TX]
+{\fonttbl
+{\f0\fmodern\fcharset178 MS SANS SERIF;}
+{\f1\froman\fcharset2 SYMBOL;}
+}
+\paperw11355 \margr0\margl0 \plain \fs20 \ATXts720\sb45\sa45\ATXpt6\sl240 \fs28 \cf4 IMS.2 Core System Layer (CSL)\par
+\sb0\sa0\ATXpt0   \par
+\fs20 \cf0 The Core Sys
+tem Layer of IMS.2 addresses those issues that are common to any business, such as maintaining data about major entities (clients, suppliers, partners, etc...), securing access to and alteration of this data, and of course the General Accounting data and
+ services required to support the business activities and processes.\par
+ \par
+It is composed of the following Modules:\par
+\par
+\ATXpt4\li270\fi-270 \f1 ∑\f0 \b 	\ATXul1026 \cf2 \ATXht4 Security Access and Administration\ATXul0 \cf0 \ATXht0  (SAA)
+\par
+\f1 \b0 ∑\f0 \b 	\ATXul1026 \cf2 \ATXht5 Central File Management\ATXul0 \cf0 \ATXht0  (CFM)\par
+\f1 \b0 ∑\f0 \b 	\ATXul1026 \cf2 \ATXht6 General Accounting\ATXul0 \cf0 \ATXht0  (GAM)\par
+\ATXpt0\li0\fi0 \b0 \par
+\par
+
+
+
+
+
+
+
+[ETX]
+[EHT]
+
+[PK]
+151247400005
+[EPK]
+[PT]
+Insurance Business Layer
+[EPT]
+[J3]
+0141003400000000301410035000000006
+[EJ3]
+
+[MT]
+[EMT]
+
+[PG]
+[EPG]
+
+[BI]
+
+[EBI]
+[CN]
+ 10230 
+[ECN]
+[CS]
+Insurance_Business_Layer
+[ECS]
+[TX]
+{\fonttbl
+{\f0\fmodern\fcharset178 MS SANS SERIF;}
+{\f1\froman\fcharset180 TIMES NEW ROMAN;}
+{\f2\froman\fcharset2 SYMBOL;}
+}
+\paperw11355 \margr0\margl0 \plain \fs20 \ATXts720\sb45\sa45\ATXpt6\sl240 \fs28 \cf4 IMS.2 Insurance Business Layer (IBL)
+\par
+\sb0\sa0\ATXpt0 \fs20 \cf0 \par
+\ATXts240\qj\sl0 Looking at the way Insurance companies do business, we come to realize, that two major sets of activities are in place. \par
+\par
+1. First and most importantly, are those activities concerned with cr
+eating value which the customer is willing to pay for, such as, of course covering the risk and servicing the customer throughout the coverage period, this is only to name a few,  and, \par
+\par
+2. Second and equally important, are those activities rel
+ated to  the management of the whole process outcome, to make sure that:\par
+\par
+\li540\fi-180 \f2 ∑\f0 	Sound practices are being followed during the processes of underwriting, portfolio management, claim  settlement/recovery, etc. , and\par
+\li720\fi-360 \f2 ∑\f0 	The company is writing risks within its capacity, and adequately sharing these risks by means of reinsurance treaties, and facultative arrangements.\par
+\li0\fi0 \par
+The set of activities described above under (2) is, in fact, responsib
+le of setting guidelines and business rules for those activities described under (1).\par
+\li720 \par
+\li0 Consequently, IMS.2 Insurance Business Layer is divided into two major Modules:\par
+\f1 \par
+\li720\fi-360 \f2 ∑	\f0 the \b \ATXul1026 \cf2 \ATXht3 Insurance Business Setup\b0 \ATXul0 \cf0 \ATXht0  module, is where the Insurance company will be defining its Products, guidelines and business rules that will be used during the Insurance Value-creating activities, and,\par
+\f1 	\par
+\f2 ∑	\f0 the 
+\b \ATXul1026 \cf2 \ATXht6 Insurance Business Processes\b0 \ATXul0 \cf0 \ATXht0  module,  where the real day-to-day Insurance activities will be conducted. \par
+\ATXts720\ql\li0\fi0\sl240 
+
+
+
+[ETX]
+[EHT]
+
+[PK]
+151247400006
+[EPK]
+[PT]
+System Security
+[EPT]
+[MT]
+[EMT]
+
+[PG]
+[EPG]
+
+[BI]
+
+[EBI]
+[CN]
+ 10221 
+[ECN]
+[CS]
+System_Security
+[ECS]
+[TX]
+{\fonttbl
+{\f0\fmodern\fcharset178 MS SANS SERIF;}
+{\f1\froman\fcharset2 SYMBOL;}
+}
+\paperw11355 \margr0\margl0 \plain \fs20 \ATXts720\sb45\sa45\ATXpt6\sl240 \fs28 \cf4 IMS.2 System Security and Administration\par
+\sb0\sa0\ATXpt0 \fs20 \cf0 \par
+\ATXts240\qj\sl0 A user identification (UID) along with an encrypted password prevent unauthorized users from connecting to the Progress database; this in fact, is a Progress feature, which is extended by IMS.2 to include Application Access Security.\par
+
+\par
+IMS.2, through the (SAA) module, deals with Application Security, where the System Administrator (SA) defines "Who can  Do What" in the system.\par
+\par
+Users are grouped into functional departments or units, and each will be given an access level p
+lacing him on the companyís organizational scale.\par
+\par
+Each process in the system has a security access record, where the (SA) can imply access security constraints using any combination of the following options:\par
+\ATXts720\ql\sl240 \par
+\ATXts240\qj\li540\fi-180\sl0 \f1 ∑\f0 	an access level,\par
+\f1 ∑\f0 	department(s)/unit(s),\par
+\ql \f1 ∑\f0 	user(s), and/or,\par
+\f1 ∑\f0 	a password required to launch the process.\par
+\ATXts720\ATXpt4\li270\fi-270\sl240 
+
+[ETX]
+[EHT]
+
+[PK]
+151247400014
+[EPK]
+[PT]
+Central File Management
+[EPT]
+[J3]
+014100140000000010141001800000000201410019000000003014100200000000040141002100000000501410022000000006
+[EJ3]
+
+[MT]
+[EMT]
+
+[PG]
+[EPG]
+
+[BI]
+
+[EBI]
+[CN]
+ 10222 
+[ECN]
+[CS]
+Central_File_Management
+[ECS]
+[TX]
+{\fonttbl
+{\f0\fmodern\fcharset178 MS SANS SERIF;}
+{\f1\froman\fcharset2 SYMBOL;}
+}
+\paperw11355 \margr0\margl0 \plain \fs20 \ATXts720\sb45\sa45\ATXpt6\sl240 \fs28 \cf4 IMS.2 Central File Management\par
+\sb0\sa0\ATXpt0 \fs20 \cf0 \par
+IMS.2 Central 
+files are:\par
+\par
+\ATXpt4\li270\fi-270 \f1 ∑\f0 	\ATXul1026 \cf2 \ATXht1 Person Entity\ATXul0 \cf0 \ATXht0  (Physical and Moral),\par
+\f1 ∑\f0 	\ATXul1026 \cf2 \ATXht2 Person's Addresses\ATXul0 \cf0 \ATXht0 ,\par
+\f1 ∑\f0 	\ATXul1026 \cf2 \ATXht3 B
+anks and Branches\ATXul0 \cf0 \ATXht0 ,\par
+\f1 ∑\f0 	\ATXul1026 \cf2 \ATXht4 Geographical Locations\ATXul0 \cf0 \ATXht0 ,\par
+\f1 ∑\f0 	\ATXul1026 \cf2 \ATXht5 Professions\ATXul0 \cf0 \ATXht0 ,\par
+\f1 ∑\f0 	\ATXul1026 \cf2 \ATXht6 Activities\par
+\ATXul0 \cf0 \ATXht0 	
+
+
+
+
+
+
+[ETX]
+[EHT]
+
+[PK]
+151247400059
+[EPK]
+[PT]
+Person Entity
+[EPT]
+[J3]
+014100150000000010141001600000000201410017000000003
+[EJ3]
+
+[MT]
+[EMT]
+
+[PG]
+[EPG]
+
+[BI]
+
+[EBI]
+[CS]
+Person_Entity
+[ECS]
+[TX]
+{\fonttbl
+{\f0\fmodern\fcharset178 MS SANS SERIF;}
+{\f1\froman\fcharset2 SYMBOL;}
+}
+\paperw11355 \margr0\margl0 \plain \fs20 \ATXts720\sb45\sa45\ATXpt6\sl240 \fs28 \cf4 Person Entity in IMS.2\par
+\sb0\sa0\ATXpt0 \fs20 \cf0 \par
+\ATXpt4\li270\fi-270 \f1 ∑\f0 	\ATXul1026 \cf2 \ATXht1 Introduction\par
+\f1 \ATXul0 \cf0 \ATXht0 ∑\f0 	\ATXul1026 \cf2 \ATXht2 Maintenance of the Persons table\par
+\f1 \ATXul0 \cf0 \ATXht0 ∑\f0 	\ATXul1026 \cf2 \ATXht3 Person Sub-types\par
+\ATXpt0\li0\fi0 \ATXul0 \cf0 \ATXht0 \par
+\fs16 \ATXul1036 \cf12 Note\ATXul0 : \cf0 since a Person Entity is a major concept in IMS.2 we suggest a thourough reading of the Introduction first\cf12 .
+
+
+
+[ETX]
+[EHT]
+
+[PK]
+151247400060
+[EPK]
+[PT]
+Person Introduction
+[EPT]
+[MT]
+[EMT]
+
+[PG]
+[EPG]
+
+[BI]
+
+[EBI]
+[CS]
+Person_Introduction
+[ECS]
+[TX]
+{\fonttbl
+{\f0\fmodern\fcharset178 MS SANS SERIF;}
+{\f1\froman\fcharset2 SYMBOL;}
+}
+\paperw11355 \margr0\margl0 \plain \fs20 \ATXts720\sb45\sa45\ATXpt6\sl240 \fs28 \cf4 IMS.2 - Person Introduction\par
+\sb0\sa0\ATXpt0 \fs20 \cf0 \par
+One cornerstone 
+of IMS.2 is the unique identification of a Person entity, around which is centralized all information about this entity.  IMS.2 recognizes 2 major sub-types of  a Person entity:\par
+ \par
+\ATXpt4\li270\fi-270 \f1 ∑\f0 	Physical Person, and,\par
+\f1 ∑\f0 	Moral Person.\par
+\ATXpt0\li0\fi0  \par
+Furthermore, the Moral Person sub-type is classified in a manner to reflect the entityís activity, such as Insurance/Reinsurance, Bank/Financial institution, Holding, Joint entity, etc.\par
+ \par
+Physical per
+sons are classified using several criteria such as, Profession, Nationality, Age, Education level, Marital status, etc.\par
+ \par
+The system promotes the uniqueness of a Person entity by assigning it a unique identification that we call PIN (Person Ide
+ntification No).  All business activities carried forward with a Person will be linked using its PIN and therefore, Central Financial and Risk management are made easily available.\par
+ \par
+An important key issue to maintain uniqueness of a Person, is
+ to eliminate the creation of Doubles (same entity assigned more than one PIN), by providing a reliable Lookup Facility to find the Person in the first place.  As a matter of fact, this issue is made more complex, with the many ways a Personís name can b
+e written, thus, making the process of finding his record, using Alphabetical Search, an extremely difficult and challenging exercise. \par
+ \par
+IMS.2 deals with the above problem by providing a set of tools and a methodology that would tend to reduce
+ creating Doubles to a strict minimum. \par
+ \par
+These tools and methodology are based on a set of techniques, developed by Data Quest, and based on Dictionary, Anti-dictionary and Token indexing rules, thus eliminating the guess-play that is adopted 
+in traditional systems, mainly because of Arabic names phonetics and spelling problems. \par
+ \par
+Finding a Personís record is made possible using any token (partial or complete) of the personís First, Father and/or Family or Maiden  names, (Full or S
+hort names in case of a Moral Person), regardless of how it was initially stored in the database, plus the possibility of using date of birth, ID Card or Passport no,  and other criteria in order to set the scope of the query.\par
+\ATXts240\qj\sl0 
+\par
+\ATXts720\ql\sl240 Included in the Central File Management module are the following features:\par
+ \par
+\ATXpt4\li270\fi-270 \f1 ∑\f0 	any Person may have up to 99 different addresses, with the facility of address lookup by location name, \par
+\f1 ∑\f0 	any Person may have up to 99 different accounts,\par
+\f1 ∑\f0 	Relations between Person entities, such as spouse, child/parent, sibling, employee/employer,  and joint relations are possible,\par
+\f1 ∑\f0 	Black-lists management concerning Financial, 
+Medical, and Morality issues, \par
+\f1 ∑\f0 	Central access to the Personís Financial and/or Insurance activities is made simple through one entry point, the PIN.\par
+\ATXpt0\li0\fi0 
+
+
+
+[ETX]
+[EHT]
+
+[PK]
+151247400061
+[EPK]
+[PT]
+Person Maintenance
+[EPT]
+[MT]
+[EMT]
+
+[PG]
+[EPG]
+
+[BI]
+
+[EBI]
+[CN]
+ 130001 
+[ECN]
+[CS]
+Person_Maintenance
+[ECS]
+[TX]
+{\fonttbl
+{\f0\fmodern\fcharset178 MS SANS SERIF;}
+}
+\paperw11355 \margr0\margl0 \plain \fs20 \ATXts720\sb45\sa45\ATXpt6\sl240 \fs28 \cf4 IMS.2 - Persons Table Maintenance\par
+\sb0\sa0\ATXpt0 \fs20 \cf0 \par
+This process presents the user with a brow
+se of Persons ordered by PIN, and showing the Peron's Full Name along with its Date of Birth (or Date of Establishement for Moral Persons).\par
+\par
+The field \b \cf1 Go To PIN\b0 \cf0  is used to access a Person's record knowing the PIN.\par
+The Sear
+ch Button 
+
+
+
+
+
+
+[ETX]
+[EHT]
+
+[PK]
+151247400062
+[EPK]
+[PT]
+Person Subtypes
+[EPT]
+[MT]
+[EMT]
+
+[PG]
+[EPG]
+
+[BI]
+
+[EBI]
+[CS]
+Person_Subtypes
+[ECS]
+[TX]
+{\fonttbl
+{\f0\fmodern\fcharset178 MS SANS SERIF;}
+{\f1\froman\fcharset2 SYMBOL;}
+}
+\paperw11355 \margr0\margl0 \plain \fs20 \ATXts720\sb45\sa45\ATXpt6\sl240 \fs28 \cf4 IMS.2 - Person Subtypes\par
+\sb0\sa0\ATXpt0 \fs20 \cf0 \par
+IMS.2 deals with the
+ following Person Entities (Physical of Moral)\par
+\par
+\ATXpt4\li270\fi-270 \f1 ∑\f0 	Clients (Insureds or Policy Holders),\par
+\f1 ∑\f0 	Insurance and Reinsurance Cies (Risk Carriers),\par
+\f1 ∑\f0 	Banks,\par
+\f1 ∑\f0 	Suppliers (General, Insuran
+ce Experts, Doctors, Hospitals etc.),\par
+\f1 ∑\f0 	Agents or Brokers,\par
+\f1 ∑\f0 	Collectors,\par
+\f1 ∑\f0 	Employees (Staff).\par
+\ATXpt0\li0\fi0 	\par
+All of the above entities, are required to have a unique PIN.\par
+\par
+In addition to their
+ PIN, the following Sub-types are identified by another Unique Code:\par
+\par
+\ATXpt4\li270\fi-270 \f1 ∑\f0 	Banks have anothe Unique No. known as the Central Bank No. (CBNo),\par
+\f1 ∑\f0 	Agents and Brokers are given another alphanumeric code made o
+f 4 characters for simplicity,\par
+\f1 ∑\f0 	Collectors too, are given another alphanumeric code made of 5 characters for simplicity.\par
+\ATXpt0\li0\fi0 \par
+	
+
+
+
+[ETX]
+[EHT]
+
+[PK]
+151247400063
+[EPK]
+[PT]
+Person Addresses
+[EPT]
+[MT]
+[EMT]
+
+[PG]
+[EPG]
+
+[BI]
+
+[EBI]
+[CN]
+ 130002 
+[ECN]
+[CS]
+Person_Addresses
+[ECS]
+[TX]
+{\fonttbl
+{\f0\fmodern\fcharset178 MS SANS SERIF;}
+}
+\paperw11355 \margr0\margl0 \plain \fs20 \ATXts720\sb45\sa45\ATXpt6\sl240 \fs28 \cf4 IMS.2 - Person Addresses\par
+\sb0\sa0\ATXpt0 \fs20 \cf0 \par
+
+
+
+
+
+
+
+[ETX]
+[EHT]
+
+[PK]
+151247400066
+[EPK]
+[PT]
+Banks and Branches
+[EPT]
+[MT]
+[EMT]
+
+[PG]
+[EPG]
+
+[BI]
+
+[EBI]
+[CN]
+ 130003 
+[ECN]
+[CS]
+Banks_and_Branches
+[ECS]
+[TX]
+{\fonttbl
+{\f0\fmodern\fcharset178 MS SANS SERIF;}
+}
+\paperw11355 \margr0\margl0 \plain \fs20 \ATXts720\sb45\sa45\ATXpt6\sl240 \fs28 \cf4 IMS.2 - Banks and Branches\par
+\sb0\sa0\ATXpt0 \fs20 \cf0 \par
+
+
+
+
+
+
+
+[ETX]
+[EHT]
+
+[PK]
+151247400065
+[EPK]
+[PT]
+Geographical Locations
+[EPT]
+[MT]
+[EMT]
+
+[PG]
+[EPG]
+
+[BI]
+
+[EBI]
+[CN]
+ 130004 
+[ECN]
+[CS]
+Geographical_Locations
+[ECS]
+[TX]
+{\fonttbl
+{\f0\fmodern\fcharset178 MS SANS SERIF;}
+}
+\paperw11355 \margr0\margl0 \plain \fs20 \ATXts720\sb45\sa45\ATXpt6\sl240 \fs28 \cf4 IMS.2 - Geographical Locations\par
+\sb0\sa0\ATXpt0 \fs20 \cf0 \par
+
+
+
+
+
+
+
+[ETX]
+[EHT]
+
+[PK]
+151247400064
+[EPK]
+[PT]
+Professions
+[EPT]
+[MT]
+[EMT]
+
+[PG]
+[EPG]
+
+[BI]
+
+[EBI]
+[CN]
+ 130005 
+[ECN]
+[CS]
+Professions
+[ECS]
+[TX]
+{\fonttbl
+{\f0\fmodern\fcharset178 MS SANS SERIF;}
+}
+\paperw11355 \margr0\margl0 \plain \fs20 \ATXts720\sb45\sa45\ATXpt6\sl240 \fs28 \cf4 IMS.2 - Professions\par
+\sb0\sa0\ATXpt0 \fs20 \cf0 \par
+
+
+
+
+
+
+
+[ETX]
+[EHT]
+
+[PK]
+151247400067
+[EPK]
+[PT]
+Activities
+[EPT]
+[MT]
+[EMT]
+
+[PG]
+[EPG]
+
+[BI]
+
+[EBI]
+[CN]
+ 130006 
+[ECN]
+[CS]
+Activities
+[ECS]
+[TX]
+{\fonttbl
+{\f0\fmodern\fcharset178 MS SANS SERIF;}
+}
+\paperw11355 \margr0\margl0 \plain \fs20 \ATXts720\sb45\sa45\ATXpt6\sl240 \fs28 \cf4 IMS.2 - Activities\par
+\sb0\sa0\ATXpt0 \fs20 \cf0 \par
+
+
+
+
+
+
+
+[ETX]
+[EHT]
+
+[PK]
+151247400015
+[EPK]
+[PT]
+General Accounting
+[EPT]
+[J3]
+01410024000000001014100300000000020141003200000000301410033000000004
+[EJ3]
+
+[MT]
+[EMT]
+
+[PG]
+[EPG]
+
+[BI]
+
+[EBI]
+[CN]
+ 10223 
+[ECN]
+[CS]
+General_Accounting
+[ECS]
+[TX]
+{\fonttbl
+{\f0\fmodern\fcharset178 MS SANS SERIF;}
+{\f1\froman\fcharset2 SYMBOL;}
+{\f2\froman\fcharset180 TIMES NEW ROMAN;}
+}
+\paperw11355 \margr0\margl0 \plain \fs20 \ATXts720\sb45\sa45\ATXpt6\sl240 \fs28 \cf4 IMS.2 - General Accounting\par
+\sb0\sa0\ATXpt0 \fs20 \cf0 \par
+The IMS.2 General Accounting Module is concerned with the following subjects:\par
+\par
+\ATXpt4\li270\fi-270 \f1 ∑\f0 	\ATXul1026 \cf2 \ATXht1 General Accounting Setup\ATXul0 \cf0 \ATXht0 ,\par
+\f1 ∑\f0 	\ATXul1026 \cf2 \ATXht2 
+Chart of Accounts\ATXul0 \cf0 \ATXht0 ,\par
+\f1 ∑\f0 	\ATXul1026 \cf2 \ATXht3 Accounts Management\ATXul0 \cf0 \ATXht0 ,\par
+\f1 ∑\f0 	\ATXul1026 \cf2 \ATXht4 Cash Management\par
+\ATXpt0\li0\fi0 \f2 \ATXul0 \cf0 \ATXht0  \par
+\f0 \b \cf9 IMS.2 General
+ Accounting Features\par
+\f2 \b0 \cf0  \par
+\f0 IMS.2 maintains a multi-currency accounting system, whereby each account have its own currency, but still, IMS.2 will maintain all  accounting figures in two other major currencies known as the Local curr
+ency and the Control currency.  For example, assume the Local and Control currencies are respectively Lebanese Pound and US Dollar, a Bank account  in French Franc will have all its accounting figures maintained in all three currencies.  \par
+ \par
+IMS
+.2 maintains up to 99 different currencies , and currency rates has to be entered on daily basis, with Foreign Exchange Adjustment accounting movements being automated at end of month.\par
+ \par
+IMS.2 promotes the approach of Accounting Documents, with
+ the possibility of Document Automatic Reversal,  along with the possibility of Template Documents which can be used to alleviate the process of creating lengthy, recurring accounting documents.\par
+ \par
+IMS.2 can maintain on-line history of several f
+iscal years, thus allowing for yearly, half-yearly, quarterly and monthly comparisons for any account.\par
+
+
+
+
+
+
+
+[ETX]
+[EHT]
+
+[PK]
+151247400052
+[EPK]
+[PT]
+General Accounting Setup
+[EPT]
+[J3]
+0141002500000000101410026000000002014100270000000030141002800000000401410029000000005
+[EJ3]
+
+[MT]
+[EMT]
+
+[PG]
+[EPG]
+
+[BI]
+
+[EBI]
+[CS]
+General_Accounting_Setup
+[ECS]
+[TX]
+{\fonttbl
+{\f0\fmodern\fcharset178 MS SANS SERIF;}
+{\f1\froman\fcharset2 SYMBOL;}
+}
+\paperw11355 \margr0\margl0 \plain \fs20 \ATXts720\sb45\sa45\ATXpt6\sl240 \fs28 \cf4 IMS.2 General Accounting Setup\par
+\sb0\sa0\ATXpt0 \fs20 \cf0 \par
+This module i
+s required to setup the System Accounting environment and contains the following processes:\par
+\par
+\ATXpt4\li270\fi-270 \f1 ∑\f0 	\ATXul1026 \cf2 \ATXht1 System Parameters\ATXul0 \cf0 \ATXht0  \par
+\f1 ∑\f0 	\ATXul1026 \cf2 \ATXht2 Currency Table
+\par
+\f1 \ATXul0 \cf0 \ATXht0 ∑\f0 	\ATXul1026 \cf2 \ATXht3 Control Accounts\par
+\f1 \ATXul0 \cf0 \ATXht0 ∑\f0 	\ATXul1026 \cf2 \ATXht4 Cash Stations\par
+\f1 \ATXul0 \cf0 \ATXht0 ∑\f0 	\ATXul1026 \cf2 \ATXht5 Release of Funds Limits\par
+\ATXpt0\li0\fi0 \ATXul0 \cf0 \ATXht0 	\par
+\ATXpt4\li270\fi-270 
+
+
+
+
+
+
+[ETX]
+[EHT]
+
+[PK]
+151247400056
+[EPK]
+[PT]
+System Parameters
+[EPT]
+[MT]
+[EMT]
+
+[PG]
+[EPG]
+
+[BI]
+
+[EBI]
+[CN]
+ 120001 
+[ECN]
+[CS]
+System_Parameters
+[ECS]
+[TX]
+{\fonttbl
+{\f0\fmodern\fcharset178 MS SANS SERIF;}
+}
+\paperw11355 \margr0\margl0 \plain \fs20 \ATXts720\sb45\sa45\ATXpt6\sl240 \fs28 \cf4 IMS.2 - System Parameters\par
+\sb0\sa0\ATXpt0 \fs20 \cf0 \par
+
+
+
+
+
+
+
+[ETX]
+[EHT]
+
+[PK]
+151247400055
+[EPK]
+[PT]
+Currency Table
+[EPT]
+[MT]
+[EMT]
+
+[PG]
+[EPG]
+
+[BI]
+
+[EBI]
+[CN]
+ 120002 
+[ECN]
+[CS]
+Currency_Table
+[ECS]
+[TX]
+{\fonttbl
+{\f0\fmodern\fcharset178 MS SANS SERIF;}
+}
+\paperw11355 \margr0\margl0 \plain \fs20 \ATXts720\sb45\sa45\ATXpt6\sl240 \fs28 \cf4 IMS.2 - Currencies Maintenance\par
+\sb0\sa0\ATXpt0 \fs20 \cf0 \par
+
+
+
+
+
+
+
+[ETX]
+[EHT]
+
+[PK]
+151247400054
+[EPK]
+[PT]
+Control Accounts
+[EPT]
+[MT]
+[EMT]
+
+[PG]
+[EPG]
+
+[BI]
+
+[EBI]
+[CN]
+ 120003 
+[ECN]
+[CS]
+Control_Accounts
+[ECS]
+[TX]
+{\fonttbl
+{\f0\fmodern\fcharset178 MS SANS SERIF;}
+}
+\paperw11355 \margr0\margl0 \plain \fs20 \ATXts720\sb45\sa45\ATXpt6\sl240 \fs28 \cf4 IMS.2 - Control Accounts\par
+\sb0\sa0\ATXpt0 \fs20 \cf0 \par
+
+
+
+
+
+
+
+[ETX]
+[EHT]
+
+[PK]
+151247400057
+[EPK]
+[PT]
+Cash Stations
+[EPT]
+[MT]
+[EMT]
+
+[PG]
+[EPG]
+
+[BI]
+
+[EBI]
+[CN]
+ 120004 
+[ECN]
+[CS]
+Cash_Stations
+[ECS]
+[TX]
+{\fonttbl
+{\f0\fmodern\fcharset178 MS SANS SERIF;}
+}
+\paperw11355 \margr0\margl0 \plain \fs20 \ATXts720\sb45\sa45\ATXpt6\sl240 \fs28 \cf4 IMS.2 - Defining Cash Stations\par
+\sb0\sa0\ATXpt0 \fs20 \cf0 \par
+
+
+
+
+
+
+
+[ETX]
+[EHT]
+
+[PK]
+151247400053
+[EPK]
+[PT]
+Release of Funds
+[EPT]
+[MT]
+[EMT]
+
+[PG]
+[EPG]
+
+[BI]
+
+[EBI]
+[CN]
+ 120005 
+[ECN]
+[CS]
+Release_of_Funds
+[ECS]
+[TX]
+{\fonttbl
+{\f0\fmodern\fcharset178 MS SANS SERIF;}
+}
+\paperw11355 \margr0\margl0 \plain \fs20 \ATXts720\sb45\sa45\ATXpt6\sl240 \fs28 \cf4 IMS.2 - Release of Funds\par
+\sb0\sa0\ATXpt0 \fs20 \cf0 \par
+
+
+
+
+
+
+
+[ETX]
+[EHT]
+
+[PK]
+151247400051
+[EPK]
+[PT]
+Chart of Accounts
+[EPT]
+[J3]
+01410031000000001
+[EJ3]
+
+[MT]
+[EMT]
+
+[PG]
+[EPG]
+
+[BI]
+
+[EBI]
+[CS]
+Chart_of_Accounts
+[ECS]
+[TX]
+{\fonttbl
+{\f0\fmodern\fcharset178 MS SANS SERIF;}
+}
+\paperw11355 \margr0\margl0 \plain \fs20 \ATXts720\sb45\sa45\ATXpt6\sl240 \fs28 \cf4 IMS.2 Chart of Accounts Structure\par
+\sb0\sa0\ATXpt0 \fs20 \cf0 \par
+IMS.2 builds a hierarchical Structured Cha
+rt of Accounts with up to 5 levels of breakdown.\par
+\par
+The Chart of Account is governed by the following set of business rules:\par
+\par
+1) All G/L accounts are maintained in both Local and Control currencies,\par
+2) a G/L account may be a Group 
+or a Detail a/c, depending on its place in the structure,\par
+3) Only Detail accounts can be used in accounting transactions,\par
+\li270\fi-270 4) Third-party accounts (such as Banks, Clients, Suppliers, etc...) are maintained using individual auxillia
+ry accounts, with their summary being reflected in a Group G/L account,\par
+\li0\fi0 5) Only Detail and 3rd-Party G/L accounts may have a Foreign C/y in addition to the Local and Control currencies,\par
+6) Each Detail account may have a mnemonic code t
+hat can be used instead of its no.\par
+\par
+\b \cf9 G/L Account Structure\par
+\b0 \cf0 \par
+The G/L account is Structured as: \cf9 99.999.99.9\b  \b0 \cf0 where,\par
+\par
+\cf9 99\cf0 	is the 1st Level with the 1st digit being in the range of 1 to 9
+.\par
+\cf9 999\cf0 	are the next 3 levels of the hierarchy,\par
+\cf9 99\cf0 	is the 5th level which is used as either a Currency Code, a Cost Center or a simple Serial No, and,\par
+\cf9 9\cf0 	is a generated Control digit generated by IMS.2 to control
+ the G/L no data entry.\par
+\par
+\b \ATXul1026 \cf2 \ATXht1 G/L Account Detailed Form\par
+
+
+
+
+[ETX]
+[EHT]
+
+[PK]
+151247400058
+[EPK]
+[PT]
+Chart of Accounts Form
+[EPT]
+[MT]
+[EMT]
+
+[PG]
+[EPG]
+
+[BI]
+
+[EBI]
+[CN]
+ 120006 
+[ECN]
+[CS]
+Chart_of_Accounts_Form
+[ECS]
+[TX]
+{\fonttbl
+{\f0\fmodern\fcharset178 MS SANS SERIF;}
+}
+\paperw11355 \margr0\margl0 \plain \fs20 \ATXts720\sb45\sa45\ATXpt6\sl240 \fs28 \cf4 IMS.2 - Chart of Accounts Form\par
+\sb0\sa0\ATXpt0 \fs20 \cf0 \par
+
+
+
+
+
+
+
+[ETX]
+[EHT]
+
+[PK]
+151247400050
+[EPK]
+[PT]
+Accounts Management
+[EPT]
+[MT]
+[EMT]
+
+[PG]
+[EPG]
+
+[BI]
+
+[EBI]
+[CS]
+Accounts_Management
+[ECS]
+[TX]
+{\fonttbl
+{\f0\fmodern\fcharset178 MS SANS SERIF;}
+}
+\paperw11355 \margr0\margl0 \plain \fs20 \ATXts720\sb45\sa45\ATXpt6\sl240 \fs28 \cf4 IMS.2 - Third-Party Accounts Management\par
+\sb0\sa0\ATXpt0 \fs20 \cf0 \par
+This module deals with the maintenan
+ce of all third-party accounts, regarding details about the accountís purpose, applicability and periodicity of statement etc...\par
+\par
+- Each 3rd-party a/c is linked to a G/L 3rd-party a/c and inhirits its currency,\par
+- Each Person entity (PIN) m
+ay have up to 99 3rd-paty accounts,\par
+- A 3rd-party account is maintained in Local and Control currencies, in addition to its own c/y.\par
+\par
+\cf9 Management Process\par
+\cf0 \par
+3rd-party a/c can be maintained either starting from a PIN entity
+ and then creating its accounts, or starting from a G/L 3rd-party Group a/c and creating one PIN a/c at a time.\par
+\par
+\par
+
+
+
+
+
+
+
+[ETX]
+[EHT]
+
+[PK]
+151247400049
+[EPK]
+[PT]
+Cash Management
+[EPT]
+[MT]
+[EMT]
+
+[PG]
+[EPG]
+
+[BI]
+
+[EBI]
+[CS]
+Cash_Management
+[ECS]
+[TX]
+{\fonttbl
+{\f0\fmodern\fcharset178 MS SANS SERIF;}
+}
+\paperw11355 \margr0\margl0 \plain \fs20 \ATXts720\sb45\sa45\ATXpt6\sl240 \fs28 \cf4 IMS.2 Cash Management\par
+\sb0\sa0\ATXpt0 \fs20 \cf0 \par
+In addition to the standard cash management, IMS.2 wil
+l manage collected checks through the whole  collection process: from reception to, clearing with banks, up to collection confirmation or check refusal.  IMS.2 can manage unlimited number of banks, agencies and checks clearing destinations.\par
+\par
+
+
+
+
+
+
+
+[ETX]
+[EHT]
+
+[PK]
+151247400016
+[EPK]
+[PT]
+Insurance Business Setup
+[EPT]
+[J3]
+01410040000000001014100520000000020141006700000000301410072000000004
+[EJ3]
+
+[MT]
+[EMT]
+
+[PG]
+[EPG]
+
+[BI]
+
+[EBI]
+[CN]
+ 10231 
+[ECN]
+[CS]
+Insurance_Business_Setup
+[ECS]
+[TX]
+{\fonttbl
+{\f0\fmodern\fcharset178 MS SANS SERIF;}
+{\f1\froman\fcharset2 SYMBOL;}
+}
+\paperw11355 \margr0\margl0 \plain \fs20 \ATXts720\sb45\sa45\ATXpt6\sl240 \fs28 \cf4 IMS.2 - Insurance Business Setup\par
+\sb0\sa0\ATXpt0 \fs20 \cf0 \par
+This module
+ is divided into 4 sub-modules, where the first 3 deal with the technical issues of Insurance Products and Risk management and the 4th module deals with organizing the proper Sales Channels to Market and vehicle these Insurance Products.\par
+\ATXts240\qj\sl0 \par
+\ATXts720\ql\ATXpt4\li270\fi-270\sl240 \f1 ∑\f0 	\ATXul1026 \cf2 \ATXht1 Insurance Products Management\ATXul0 \cf0 \ATXht0 ,\par
+\f1 ∑\f0 	\ATXul1026 \cf2 \ATXht2 Reinsurance Treaties Management\ATXul0 \cf0 \ATXht0 ,\par
+\f1 ∑\f0 	\ATXul1026 \cf2 \ATXht3 Underwriting Management\ATXul0 \cf0 \ATXht0 , and\par
+\f1 ∑\f0 	\ATXul1026 \cf2 \ATXht4 Sales Force Management\ATXul0 \cf0 \ATXht0 .\par
+\ATXpt0\li0\fi0  
+
+
+
+[ETX]
+[EHT]
+
+[PK]
+151247400017
+[EPK]
+[PT]
+Insurance Business Processes
+[EPT]
+[J3]
+01410036000000001014100370000000020141003800000000301410039000000004
+[EJ3]
+
+[MT]
+[EMT]
+
+[PG]
+[EPG]
+
+[BI]
+
+[EBI]
+[CN]
+ 10232 
+[ECN]
+[CS]
+Insurance_Business_Processes
+[ECS]
+[TX]
+{\fonttbl
+{\f0\fmodern\fcharset178 MS SANS SERIF;}
+{\f1\froman\fcharset2 SYMBOL;}
+}
+\paperw11355 \margr0\margl0 \plain \fs20 \ATXts720\sb45\sa45\ATXpt6\sl240 \fs28 \cf4 IMS.2 - Insurance Business Processes\par
+\ATXts240\sb0\sa0\ATXpt0\sl0 \fs20 \cf0 
+\par
+\ATXts720\sl240 Concerning the day-to-day Insurance business activities, IMS.2 is based on the following assumptions and features:\par
+ \par
+\li180\fi-180 a) Any risk, in any Class of business (whether new or endorsement), in order to be written 
+will have to go through a complete \b Business Underwriting Cycle\b0 , that starts by capturing data about the risk, underwriting the risk, and ending with issuing the Policy or Endorsement.\par
+\li0\fi0 \par
+\li180\fi-180 b) All non risk-related amen
+dments are considered part of Portfolio Management since they do not modify the risk assessment, and  are merely concerned with changes to other clauses of the policy contract.\par
+\li0\fi0 \par
+\li180\fi-180 c) Accounting transactions resulting from a
+ny process in this module, will be automatically Generated and Posted in the General Accounting module. \par
+\li0\fi0 	\par
+Processes under this module are assembled into the following 4 sub-modules:\par
+\ATXts240\qj\sl0 \par
+\ATXts720\ql\ATXpt4\li270\fi-270\sl240 \f1 ∑\f0 	\ATXul1026 \cf2 \ATXht1 Business Underwriting Cycle\ATXul0 \cf0 \ATXht0 ,\par
+\f1 ∑\f0 	\ATXul1026 \cf2 \ATXht2 Portfolio Management\ATXul0 \cf0 \ATXht0 ,\par
+\f1 ∑\f0 	\ATXul1026 \cf2 \ATXht3 Claims Management\ATXul0 \cf0 \ATXht0 , and\par
+\f1 ∑\f0 	\ATXul1026 \cf2 \ATXht4 Treaty Accounting\ATXul0 \cf0 \ATXht0 .\par
+\ATXts240\qj\ATXpt0\li0\fi0\sl0 
+
+
+
+
+
+
+[ETX]
+[EHT]
+
+[PK]
+151247400018
+[EPK]
+[PT]
+Business Underwriting Cycle
+[EPT]
+[MT]
+[EMT]
+
+[PG]
+[EPG]
+
+[BI]
+
+[EBI]
+[CN]
+ 102321 
+[ECN]
+[CS]
+Business_Underwriting_Cycle
+[ECS]
+[TX]
+{\fonttbl
+{\f0\fmodern\fcharset178 MS SANS SERIF;}
+{\f1\froman\fcharset180 TIMES NEW ROMAN;}
+{\f2\froman\fcharset2 WINGDINGS;}
+}
+\paperw11355 \margr0\margl0 \plain \fs20 \ATXts720\sb45\sa45\ATXpt6\sl240 \fs28 \cf4 IMS.2 - Business Underwriting Cycle
+\par
+\ATXts240\sb0\sa0\ATXpt0\sl0 \fs20 \cf0 \par
+\qj The Business Underwriting Cycle is at the center of the insurance business, and starts either when writing a new business or as a result of a risk-related amendment of a running risk.\par
+\f1 \par
+\li720\fi-360 \f2 q	\f0 \b Risk Description\b0 : this is the very first step of the cycle, performed by means of entering data about the risk from a Proposal or Application form.\par
+\ql \f1 	\par
+\qj \f2 q	\f0 \b Risk Underwriting\b0 : this process will
+ make sure that all business requirements are met, and that the company has the capacity to write the risk, based on the established U/w guidelines  and the available Reinsurance Treaties.\par
+\ql\li1080 	\par
+\ATXts720\li0\fi0\sl240 	Here, several cas
+es are in place:\f1 \par
+\par
+\ATXts240\qj\li1080\fi-360\sl0 \f2 å	\f0 the risk is accepted within the companyís capacity, in which case the issuing Process is invoked, or\par
+\f2 ç	\f0 the risk is refused based on the companyís guidelines, in which 
+case this will become a non materialized business due to a refusal, or\par
+\f2 é	\f0 the risk is accepted but it is beyond the companyís current capacity, therefore Facultative Placements are required before finally writing and issuing the business.
+\par
+\ql\li1725\fi-285 \f1 	\par
+\qj\li720\fi-360 \f2 q	\f0 \b Facultative Placement\b0 : Once a risk reaches a status of needing Facultative placement, and based on the established Facultative Placement Strategy, the system will present the user with a su
+ggestion or scenario for ìFacultative Cessionsî, which constitutes a baseline for the user to accept or modify. \par
+\fi0 	The Facultative Placement process itself, will then enter a cycle of its own, until the whole risk is completely covered, time at
+ which the risk will be re-submitted to the issuing process. Note that, Facultative cessions can be carried forward either in a centralized Reinsurance department or, even at the underwriter level, as part of the Underwriting Process itself.\par
+	Du
+ring the Facultative Placement process, IMS.2 enables the user to:\par
+\li1005\fi-285 	\par
+\ql\li1080\fi-360 \f2 ƒ	\f0 Print letters/faxes to be sent to the facultative risk-carriers, and,\par
+\f2 ƒ	\f0 Follow-up on the risk-carriers feedback confir
+mation.\par
+\li0\fi0 \f1 \par
+\qj\li720\fi-360 \f2 q	\f0 \b Policy/Endorsement Issuing\b0 : Only when a risk is completely covered in agreement with the companyís requirements, then Particular Conditions are printed along with  any Facultative Certific
+ate Cessions, if required.\par
+\ATXts720\ql\li0\fi0\sl240 \f1 	\f0 Although Accounting transactions, Reinsurance distribution, and Facultative cessions are done on-line, Policy/Endorsement Printing can be done either on-line or in a batch mode at the e
+nd of day.\par
+
+
+
+
+[ETX]
+[EHT]
+
+[PK]
+151247400019
+[EPK]
+[PT]
+Portfolio Management
+[EPT]
+[MT]
+[EMT]
+
+[PG]
+[EPG]
+
+[BI]
+
+[EBI]
+[CN]
+ 102322 
+[ECN]
+[CS]
+Portfolio_Management
+[ECS]
+[TX]
+{\fonttbl
+{\f0\fmodern\fcharset178 MS SANS SERIF;}
+{\f1\froman\fcharset2 SYMBOL;}
+}
+\paperw11355 \margr0\margl0 \plain \fs20 \ATXts720\sb45\sa45\ATXpt6\sl240 \fs28 \cf4 IMS.2 - Portfolio Management\par
+\sb0\sa0\ATXpt0 \fs20 \cf0 \par
+\ATXts240\qj\sl0 Portfolio management processes are concerned with day-to-day services such as non risk-related amendments, Policy Suspension,  Cancellation etc..,  or periodic processes such as:\par
+\ql \par
+\li720\fi-360 \f1 ∑\f0 	Renewals, \par
+\f1 ∑\f0 	Periodic P
+remiums Receipts issuing, \par
+\f1 ∑\f0 	Commissions\par
+\f1 ∑\f0 	End of period processing.\par
+\qj\li0\fi0 \par
+\fi360 All processes under this module are integrated to the Underwriting, Reinsurance and Accounting modules.\par
+\ATXts720\ql\fi0\sl240 
+
+
+
+[ETX]
+[EHT]
+
+[PK]
+151247400020
+[EPK]
+[PT]
+Claims Management
+[EPT]
+[MT]
+[EMT]
+
+[PG]
+[EPG]
+
+[BI]
+
+[EBI]
+[CN]
+ 102323 
+[ECN]
+[CS]
+Claims_Management
+[ECS]
+[TX]
+{\fonttbl
+{\f0\fmodern\fcharset178 MS SANS SERIF;}
+}
+\paperw11355 \margr0\margl0 \plain \fs20 \ATXts720\sb45\sa45\ATXpt6\sl240 \fs28 \cf4 IMS.2 - Claims Management\par
+\sb0\sa0\ATXpt0 \fs20 \cf0 \par
+\ATXts240\qj\sl0 Claims Management processes are g
+overned by guidelines established in the Treaty Management and Underwriting Guidelines Setting Processes of the Insurance Business Setup Module.\par
+\par
+Through a complete integration with the Underwriting, Reinsurance and Accounting data modules, Pro
+cesses under this module facilitates handling of various claims transactions, settlements and recoveries.\par
+\par
+This module maintains details of Evaluations, outstanding and actual losses, settlements and recoveries by risk, policy and insured, plus
+ fees to be paid to various claim adjusters, doctors, and/or  experts depending on the Insurance Product.\par
+\par
+\ATXts720\ql\sl240 Preliminary Loss advice / Cash Loss Requests are automatically issued for each claim when applicable.\par
+
+
+
+
+[ETX]
+[EHT]
+
+[PK]
+151247400021
+[EPK]
+[PT]
+Treaty Accounting
+[EPT]
+[MT]
+[EMT]
+
+[PG]
+[EPG]
+
+[BI]
+
+[EBI]
+[CN]
+ 102324 
+[ECN]
+[CS]
+Treaty_Accounting
+[ECS]
+[TX]
+{\fonttbl
+{\f0\fmodern\fcharset178 MS SANS SERIF;}
+{\f1\froman\fcharset2 SYMBOL;}
+}
+\paperw11355 \margr0\margl0 \plain \fs20 \ATXts720\sb45\sa45\ATXpt6\sl240 \fs28 \cf4 IMS.2 - Treaty Accounting\par
+\sb0\sa0\ATXpt0 \fs20 \cf0 \par
+\ATXts240\qj\sl0 T
+his module caters for producing various Treaty Accounting reports per Treaty broken down by Account, and Security, such as:\par
+\ql \par
+\li360\fi-360 \f1 ∑\f0 	Premium bordereaux,\par
+\f1 ∑\f0 	Paid Claims bordereaux,\par
+\f1 ∑\f0 	Outstanding Claim
+s bordereaux,\par
+\f1 ∑\f0 	Statement of Account.\par
+\ATXts720\li0\fi0\sl240 
+
+
+
+[ETX]
+[EHT]
+
+[PK]
+151247400022
+[EPK]
+[PT]
+Product Management
+[EPT]
+[J3]
+0141004100000000101410042000000002014100430000000030141004400000000401410045000000005014100460000000060141004700000000701410048000000008014100490000000090141005000000001001410051000000011
+[EJ3]
+
+[MT]
+[EMT]
+
+[PG]
+[EPG]
+
+[BI]
+
+[EBI]
+[CN]
+ 102311 
+[ECN]
+[CS]
+Product_Management
+[ECS]
+[TX]
+{\fonttbl
+{\f0\fmodern\fcharset178 MS SANS SERIF;}
+{\f1\froman\fcharset2 SYMBOL;}
+}
+\paperw11355 \margr0\margl0 \plain \fs20 \ATXts720\sb45\sa45\ATXpt6\sl240 \fs28 \cf4 IMS.2 - Products Management\par
+\sb0\sa0\ATXpt0 \fs20 \cf0 \par
+Under this modul
+e you will be defining the following entities:\par
+\par
+\ATXpt4\li270\fi-270 \f1 ∑\f0 	\ATXul1026 \cf2 \ATXht1 Insurance Branches\ATXul0 \cf0 \ATXht0 ,\par
+\f1 ∑\f0 	\ATXul1026 \cf2 \ATXht2 Subscription Journals\ATXul0 \cf0 \ATXht0 ,\par
+\f1 ∑\f0 	\ATXul1026 \cf2 \ATXht3 Accounting Destinations\ATXul0 \cf0 \ATXht0 ,\par
+\f1 ∑\f0 	\ATXul1026 \cf2 \ATXht4 Classes of Business\ATXul0 \cf0 \ATXht0 ,\par
+\f1 ∑\f0 	\ATXul1026 \cf2 \ATXht5 Risk Categories per Class of Business\ATXul0 \cf0 \ATXht0 ,\par
+\f1 ∑\f0 	\ATXul1026 \cf2 \ATXht6 Insurance Covers\ATXul0 \cf0 \ATXht0 ,\par
+\f1 ∑\f0 	\ATXul1026 \cf2 \ATXht7 Insurance Products\ATXul0 \cf0 \ATXht0 ,\par
+\f1 ∑\f0 	\ATXul1026 \cf2 \ATXht8 Product Issuing Strategy\ATXul0 \cf0 \ATXht0 ,\par
+\f1 ∑\f0 	\ATXul1026 \cf2 \ATXht9 Product Policy Components\ATXul0 \cf0 \ATXht0  (General Conditions, Special Conditions, Special Clauses, and Exclusions),\par
+\f1 ∑\f0 	\ATXul1026 \cf2 \ATXht10 Insurance Product Covers\ATXul0 \cf0 \ATXht0 ,\par
+\f1 ∑\f0 	\ATXul1026 \cf2 \ATXht11 Product Underwriting Strategy\ATXul0 \cf0 \ATXht0 .\par
+\ATXpt0\li0\fi0 
+
+
+
+
+
+
+[ETX]
+[EHT]
+
+[PK]
+151247400026
+[EPK]
+[PT]
+Insurance Branches
+[EPT]
+[MT]
+[EMT]
+
+[PG]
+[EPG]
+
+[BI]
+
+[EBI]
+[CN]
+ 210001 
+[ECN]
+[CS]
+Insurance_Branches
+[ECS]
+[TX]
+{\fonttbl
+{\f0\fmodern\fcharset178 MS SANS SERIF;}
+}
+\paperw11355 \margr0\margl0 \plain \fs20 \ATXts720\sb45\sa45\ATXpt6\sl240 \fs28 \cf4 IMS.2 - Insurance Branches\par
+\sb0\sa0\ATXpt0 \fs20 \cf0 \par
+
+
+
+
+
+
+
+[ETX]
+[EHT]
+
+[PK]
+151247400027
+[EPK]
+[PT]
+Subscription Journals
+[EPT]
+[MT]
+[EMT]
+
+[PG]
+[EPG]
+
+[BI]
+
+[EBI]
+[CN]
+ 210002 
+[ECN]
+[CS]
+Subscription_Journals
+[ECS]
+[TX]
+{\fonttbl
+{\f0\fmodern\fcharset178 MS SANS SERIF;}
+}
+\paperw11355 \margr0\margl0 \plain \fs20 \ATXts720\sb45\sa45\ATXpt6\sl240 \fs28 \cf4 IMS.2 - Subscription Journals\par
+\sb0\sa0\ATXpt0 \fs20 \cf0 \par
+
+
+
+
+
+
+
+[ETX]
+[EHT]
+
+[PK]
+151247400028
+[EPK]
+[PT]
+Accounting Destinations
+[EPT]
+[MT]
+[EMT]
+
+[PG]
+[EPG]
+
+[BI]
+
+[EBI]
+[CN]
+ 210003 
+[ECN]
+[CS]
+Accounting_Destinations
+[ECS]
+[TX]
+{\fonttbl
+{\f0\fmodern\fcharset178 MS SANS SERIF;}
+}
+\paperw11355 \margr0\margl0 \plain \fs20 \ATXts720\sb45\sa45\ATXpt6\sl240 \fs28 \cf4 IMS.2 - Accounting Destinations\par
+\sb0\sa0\ATXpt0 \fs20 \cf0 \par
+
+
+
+
+
+
+
+[ETX]
+[EHT]
+
+[PK]
+151247400029
+[EPK]
+[PT]
+Class of Business
+[EPT]
+[MT]
+[EMT]
+
+[PG]
+[EPG]
+
+[BI]
+
+[EBI]
+[CN]
+ 210004 
+[ECN]
+[CS]
+Class_of_Business
+[ECS]
+[TX]
+{\fonttbl
+{\f0\fmodern\fcharset178 MS SANS SERIF;}
+}
+\paperw11355 \margr0\margl0 \plain \fs20 \ATXts720\sb45\sa45\ATXpt6\sl240 \fs28 \cf4 IMS.2 - Classes of Business\par
+\sb0\sa0\ATXpt0 \fs20 \cf0 \par
+
+
+
+
+
+
+
+[ETX]
+[EHT]
+
+[PK]
+151247400030
+[EPK]
+[PT]
+Risk Categories
+[EPT]
+[MT]
+[EMT]
+
+[PG]
+[EPG]
+
+[BI]
+
+[EBI]
+[CN]
+ 210005 
+[ECN]
+[CS]
+Risk_Categories
+[ECS]
+[TX]
+{\fonttbl
+{\f0\fmodern\fcharset178 MS SANS SERIF;}
+}
+\paperw11355 \margr0\margl0 \plain \fs20 \ATXts720\sb45\sa45\ATXpt6\sl240 \fs28 \cf4 IMS.2 - Risk Categories / Class of Business\par
+\sb0\sa0\ATXpt0 \fs20 \cf0 \par
+
+
+
+
+
+
+
+[ETX]
+[EHT]
+
+[PK]
+151247400031
+[EPK]
+[PT]
+Insurance Coverages
+[EPT]
+[MT]
+[EMT]
+
+[PG]
+[EPG]
+
+[BI]
+
+[EBI]
+[CN]
+ 210006 
+[ECN]
+[CS]
+Insurance_Coverages
+[ECS]
+[TX]
+{\fonttbl
+{\f0\fmodern\fcharset178 MS SANS SERIF;}
+}
+\paperw11355 \margr0\margl0 \plain \fs20 \ATXts720\sb45\sa45\ATXpt6\sl240 \fs28 \cf4 IMS.2 - Insurance Covers\par
+\sb0\sa0\ATXpt0 \fs20 \cf0 \par
+
+
+
+
+
+
+
+[ETX]
+[EHT]
+
+[PK]
+151247400032
+[EPK]
+[PT]
+Insurance Products
+[EPT]
+[MT]
+[EMT]
+
+[PG]
+[EPG]
+
+[BI]
+
+[EBI]
+[CN]
+ 210007 
+[ECN]
+[CS]
+Insurance_Products
+[ECS]
+[TX]
+{\fonttbl
+{\f0\fmodern\fcharset178 MS SANS SERIF;}
+}
+\paperw11355 \margr0\margl0 \plain \fs20 \ATXts720\sb45\sa45\ATXpt6\sl240 \fs28 \cf4 IMS.2 - Insurance Products\par
+\sb0\sa0\ATXpt0 \fs20 \cf0 \par
+
+
+
+
+
+
+
+[ETX]
+[EHT]
+
+[PK]
+151247400033
+[EPK]
+[PT]
+Product Issuing Strategy
+[EPT]
+[MT]
+[EMT]
+
+[PG]
+[EPG]
+
+[BI]
+
+[EBI]
+[CN]
+ 210008 
+[ECN]
+[CS]
+Product_Issuing_Strategy
+[ECS]
+[TX]
+{\fonttbl
+{\f0\fmodern\fcharset178 MS SANS SERIF;}
+}
+\paperw11355 \margr0\margl0 \plain \fs20 \ATXts720\sb45\sa45\ATXpt6\sl240 \fs28 \cf4 IMS.2 - Product Issuing Strategy\par
+\sb0\sa0\ATXpt0 \fs20 \cf0 \par
+
+
+
+
+
+
+
+[ETX]
+[EHT]
+
+[PK]
+151247400035
+[EPK]
+[PT]
+Product Policy Components
+[EPT]
+[MT]
+[EMT]
+
+[PG]
+[EPG]
+
+[BI]
+
+[EBI]
+[CN]
+ 210009 
+[ECN]
+[CS]
+Product_Policy_Components
+[ECS]
+[TX]
+{\fonttbl
+{\f0\fmodern\fcharset178 MS SANS SERIF;}
+}
+\paperw11355 \margr0\margl0 \plain \fs20 \ATXts720\sb45\sa45\ATXpt6\sl240 \fs28 \cf4 IMS.2 - Product Policy Components\par
+\sb0\sa0\ATXpt0 \fs20 \cf0 \par
+
+
+
+
+
+
+
+[ETX]
+[EHT]
+
+[PK]
+151247400036
+[EPK]
+[PT]
+Product Coverages
+[EPT]
+[MT]
+[EMT]
+
+[PG]
+[EPG]
+
+[BI]
+
+[EBI]
+[CN]
+ 210010 
+[ECN]
+[CS]
+Product_Coverages
+[ECS]
+[TX]
+{\fonttbl
+{\f0\fmodern\fcharset178 MS SANS SERIF;}
+}
+\paperw11355 \margr0\margl0 \plain \fs20 \ATXts720\sb45\sa45\ATXpt6\sl240 \fs28 \cf4 IMS.2 - Insurance Product Covers\par
+\sb0\sa0\ATXpt0 \fs20 \cf0 \par
+
+
+
+
+
+
+
+[ETX]
+[EHT]
+
+[PK]
+151247400034
+[EPK]
+[PT]
+Product Underwriting Strategy
+[EPT]
+[MT]
+[EMT]
+
+[PG]
+[EPG]
+
+[BI]
+
+[EBI]
+[CN]
+ 210011 
+[ECN]
+[CS]
+Product_Underwriting_Strategy
+[ECS]
+[TX]
+{\fonttbl
+{\f0\fmodern\fcharset178 MS SANS SERIF;}
+}
+\paperw11355 \margr0\margl0 \plain \fs20 \ATXts720\sb45\sa45\ATXpt6\sl240 \fs28 \cf4 IMS.2 - Product Underwriting Strategy\par
+\sb0\sa0\ATXpt0 \fs20 \cf0 \par
+
+
+
+
+
+
+
+[ETX]
+[EHT]
+
+[PK]
+151247400023
+[EPK]
+[PT]
+Treaty Management
+[EPT]
+[J3]
+014100530000000010141005400000000201410063000000003014100640000000040141006500000000501410066000000006
+[EJ3]
+
+[MT]
+[EMT]
+
+[PG]
+[EPG]
+
+[BI]
+
+[EBI]
+[CN]
+ 102312 
+[ECN]
+[CS]
+Treaty_Management
+[ECS]
+[TX]
+{\fonttbl
+{\f0\fmodern\fcharset178 MS SANS SERIF;}
+{\f1\froman\fcharset180 TIMES NEW ROMAN;}
+{\f2\froman\fcharset2 SYMBOL;}
+}
+\paperw11355 \margr0\margl0 \plain \fs20 \ATXts720\sb45\sa45\ATXpt6\sl240 \fs28 \cf4 IMS.2 Reinsurance Treaies Management
+\par
+\ATXts240\sb0\sa0\ATXpt0\sl0 \fs20 \cf0 \par
+\ATXts720\sl240 This module is concerned with definiting reinsurance risk-carriers along with all types of Proportional, and Non-Proportional treaties. It includes the following processes:\par
+\ATXts240\li285\fi-285\sl0 \f1 	\par
+\ATXts720\ATXpt4\li270\fi-270\sl240 \f2 ∑\f0 	\ATXul1026 \cf2 \ATXht1 Insurance Companies\ATXul0 \cf0 \ATXht0 ,\par
+\f2 ∑\f0 	\ATXul1026 \cf2 \ATXht2 Reinsurance Path Treaties\ATXul0 \cf0 \ATXht0 ,\par
+\f2 ∑\f0 	\ATXul1026 \cf2 \ATXht3 Treaty Limits per Risk Category\ATXul0 \cf0 \ATXht0 , \par
+\f2 ∑\f0 	\ATXul1026 \cf2 \ATXht4 Treaty Accounts\ATXul0 \cf0 \ATXht0 ,\par
+\f2 ∑\f0 	\ATXul1026 \cf2 \ATXht5 Treaty Securities\ATXul0 \cf0 \ATXht0 , and,\par
+\f2 ∑\f0 	\ATXul1026 \cf2 \ATXht6 Facultative Placement Strategy\ATXul0 \cf0 \ATXht0  per Class of Business.\par
+\ATXpt0\li0\fi0 
+
+
+
+
+
+
+[ETX]
+[EHT]
+
+[PK]
+151247400041
+[EPK]
+[PT]
+Insurance Companies
+[EPT]
+[MT]
+[EMT]
+
+[PG]
+[EPG]
+
+[BI]
+
+[EBI]
+[CN]
+ 210100 
+[ECN]
+[CS]
+Insurance_Companies
+[ECS]
+[TX]
+{\fonttbl
+{\f0\fmodern\fcharset178 MS SANS SERIF;}
+}
+\paperw11355 \margr0\margl0 \plain \fs20 \ATXts720\sb45\sa45\ATXpt6\sl240 \fs28 \cf4 IMS.2 - Insurance Companies\par
+\sb0\sa0\ATXpt0 \fs20 \cf0 \par
+
+
+
+
+
+
+
+[ETX]
+[EHT]
+
+[PK]
+151247400040
+[EPK]
+[PT]
+Reinsurance Path Treaties
+[EPT]
+[J3]
+01410055000000001014100560000000020141005700000000301410058000000004014100590000000050141006400000000601410065000000007
+[EJ3]
+
+[MT]
+[EMT]
+
+[PG]
+[EPG]
+
+[BI]
+
+[EBI]
+[CN]
+ 210101 
+[ECN]
+[CS]
+Reinsurance_Path_Treaties
+[ECS]
+[TX]
+{\fonttbl
+{\f0\fmodern\fcharset178 MS SANS SERIF;}
+{\f1\froman\fcharset2 SYMBOL;}
+}
+\paperw11355 \margr0\margl0 \plain \fs20 \ATXts720\sb45\sa45\ATXpt6\sl240 \fs28 \cf4 IMS.2 - Reinsurance Path Treaties\par
+\sb0\sa0\ATXpt0 \fs20 \cf0 \par
+A R/I Path
+ is a placeholder for all treaties operating for a Class of Business (CoB) in a specific period of time (usually the u/year). Therefore IMS.2 references a R/I Path by the CoB followed by a Sequence no of 3 digits (i.e. FAP-001 would mean R/I path no. 1 f
+or Fire & Allied Perils CoB).\par
+\par
+The Reinsurance Module under IMS.2 can be detailed under the following chapters:\par
+\par
+\ATXpt4\li270\fi-270 \f1 ∑\f0 	\ATXul1026 \cf2 \ATXht1 IMS.2 Reinsurance Model\par
+\f1 \ATXul0 \cf0 \ATXht0 ∑\f0 	\ATXul1026 \cf2 \ATXht2 Reinsurance Module Integration with the Underwriting Module\par
+\f1 \ATXul0 \cf0 \ATXht0 ∑\f0 	\ATXul1026 \cf2 \ATXht3 Reinsurance Path Components\par
+\f1 \ATXul0 \cf0 \ATXht0 ∑\f0 	\ATXul1026 \cf2 \ATXht4 Proportional Treaties\par
+\f1 \ATXul0 \cf0 \ATXht0 ∑\f0 	\ATXul1026 \cf2 \ATXht5 Non-Proportional Treaties\par
+\f1 \ATXul0 \cf0 \ATXht0 ∑\f0 	\ATXul1026 \cf2 \ATXht6 Treaty Accounts\par
+\f1 \ATXul0 \cf0 \ATXht0 ∑\f0 	\ATXul1026 \cf2 \ATXht7 Treaty Securities\par
+\ATXpt0\li0\fi0 
+
+
+
+
+
+
+[ETX]
+[EHT]
+
+[PK]
+151247400074
+[EPK]
+[PT]
+Reinsurance Model
+[EPT]
+[J3]
+014100600000000010141006100000000201410062000000003
+[EJ3]
+
+[MT]
+[EMT]
+
+[PG]
+[EPG]
+
+[BI]
+
+[EBI]
+[CS]
+Reinsurance_Model
+[ECS]
+[TX]
+{\fonttbl
+{\f0\fswiss\fcharset0 MS SANS SERIF;}
+{\f1\froman\fcharset2 SYMBOL;}
+}
+\paperw11355 \margr0\margl0 \plain \fs20 \ATXts720\sb45\sa45\ATXpt6\sl240 \fs28 \cf4 IMS.2 Reinsurance Model\par
+\sb0\sa0\ATXpt0 \fs20 \cf0 \par
+The IMS.2 Reinsurance M
+odel is built around the Black-box concept, whereby the Underwriting process needs not to worry, on the transactional level, about the details of the reinsurance process, which itself assumes the duties of enforcing business rules embedded under correspo
+nding Treaties; in addition to other business rules implied by the ceding company itself, based on its own strategy in a specific line of business.\par
+\par
+The R/I model is based on a single entry point per CoB, which is the R/I Path, under which are 
+defined all Proportional and Non-Proportoional Treaties, along with their Limits/Risk category, Accounts details, Securities, etc.\par
+\par
+IMS.2 recognizes 3 different processes in its Reinsurance Model:\par
+\par
+\ATXpt4\li270\fi-270 \f1 ∑\f0 	\ATXul1026 \cf2 \ATXht1 Reinsurance Management Process\ATXul0 \cf0 \ATXht0 ,\par
+\f1 ∑\f0 	\ATXul1026 \cf2 \ATXht2 Reinsurance Transactional Process\ATXul0 \cf0 \ATXht0 , and\par
+\f1 ∑\f0 	\ATXul1026 \cf2 \ATXht3 Reinsurance Treaty Accounting Process\ATXul0 \cf0 \ATXht0 .\par
+\ATXpt0\li0\fi0 
+
+
+
+
+
+
+
+[ETX]
+[EHT]
+
+[PK]
+151247400073
+[EPK]
+[PT]
+Reins. Integration with Underwriting
+[EPT]
+[MT]
+[EMT]
+
+[PG]
+[EPG]
+
+[BI]
+
+[EBI]
+[CS]
+Reins._Integration_with_Underwriting
+[ECS]
+[TX]
+{\fonttbl
+{\f0\fmodern\fcharset178 MS SANS SERIF;}
+}
+\paperw11355 \margr0\margl0 \plain \fs20 \ATXts720\sb45\sa45\ATXpt6\sl240 \fs28 \cf4 IMS.2 - Reinsurance Integration with u/w Module\par
+\sb0\sa0\ATXpt0 \fs20 \cf0 \par
+
+
+
+
+
+
+
+[ETX]
+[EHT]
+
+[PK]
+151247400072
+[EPK]
+[PT]
+Reinsurance Path Components
+[EPT]
+[MT]
+[EMT]
+
+[PG]
+[EPG]
+
+[BI]
+
+[EBI]
+[CS]
+Reinsurance_Path_Components
+[ECS]
+[TX]
+{\fonttbl
+{\f0\fmodern\fcharset178 MS SANS SERIF;}
+}
+\paperw11355 \margr0\margl0 \plain \fs20 \ATXts720\sb45\sa45\ATXpt6\sl240 \fs28 \cf4 IMS.2 - Reinsurance Path Components\par
+\sb0\sa0\ATXpt0 \fs20 \cf0 \par
+
+
+
+
+
+
+
+[ETX]
+[EHT]
+
+[PK]
+151247400071
+[EPK]
+[PT]
+Proportional Treaties
+[EPT]
+[MT]
+[EMT]
+
+[PG]
+[EPG]
+
+[BI]
+
+[EBI]
+[CS]
+Proportional_Treaties
+[ECS]
+[TX]
+{\fonttbl
+{\f0\fmodern\fcharset178 MS SANS SERIF;}
+}
+\paperw11355 \margr0\margl0 \plain \fs20 \ATXts720\sb45\sa45\ATXpt6\sl240 \fs28 \cf4 IMS.2 - Proportional Treaties\par
+\sb0\sa0\ATXpt0 \fs20 \cf0 \par
+
+
+
+
+
+
+
+[ETX]
+[EHT]
+
+[PK]
+151247400070
+[EPK]
+[PT]
+Non Proportional Treaties
+[EPT]
+[MT]
+[EMT]
+
+[PG]
+[EPG]
+
+[BI]
+
+[EBI]
+[CS]
+Non_Proportional_Treaties
+[ECS]
+[TX]
+{\fonttbl
+{\f0\fmodern\fcharset178 MS SANS SERIF;}
+}
+\paperw11355 \margr0\margl0 \plain \fs20 \ATXts720\sb45\sa45\ATXpt6\sl240 \fs28 \cf4 IMS.2 - Non-Proportional Treaties\par
+\sb0\sa0\ATXpt0 \fs20 \cf0 \par
+
+
+
+
+
+
+
+[ETX]
+[EHT]
+
+[PK]
+151247400069
+[EPK]
+[PT]
+Reinsurance Management Process
+[EPT]
+[MT]
+[EMT]
+
+[PG]
+[EPG]
+
+[BI]
+
+[EBI]
+[CS]
+Reinsurance_Management_Process
+[ECS]
+[TX]
+{\fonttbl
+{\f0\fmodern\fcharset178 MS SANS SERIF;}
+}
+\paperw11355 \margr0\margl0 \plain \fs20 \ATXts720\sb45\sa45\ATXpt6\sl240 \fs28 \cf4 IMS.2 - Reinsurance Management Process\par
+\sb0\sa0\ATXpt0 \fs20 \cf0 \par
+The Reinsurance Management Process is
+ mainly concerned with securing Treaties for a specific CoB for a certain period of time, usually the following calendar year.\par
+\par
+With most companies, this process starts during the last quarter of the calendar year, and should end before the beg
+inning of the next calendar year. \par
+\par
+Once the R/I treaties are ready, the new Business Rules are communicated to underwriters, in order to enforce them during the underwriting process. \par
+\par
+Since IMS.2 is going to assume part of the Under
+writing process, it needs as well to know about these Treaties Business rules in order for it to enforce them.\par
+
+
+
+
+
+
+
+[ETX]
+[EHT]
+
+[PK]
+151247400068
+[EPK]
+[PT]
+Reinsurance Transactional Process
+[EPT]
+[J3]
+01410060000000001
+[EJ3]
+
+[MT]
+[EMT]
+
+[PG]
+[EPG]
+
+[BI]
+
+[EBI]
+[CS]
+Reinsurance_Transactional_Process
+[ECS]
+[TX]
+{\fonttbl
+{\f0\fmodern\fcharset178 MS SANS SERIF;}
+}
+\paperw11355 \margr0\margl0 \plain \fs20 \ATXts720\sb45\sa45\ATXpt6\sl240 \fs28 \cf4 IMS.2 - Reinsurance Transactional Process\par
+\sb0\sa0\ATXpt0 \fs20 \cf0 \par
+The R/I Transactional Process is c
+oncerned of enforcing the R/I Treaties Business rules, every time a new business (or an amendment) whether direct or accepted, is being written.\par
+\par
+The main issue here, is to make sure that a written business is covered under the treaties limits,
+ terms and conditions.\par
+\par
+An important factor, on this transactional level, is the categorization of individual risks in respect to the R/I treaties Risk categories. \par
+\par
+In order to better understand this factor, let us assume that Treaty
+ (T1) has limits for 3 different Risk categories (R1, R2 and R3), and when writing business (B1) in year (Y1) the underwriter has classified the risk under (R2).\par
+\par
+Now, let us look at renewing the same business, next year (Y2), under the same co
+nditions and with the same sum at risk.\par
+\par
+Everything would seem in order, unless (T1) changes its Risk categorization and the individual risk of (B1) does not fall in the same Risk category; in which case the underwriter should explicitly change
+ (B1) risk category  as per the new treaty categorization.\par
+\par
+The above scenario, implicates that, although the risk itself did not change in nature, the underwriter has to worry about changes in the treaty business rules and must reconsider each
+ business risk category.\par
+\par
+In order to neutralise the effect above described, IMS.2 promotes the following concept:\par
+\par
+- Each Class of business has its own Risk categorization, as defined and known by the ceding company itself,\par
+- Ea
+ch Business risk, when written,  is categorized using the CoB risk categories instead of the treaty risk categories,\par
+- During the \ATXul1026 \cf2 \ATXht1 Reinsurance Management Process\ATXul0 \cf0 \ATXht0 , CoB Risks are Linked to the Treaty Risk Ca
+tegories in a one-to-one relationship.\par
+
+
+
+
+
+
+
+[ETX]
+[EHT]
+
+[PK]
+151247400075
+[EPK]
+[PT]
+Reinsurance Treaty Accounting Process
+[EPT]
+[MT]
+[EMT]
+
+[PG]
+[EPG]
+
+[BI]
+
+[EBI]
+[CS]
+Reinsurance_Treaty_Accounting_Process
+[ECS]
+[TX]
+{\fonttbl
+{\f0\fmodern\fcharset178 MS SANS SERIF;}
+}
+\paperw11355 \margr0\margl0 \plain \fs20 \ATXts720\sb45\sa45\ATXpt6\sl240 \fs28 \cf4 IMS.2 - Reinsurance Treaty Accounting Process\par
+\sb0\sa0\ATXpt0 \fs20 \cf0 \par
+This process mainly concerns, 
+computating aggregations of premium cessions and claims, and producing accounting statements as per each treaty terms and conditions.\par
+
+
+
+
+
+
+
+[ETX]
+[EHT]
+
+[PK]
+151247400039
+[EPK]
+[PT]
+Treaty Risk Categories
+[EPT]
+[MT]
+[EMT]
+
+[PG]
+[EPG]
+
+[BI]
+
+[EBI]
+[CN]
+ 210102 
+[ECN]
+[CS]
+Treaty_Risk_Categories
+[ECS]
+[TX]
+{\fonttbl
+{\f0\fmodern\fcharset178 MS SANS SERIF;}
+}
+\paperw11355 \margr0\margl0 \plain \fs20 \ATXts720\sb45\sa45\ATXpt6\sl240 \fs28 \cf4 IMS.2 - Treaty Limits / Risk Category\par
+\sb0\sa0\ATXpt0 \fs20 \cf0 \par
+
+
+
+
+
+
+
+[ETX]
+[EHT]
+
+[PK]
+151247400038
+[EPK]
+[PT]
+Treaty Accounts
+[EPT]
+[MT]
+[EMT]
+
+[PG]
+[EPG]
+
+[BI]
+
+[EBI]
+[CN]
+ 210103 
+[ECN]
+[CS]
+Treaty_Accounts
+[ECS]
+[TX]
+{\fonttbl
+{\f0\fmodern\fcharset178 MS SANS SERIF;}
+}
+\paperw11355 \margr0\margl0 \plain \fs20 \ATXts720\sb45\sa45\ATXpt6\sl240 \fs28 \cf4 IMS.2 - Treaty Accounts\par
+\sb0\sa0\ATXpt0 \fs20 \cf0 \par
+
+
+
+
+
+
+
+[ETX]
+[EHT]
+
+[PK]
+151247400037
+[EPK]
+[PT]
+Treaty Securities
+[EPT]
+[MT]
+[EMT]
+
+[PG]
+[EPG]
+
+[BI]
+
+[EBI]
+[CN]
+ 210104 
+[ECN]
+[CS]
+Treaty_Securities
+[ECS]
+[TX]
+{\fonttbl
+{\f0\fmodern\fcharset178 MS SANS SERIF;}
+}
+\paperw11355 \margr0\margl0 \plain \fs20 \ATXts720\sb45\sa45\ATXpt6\sl240 \fs28 \cf4 IMS.2 - Treaty Securities\par
+\sb0\sa0\ATXpt0 \fs20 \cf0 \par
+
+
+
+
+
+
+
+[ETX]
+[EHT]
+
+[PK]
+151247400042
+[EPK]
+[PT]
+Facultative Strategy
+[EPT]
+[MT]
+[EMT]
+
+[PG]
+[EPG]
+
+[BI]
+
+[EBI]
+[CN]
+ 210105 
+[ECN]
+[CS]
+Facultative_Strategy
+[ECS]
+[TX]
+{\fonttbl
+{\f0\fmodern\fcharset178 MS SANS SERIF;}
+}
+\paperw11355 \margr0\margl0 \plain \fs20 \ATXts720\sb45\sa45\ATXpt6\sl240 \fs28 \cf4 IMS.2 - Facultative Placement Strategy\par
+\sb0\sa0\ATXpt0 \fs20 \cf0 \par
+
+
+
+
+
+
+
+[ETX]
+[EHT]
+
+[PK]
+151247400024
+[EPK]
+[PT]
+Underwriting Management
+[EPT]
+[J3]
+01410068000000001014100690000000020141007000000000301410071000000004
+[EJ3]
+
+[MT]
+[EMT]
+
+[PG]
+[EPG]
+
+[BI]
+
+[EBI]
+[CN]
+ 102313 
+[ECN]
+[CS]
+Underwriting_Management
+[ECS]
+[TX]
+{\fonttbl
+{\f0\fmodern\fcharset178 MS SANS SERIF;}
+{\f1\froman\fcharset180 TIMES NEW ROMAN;}
+{\f2\froman\fcharset2 SYMBOL;}
+}
+\paperw11355 \margr0\margl0 \plain \fs20 \ATXts720\sb45\sa45\ATXpt6\sl240 \fs28 \cf4 IMS.2 Underwriting Management\par
+\sb0\sa0\ATXpt0    \par
+\fs20 \cf0 This module is used to define the followings:\par
+\ATXts240\li285\fi-285\sl0 \f1 	\par
+\ATXts720\ATXpt4\li270\fi-270\sl240 \f2 ∑\f0 	\ATXul1026 \cf2 \ATXht1 Underwriting documents\ATXul0 \cf0 \ATXht0 ,\par
+\f2 ∑\f0 	\ATXul1026 \cf2 \ATXht2 Underwriting Grills\ATXul0 \cf0 \ATXht0 ,\par
+\f2 ∑\f0 	\ATXul1026 \cf2 \ATXht3 Age related tables\ATXul0 \cf0 \ATXht0 ,\par
+\f2 ∑\f0 	\ATXul1026 \cf2 \ATXht4 Product Underwriters\ATXul0 \cf0 \ATXht0 .\par
+\ATXpt0\li0\fi0 
+
+
+
+
+
+
+[ETX]
+[EHT]
+
+[PK]
+151247400046
+[EPK]
+[PT]
+Underwriting documents
+[EPT]
+[MT]
+[EMT]
+
+[PG]
+[EPG]
+
+[BI]
+
+[EBI]
+[CN]
+ 210200 
+[ECN]
+[CS]
+Underwriting_documents
+[ECS]
+[TX]
+{\fonttbl
+{\f0\fmodern\fcharset178 MS SANS SERIF;}
+}
+\paperw11355 \margr0\margl0 \plain \fs20 \ATXts720\sb45\sa45\ATXpt6\sl240 \fs28 \cf4 IMS.2 - Underwriting documents\par
+\sb0\sa0\ATXpt0 \fs20 \cf0 \par
+
+
+
+
+
+
+
+[ETX]
+[EHT]
+
+[PK]
+151247400045
+[EPK]
+[PT]
+Underwriting Grills
+[EPT]
+[MT]
+[EMT]
+
+[PG]
+[EPG]
+
+[BI]
+
+[EBI]
+[CN]
+ 210201 
+[ECN]
+[CS]
+Underwriting_Grills
+[ECS]
+[TX]
+{\fonttbl
+{\f0\fmodern\fcharset178 MS SANS SERIF;}
+}
+\paperw11355 \margr0\margl0 \plain \fs20 \ATXts720\sb45\sa45\ATXpt6\sl240 \fs28 \cf4 IMS.2 - Underwriting Grills\par
+\sb0\sa0\ATXpt0 \fs20 \cf0 \par
+
+
+
+
+
+
+
+[ETX]
+[EHT]
+
+[PK]
+151247400044
+[EPK]
+[PT]
+Age Related Tables
+[EPT]
+[MT]
+[EMT]
+
+[PG]
+[EPG]
+
+[BI]
+
+[EBI]
+[CN]
+ 210202 
+[ECN]
+[CS]
+Age_Related_Tables
+[ECS]
+[TX]
+{\fonttbl
+{\f0\fmodern\fcharset178 MS SANS SERIF;}
+}
+\paperw11355 \margr0\margl0 \plain \fs20 \ATXts720\sb45\sa45\ATXpt6\sl240 \fs28 \cf4 IMS.2 - Age Related Tables\par
+\sb0\sa0\ATXpt0 \fs20 \cf0 \par
+
+
+
+
+
+
+
+[ETX]
+[EHT]
+
+[PK]
+151247400043
+[EPK]
+[PT]
+Product Underwriters
+[EPT]
+[MT]
+[EMT]
+
+[PG]
+[EPG]
+
+[BI]
+
+[EBI]
+[CN]
+ 210203 
+[ECN]
+[CS]
+Product_Underwriters
+[ECS]
+[TX]
+{\fonttbl
+{\f0\fmodern\fcharset178 MS SANS SERIF;}
+}
+\paperw11355 \margr0\margl0 \plain \fs20 \ATXts720\sb45\sa45\ATXpt6\sl240 \fs28 \cf4 IMS.2 - Product Underwriters\par
+\sb0\sa0\ATXpt0 \fs20 \cf0 \par
+
+
+
+
+
+
+
+[ETX]
+[EHT]
+
+[PK]
+151247400025
+[EPK]
+[PT]
+Sales Force Management
+[EPT]
+[J3]
+0141007300000000101410074000000002
+[EJ3]
+
+[MT]
+[EMT]
+
+[PG]
+[EPG]
+
+[BI]
+
+[EBI]
+[CN]
+ 102314 
+[ECN]
+[CS]
+Sales_Force_Management
+[ECS]
+[TX]
+{\fonttbl
+{\f0\fmodern\fcharset178 MS SANS SERIF;}
+{\f1\froman\fcharset2 SYMBOL;}
+}
+\paperw11355 \margr0\margl0 \plain \fs20 \ATXts720\sb45\sa45\ATXpt6\sl240 \fs28 \cf4 IMS.2 Sales Force Management\par
+\sb0\sa0\ATXpt0 \fs20 \cf0 \par
+This module ena
+bles you to define the Stucture of your sales channels and commissions overriding strategies. It contains the following processes:\par
+\par
+\ATXpt4\li270\fi-270 \f1 ∑\f0 	\ATXul1026 \cf2 \ATXht1 Sales Force Structure\ATXul0 \cf0 \ATXht0  (Agents, Broke
+rs, etc), \par
+\f1 ∑\f0 	\ATXul1026 \cf2 \ATXht2 Commission Pyramids\ATXul0 \cf0 \ATXht0 .\par
+\ATXpt0\li0\fi0 
+
+
+
+[ETX]
+[EHT]
+
+[PK]
+151247400047
+[EPK]
+[PT]
+Sales Force Structure
+[EPT]
+[MT]
+[EMT]
+
+[PG]
+[EPG]
+
+[BI]
+
+[EBI]
+[CN]
+ 210300 
+[ECN]
+[CS]
+Sales_Force_Structure
+[ECS]
+[TX]
+{\fonttbl
+{\f0\fmodern\fcharset178 MS SANS SERIF;}
+}
+\paperw11355 \margr0\margl0 \plain \fs20 \ATXts720\sb45\sa45\ATXpt6\sl240 \fs28 \cf4 IMS.2 - Sales Force Structure\par
+\sb0\sa0\ATXpt0 \fs20 \cf0 \par
+
+
+
+
+
+
+
+[ETX]
+[EHT]
+
+[PK]
+151247400048
+[EPK]
+[PT]
+Commissions Pyramid
+[EPT]
+[MT]
+[EMT]
+
+[PG]
+[EPG]
+
+[BI]
+
+[EBI]
+[CN]
+ 210301 
+[ECN]
+[CS]
+Commissions_Pyramid
+[ECS]
+[TX]
+{\fonttbl
+{\f0\fmodern\fcharset178 MS SANS SERIF;}
+}
+\paperw11355 \margr0\margl0 \plain \fs20 \ATXts720\sb45\sa45\ATXpt6\sl240 \fs28 \cf4 IMS.2 - Commissions Pyramid\par
+\sb0\sa0\ATXpt0 \fs20 \cf0 \par
+
+
+
+
+
+
+
+[ETX]
+[EHT]
+
+[PK]
+151247400076
+[EPK]
+[PT]
+Licence_Agreement
+[EPT]
+[MT]
+[EMT]
+
+[PG]
+[EPG]
+
+[BI]
+
+[EBI]
+[CS]
+Licence_Agreement
+[ECS]
+[TX]
+{\fonttbl
+{\f0\fmodern\fcharset178 MS SANS SERIF;}
+}
+\paperw11355 \margr0\margl0 \plain \fs20 \ATXts720\sb45\sa45\ATXpt6\sl240 \fs28 \cf4 IMS.2 License Agreement\par
+\sb0\sa0\ATXpt0 \fs20 \cf0 \par
+\fs16 Subject to the following terms and conditions,
+ Data Quest sal ("DQ") grants to you ("User") a non-exclusive license to use the IMS.2 software Product(s) ("Product") and related manuals in written or electronic form ("Documentation").\par
+\par
+1. Scope of License\par
+\par
+1.1 This license allows 
+User to use the Product solely for internal use on the single computer model or on the nodes of a single network of specified computers for which the license was purchased, as set forth on the signed license agreement.  If the license agreement specifies
+ a maximum number of simultaneous  sessions, User agrees to limit usage in accordance with this restriction.\par
+\fs20 \par
+\fs16 1.2. Neither the Product nor the Documentation may be transferred, sold, assigned, or otherwise conveyed by User to anothe
+r party without DQ's prior written consent.  User may not grant sublicenses, leases, or other rights in the Product or Documentation to others.  This Agreement automatically terminates if User  transfers possession of any copy of the Product or Documenta
+tion to another Party.\par
+\par
+1.3. User may obtain rights to acquire Product Updates and other technical Services under DQ's then current fees and terms.\par
+\par
+2. Data Quest's Rights\par
+\par
+The Product and Documentation are proprietary produ
+cts of DQ, or its licensors, and are protected by copyright law.  By virtue of this Agreement, User aquires  only the non-exclusive right to use the Product and does not acquire any rights of ownership in the Product or the media upon which it is embodie
+d.  DQ, or its  licensors, shall at all times retain all rights, title, and interest in the Product and the media.\par
+\fs20 \par
+\fs16 3. Non-Disclosure; Copies; Alterations\par
+\par
+User acknowledges that the Products are the valuable proprietary a
+nd trade secret information of DQ or its licensors.  User shall (i) limit use and disclosure of the  Products to its employees and to its consultants who agree to be bound by the terms of this Agreement;  (ii) not provide or disclose any of the Products 
+to  another party;  and (iii) take all reasonable precautions to maintain the confientiality of the Products.  User agrees not to cause or permit the reverse engineering, disassembly, copying, or decompilation of the Product, except to reproduce machine-
+readable object code portions for backup purposes and installation of new releases, under penalty of license termination but not exclusive of any other remedies.  User may copy the Products for installation and backup purposes.  User  may not copy nor al
+low others to copy the Product or Documentation for any other purpose.  User agrees not to remove any product identification, copyright  notices, or other notices or proprietary restrictions from the Product.\par
+\par
+4. Limited Warranty\par
+\par
+DQ 
+warrants that the materials of both the Product media and Documentation are not defective and that the software is properly recorded on the media.  if either the media (such as diskettes, cartdriges, and magnetic tapes) or the Documentation is physically
+ defective, DQ will replace it free of charge.  DQ warrants that it  has the right to license the Product(s).  DQ will defend User against any claim based on an allegation that a Product infringes a Lebanese patent or copyright,  but only if DQ is notifi
+ed promptly in writing of such a claim and is given sole control of the defense thereof and all related settlement negotiations related  thereto.  Nothwithstanding the foregoing, DQ shall not be liable to User for any claim arising from or based upon the
+ alteration or modification of any of the  Product(s).  The Product has been tested and the Documentation has been reviewed.  However, except as specifically stated above, DQ AND ITS  LICENSORS MAKE NO WARRANTY OR REPRESENTATION, EITHER EXPRESSED OR IMPL
+IED, INCLUDING WARANTIES OF MERCHANTABILITY  OR FITNESS FOR A PARTICULAR PURPOSE, WITH RESPECT TO THIS PRODUCT AND DOCUMENTATION OR ANY SERVICES RELATING HERETO.   For example, DQ does not warrant that there are no discrepancies between the Product and t
+he Documentation, nor that errors cannot arise during the use of the Product(s).  No DQ employee, supplier, or agent is authorized to make any modification or addition to this warranty.\par
+\fs20 \par
+\fs16 5. Limitation of Liability\par
+\par
+THE LIA
+BILITY OF DQ AND ITS LICENSORS FOR DAMAGE RELATING TO ANY DQ PRODUCTS OR SERVICES SHALL BE LIMITED TO A MAXIMUM AMOUNT OF ONE THOUSAND US DOLLARS, AND SHALL IN NO EVENT INCLUDE INCIDENTAL OR CONSEQUENTIAL DAMAGES OF ANY KIND.\par
+\par
+6. Miscellaneous
+\par
+\par
+THIS AGREEMENT IS THE COMPLETE AGREEMENT BETWEEN THE PARTIES WITH RESPECT TO THE PRODUCTS AND SUPERSEDES ANY  OTHER COMMUNICATION OR ADVERTISING WITH RESPECT TO THE PRODUCTS.  If User has signed a license agreement with DQ or one of DQ's  subs
+idiary corporations, such written agreement shall govern your use of the Products.  Except as otherwise expressly set forth herein, this Agreement is  governed by the laws of Lebanon.\par
+\fs20 _____\par
+
+
+
+
+
+[ETX]
+[EHT]
+
+[PK]
+151247400077
+[EPK]
+[PT]
+Data Quest sal
+[EPT]
+[MT]
+[EMT]
+
+[NT]
+019008000001dqlogo.bmp
+[ENT]
+
+[PG]
+[EPG]
+
+[BI]
+
+[EBI]
+[CS]
+Data_Quest_sal
+[ECS]
+[TX]
+{\fonttbl
+{\f0\fmodern\fcharset178 MS SANS SERIF;}
+}
+\paperw11355 \margr0\margl0 \plain \fs20 \ATXts720\sb45\sa45\ATXpt6\sl240 \fs28 \cf4 IMS.2 - Insurance Management System version 2.0\par
+\fs20 (c) Copyright 1998, Data Quest sal. All rights reserved
+ \par
+\ATXts240\sb0\sa0\ATXpt0\sl0 \cf0 \par
+\ATXts720\sl240 \ATXnt1 {\object\objemb{\*\objdata 
+0105000002000000070000004d53447261770000000000000000004020000004005a0aa10f010009000003131000000100980f000000001800000026060f002700484d416c69676e3a4320436f
+6c6f72733a342046696c653a64716c6f676f2e626d7020202000050000000b0200000000050000000c0297006400030000001e000400000003010800050000000102ffffff000500000009020000000004000000070103000400000004010d00040000000201020025000000f7000003100000000000800000000080000080
+80000000008000800080000080800080808000c0c0c000ff00000000ff0000ffff00000000ff00ff00ff0000ffff00ffffff000400000034020000030000003500980f0000430f2000cc0000009700640000000000970064000000000028000000640000009700000001000400000000000000000000000000000000001000
+0000000000000000000000008000008000000080800080000000800080008080000080808000c0c0c0000000ff0000ff000000ffff00ff000000ff00ff00ffff0000ffffff008888888888888888888888888888888888888888888888888888888888800888888888888888888888888888888888888888feee8888888888
+888888888888888888888888888888888888888888888888800888888888888888888888888888888888888888430088888888888888888888888888888888888888888888888888888888888008888888888888888888888888888888888888880f0088888888888888888888888888888888888888888888888888888888
+888008888888888888888888888888888888888888880f1088888888888888888888888888888888888888888888888888888888888008888888888888888888888888888888888888887ff78888888888888888888888888888888888888888888888888888888888800888888888888888888888888888888888888888a1
+0088888888888888888888888888888888888888888888888888888888888008888888888888888888888888888888888888880f0088888888888888888888888888888888888888888888888888888888888008888888888888888888888888888888888888880f0088888888888888888888888888888888888888888888
+888888888888888008888888888888888888888888888888888888883ff38888888888888888888888888888888888888888888888888888888888800888888888888888888888888888888888888888cccc888000888800888800088800888008888800008880088888888800088880088800088880088880000888000088
+88888008880f0088044408880088004408880088800888800440888008888888804440888008800408888008880444408804440088888008880f0080000040880088040000880088800888000000088008888888000004088008800000888008804000040800000008888008881f7180088800880088008804080088800888
+00088040800888888800088008800880080088800880088880088888804088800888eeee80088880080088088880080088800888008888008008888888008880088008800800888008000888888888888040888008884300008888800800800888800000888008880088880080088888880788880080088008008880080078
+88888888888804088008880f0000888880400080088888000088800888008888008008888880088888008008800880088008008888888888888880088008880f300088888040008008888800008880088800888870000888888008888800800880088008800800888888888888888008800888ffff00888887000080088888
+00008880088800888880000888888008888870000880088008800800888888888888888008800888210000888888000080088888000088800888008888800008888880088888800008800880008008000000888888888880088008880f00008888880000800888887000888008880088888000088888800888888000088008
+87008008000004088888888880088008880f0000888888040080088888800088800888008888800008888887088888800008800888008008008800408888888880088008887ff77008888870408708888880008880088800888880400888888800888880000880088800700800888804088888880008800888d88880088888
+804088008888800088800888008888870008888888008888800008800888000008008888800888888000888008880f0080088888804088008888800088800888008888880008888888008888880008800888700008700888800888000400888008880f00800888888040880088888700888008887008888800088888880008
+88880008800888800008800888880080040008888008883f738040888887008800088888008880088880008888040888888870088888040880088880000880078888008000088888800888eccc8700888888008870088888008880088887008888700888888880008888040880088880000880408888008008888888800888
+870088070888880088804088880080000000880088888008888888804088887008800888870008880088880080088888800000000f0088700088880088870008887080000000887008888008888888870088888008800888880408887088880080088888800000000f30888000888800888807088880888008888880008880
+0888888888040888800880088888040888800888008000888888800888feee888804088800888870408880888008888887000888088888888880408888088008888804088880408800880088888880088803008888804000008888800400000880088888880440000088888888880000000080088888700888880000008804
+0000888008880f0088888804400088888800044400800888888880004440888888888880004440800888888008888880440888804440088008880f1088888880000088888888800000800888888888800000888888888888870000800888888008888880000888880000088008887ff7888888888800888888888888888008
+8888888888888888888888888888888888888888888888888888888888888888800888810088888888880088888888888888888888888888888888888888888888888888888888888888888888888888888888888888880f008888888888008888888888888888888888888888888888888888888888888888888888888888
+8888888888888888888888880f0088888888880088888888888888888888888888888888888888888888888888888888888888888888888888888888888888883ff38888888888008888888888888888888888888888888888888888888888888888888888888888888888888888888888888888cccc888888888800888888
+88888888888888888888888888888888888888888888888888888888888888888888888888888888880f0088888888880088888888888888888888888888888888888888888888888888888888888888888888888888888888888888880f008888888888008888888888888888888888888888888888888888888888888888
+8888888888888888888888888888888888881f718888888888008888888888888888888888888888888888888888888888888888888888888888888888888888888888888888eeee88888888880088888888888888888888888888888888888888888888888888888888888888888888888888888888888888884300888888
+88888888888888888888888888888888888888888888888888888888888888888888888888888888888888888888880f0088888888888888888888888888888888888888888888888888888888888888888888888888888888888888888888888888880f308888888888888888888888888886888888888886688888888888
+888888888888888888888888888888888888888888888888ffff8888888888888888888888886666688688886666666888888888888888888888888888888888888888888888888888888888210088888888888888888888666666666666686666666688888888888888888888888888888888888888888888888888888888
+880f0088888888888888888866666666666666666666666888888888888888888888888888888888888888888888888888888888880f10888888888888888866666666666666666666666f6666800000668888866888888888888888888888888888888888888888887ff78888888888888886666666666666666666666666
+666077777770688866668888888888888888888888888888888888888888d88888888888888888666666666666666666666666666667888ff8876668666688888888888888888888888888888888888888880f0088888888888886666666666666666666666666666668fffffff86666f66688888888888888888888888888
+888888888888880f008888888888866666666666666666666666666666666fffffffff0666688888888888888888888888888888888888888888883ff38888688666666666666666666666666666666666666fffffffff766668888888888888888888888888888888888888888888eccc8866666666666666666666666666
+666666666666666fffffffff86666688888888888888888888888888888888888888888887006666666666666666666666666666666666666666666ffffffffff766688888888888888888888888888888888888888888880f00f666666666666666666666666666666666666666666ffffffffff866688888888888888888
+888888888888888888888888881f316666666666666666666666666666666666666666666fffffffffff0688888888888888888888888888888888888888888888feee8666666666666666666666666666666666666666666fffffffffff768888888888888888888888888888888888888888888803008866666666666666
+6666666666666666666666666666ffffffffff86688888888888888888888888888888888888888888880f0088666666666666666666666666666666666666666666fffffffffff7668888888888888888888888888888888888888888880f1086666666666666666666666666666666666666666666fffffffffff8668888
+88888888888888888888888888888888888888ffff88866666666666666666666666666666666666666666ffffffffffff76666688888888888888888888888888888888888888810088866666666666666666666666666666666666666666ffffffffffff866666444444444444444444444444444488800000880f008886
+66666666666666666666666666666666666666666ffffffffffff76666444444444444444444444444444488000000880f00886666666666666666666666666666666666666666666ffffffffffff80666444444444444444444444444444488000000883ff3886666666666666666666666666666666666666666666fffff
+ffffffff766644444444444444444444444444448800000088cccc8886666666666666666666666666666666666666666666ffffffffffff8066444444444444444444444444444488000000880f008886666666666666666666666666666666666666666666fffffffffffff7664444444444444444444444444444888888
+00880f008886666666666666666666666666666666666666666666fffffffffffff806444444444444444444444444444488000000881f7188866666666666666666666666666666666666666666666fffffffffffff7044444444444444444444444444448800000088eeee88866666666666666666666666666666666666
+666666666fffffffffffff8744444444444444444444444444448880000088430088886666666666666666666666666666666666666666666ffffffffffffff8744444444444444444444444444488008800880f00888866666666666666666666666666666666666666666666ffffffffffffff8744444444444444444444
+44444488000000880f30888666666666666666666666666666666666666666666666fffffffffffffff8744444444444444444444444448800000000ffff888666666666666666666666666666600770066666666666ffffffffffffffff804444444444444444444444448800000000210088866666666666666666666666
+6666077787777666666666fffffffffffffffff704444444444444444444444488800880080f00886666666666666666666666666660778ff88887706666666ffffffffffffffff874444444444444444444444488000000000f108866666666666666666666666666678ffffffff8877066666fffffffffffffffff804444
+44444444444444444488888800887ff7888666666666666666666666666608fffffffffff887006666fffffffffffffffff744444444444444444444448800000088d88888866666666666666666666666667ffffffffffffff8770666fffffffffffffffff8744444444444444444444488008888880f0088866666666666
+666666666600008fffffffffffffff8870066fffffffffffffffff804444444444444444444488000000880f008866666666666666666666007777ffffffffffffffffff87706ffffffffff8fffffff70444444444444444444488004444443ff38866666666666666666660078888fffffffffffffffffff88706ffffffff
+ff7ffffff8744444444444444444448800000000eccc888666666666666666660778fffffffffffffffffffffffff877ffffffffff84ffffff84444444444444444444888000008887008866666666666666666608ffffffffffffffffffffffffffff88fffffffffff0fffffff444444444444444444488008880880f0088
+6666666666666666607fffffffffffffffffffffffffffffff8ffffffffff74ffffff444444444444444444488000000881f3188666866666666666660fffffffffffffffffffff76ffffffffffffffffffff804fffff44444444444444444448880000888feee88666866666666666667ffffffffffffffffffffff066fff
+ffffffffffffffff744ffff4444444444444444444888000000043008866686666666666666fffffffffffffffffffffff7666ffffffffffffffffff8044444444444444444444444488008800800f008866886666666666666fffffffffffffffffffffff876666fffffffffffffffff74444444444444444444444448800
+8808000f108866886666666666666ffffffffffffffffffffffff806666ffffffffffffffff80444444444444444444444448800080008ffff8666888666666666666fffffffffffffffffffffffff776666ffffffffffffffff7444444444444444444444448888888888a1008666888666666666666fffffffffffffffff
+ffffffff8706666fffffffffffffff80444444444444444444444488888888880f008666888666666666666ffffffffffffffffffffffffff8066666fffffffffffffff7444444444444444444444488800000880f008666888666666666666fffffffffffff0fffffffffffff7766666ffffffffffffff874444444444444
+4444444488008000883ff366668866666666666666ffffffffffff7fffffffffffff87766666ffffffffffffff84444444444444444444448800000088c88866668866666666666666ffffffffffff86fffffffffffff70066666ffffffffffffff74444444444444444444488800008880f0066668866666666666666ffff
+fffffffff76fffffffffffff70666666fffffffffffff84444444444444444444488800000880f0066668866666666666666fffffffffffff866ffffffffffff87066666ffffffffffffff4444444444444444444488000000881f71666688666666666666666fffffffffffff66fffffffffffff87066666fffffffffffff
+744444444444444444448800000088eccc866688866666666666666fffffffffffff766fffffffffffff87066666ffffffffffff8444444444444444444488800000884300866688866666666666666fffffffffffff8666fffffffffffff8700666fffffffffffff044444444444444444488000000880f00866688866666
+6666666666fffffffffffff7666fffffffffffff8770666ffffffffffff744444444444444444488000000880f308866686666666666666666fffffffffffff86666fffffffffffff8870666fffffffffff84444444444444444448880008888ffff86666866666666666666666fffffffffffff76666ffffffffffffff877
+66ffffffffffff4444444444444444448800000088210086666866666666666666666fffffffffffff8766666fffffffffffff88776fffffffffff44444444444444444488888000880f00886668666666666666666666fffffffffffff8666666ffffffffffffff877fffffffffff44444444444444444488000000880f10
+8866666666666666666666666fffffffffffff766666ffffffffffffffff88ffffffffff44444444444444444488000000007ff788866666666666666666666666ffffffffffff870666ffffffffffffffffffffffffffff4444444444444444448800000000d888886666666666666666666666666ffffffffffff87066ff
+fffffffffffffffffffffffff444444444444444444488800000880f008866666666666666666666666666fffffffffffff706ffffffffffffffffffffffffff4444444444444444444488000000880f0088666666666666666666666666666fffffffffffff77ffffffffffffffffffffffffff4444444444444444444488
+000000883ff3886666666666666666666666666666fffffffffffff8fffffffffffffffffffffffff4444444444444444444448800000088fccc86666666666666666666666666666666ffffffffffffffffffffff66ffffffffffff444444444444444444444488000000888700866666666666666666666666666666666f
+ffffffffffffffffffff66666ffffffff4444444444444444444444488000000880f0086666666666666666666666666666666666fffffffffffffffffff66666644ffff44444444444444444444444488000000881f318666666666666666666666666666666666666fffffffffffffffff66666644444444444444444444
+44444444448888000000feee866666666666666666666666666666666666666fffffffffffffff6666664444444444444444444444444444448880088000c30088666666666666666666666666666666666666666fffffffffffff66666644444444444444444444444444444488008800800f008866666666666666666666
+66666666666666666660ffffffffffff66666644444444444444444444444444444488000000000f1086666666666666666666666666666666666666660fffffffffffff6666644444444444444444444444444444448888888888ffff86666666666666666666666666666666666666667fffffffffffff66666444444444
+44444444444444444444448888888888e10086666666666666666666666666666666666666608fffffffffffff66666644444444444444444444444444444488800000880f008666666666666666666666666666666666666660ffffffffffffff66666644444444444444444444444444444488000000880f008666666666
+666666666666666666666666666607fffffffffffff666666444444444444444444444444444444488000000883ff3866666666666666666666666666666666666660ffffffffffffff66666664444444444444444444444444444448880000088bccc866666666666666666666666666666666666607ffffffffffffff666
+666444444444444444444444444444444488000008880f0086666666666666666666666666666666666600ffffffffffffff6666666444444444444444444444444444444488000000880f0086666666666666666666666666666666666607ffffffffffffff6666666444444444444444444444444444444488000000001f
+716666666666666666666666666666666666607fffffffffffffff666666644444444444444444444444444444448800000000deee666666666666666666666666666666666607fffffffffffffff6666666644444444444444444444444444444448880008008c300666666666666666666666666666666666008ffffffff
+fffffff66666664444444444444444444444444444444488000000000f0088866666666666666666666666666666007fffffffffffffff666666664444444444444444444444444444444488000000000f308888666666666666666666666666660077ffffffffffffffff6666666444444444444444444444444444444444
+8800000088ffff888884446666666666666666666660078ffffffffffffffff666666444444444444444444444444444444444448880008088e10088888444444666666666666666007778ffffffffffffffff66666644444444444444444444444444444444444488000000880f00888884444444466666666464077788ff
+fffffffffffffff644444444444444444444444444444444444444444488000808880f008888844444444444664444407888fffffffffffffffffff444444444444444444444444444444444444444444488800000887ff78888844444444444444444448fffffffffffffffffffff44444444444444444444444444444444
+4444444444448800800088f888888884444444444444444444fffffffffffffffffffff44444444444444444444444444444444444444444444488000000880f0088888444444444444444444fffffffffffffffffffff444444444444444444444444444444444444444444444488888800880f0088888444444444444444
+4444ffffffffffffffffff44444444444444444444444444444444444444444444444488000000883f738888844444444444444444444fffffffffffffffff4444444444444444444444444444444444444444444444448800000044fccc888884444444444444444444444ffffffffffffff4444444444444444444444444
+444444444444444444444444888008884487008888844444444444444444444444fffffffff4444444444444444444444444444444444444444444444444444488048888800f0088888444444444444444444444444444444444444444444444444444444444444444444444444444444444444488004440001f3188888444
+44444444444444444444444444444444444444444444444444444444444444444444444444444444448880000088feee040000002701ffff030000000000363636363636363636363636363636363636363601050000050000000d0000004d45544146494c4550494354005a0a00005ff0ffff2e20000004005a0aa10f2e46
+010009000003131000000100980f000000001800000026060f002700484d416c69676e3a4320436f6c6f72733a342046696c653a64716c6f676f2e626d7020202000050000000b0200000000050000000c0297006400030000001e000400000003010800050000000102ffffff000500000009020000000004000000070103
+000400000004010d00040000000201020025000000f700000310000000000080000000008000008080000000008000800080000080800080808000c0c0c000ff00000000ff0000ffff00000000ff00ff00ff0000ffff00ffffff000400000034020000030000003500980f0000430f2000cc00000097006400000000009700
+640000000000280000006400000097000000010004000000000000000000000000000000000010000000000000000000000000008000008000000080800080000000800080008080000080808000c0c0c0000000ff0000ff000000ffff00ff000000ff00ff00ffff0000ffffff008888888888888888888888888888888888
+888888888888888888888888800888888888888888888888888888888888888888feee8888888888888888888888888888888888888888888888888888888888800888888888888888888888888888888888888888430088888888888888888888888888888888888888888888888888888888888008888888888888888888
+888888888888888888880f0088888888888888888888888888888888888888888888888888888888888008888888888888888888888888888888888888880f1088888888888888888888888888888888888888888888888888888888888008888888888888888888888888888888888888887ff78888888888888888888888
+888888888888888888888888888888888888800888888888888888888888888888888888888888a10088888888888888888888888888888888888888888888888888888888888008888888888888888888888888888888888888880f0088888888888888888888888888888888888888888888888888888888888008888888
+888888888888888888888888888888880f0088888888888888888888888888888888888888888888888888888888888008888888888888888888888888888888888888883ff38888888888888888888888888888888888888888888888888888888888800888888888888888888888888888888888888888cccc8880008888
+0088880008880088800888880000888008888888880008888008880008888008888000088800008888888008880f0088044408880088004408880088800888800440888008888888804440888008800408888008880444408804440088888008880f0080000040880088040000880088800888000000088008888888000004
+088008800000888008804000040800000008888008881f718008880088008800880408008880088800088040800888888800088008800880080088800880088880088888804088800888eeee800888800800880888800800888008880088880080088888880088800880088008008880080008888888888880408880088843
+0000888880080080088880000088800888008888008008888888078888008008800800888008007888888888888804088008880f0000888880400080088888000088800888008888008008888880088888008008800880088008008888888888888880088008880f3000888880400080088888000088800888008888700008
+88888008888800800880088008800800888888888888888008800888ffff00888887000080088888000088800888008888800008888880088888700008800880088008008888888888888880088008882100008888880000800888880000888008880088888000088888800888888000088008800080080000008888888888
+80088008880f0000888888000080088888700088800888008888800008888880088888800008800887008008000004088888888880088008880f0000888888040080088888800088800888008888800008888887088888800008800888008008008800408888888880088008887ff770088888704087088888800088800888
+00888880400888888800888880000880088800700800888804088888880008800888d88880088888804088008888800088800888008888870008888888008888800008800888000008008888800888888000888008880f00800888888040880088888000888008880088888800088888880088888800088008887000087008
+88800888000400888008880f0080088888804088008888870088800888700888880008888888000888880008800888800008800888880080040008888008883f738040888887008800088888008880088880008888040888888870088888040880088880000880078888008000088888800888eccc87008888880088700888
+88008880088887008888700888888880008888040880088880000880408888008008888888800888870088070888880088804088880080000000880088888008888888804088887008800888870008880088880080088888800000000f00887000888800888700088870800000008870088880088888888700888880088008
+88880408887088880080088888800000000f308880008888008888070888808880088888800088800888888888040888800880088888040888800888008000888888800888feee8888040888008888704088808880088888870008880888888888804088880880088888040888804088008800888888800888030088888040
+000088888004000008800888888804400000888888888800000000800888887008888800000088040000888008880f0088888804400088888800044400800888888880004440888888888880004440800888888008888880440888804440088008880f10888888800000888888888000008008888888888000008888888888
+88870000800888888008888880000888880000088008887ff7888888888800888888888888888008888888888888888888888888888888888888888888888888888888888888888880088881008888888888008888888888888888888888888888888888888888888888888888888888888888888888888888888888888888
+0f0088888888880088888888888888888888888888888888888888888888888888888888888888888888888888888888888888880f0088888888880088888888888888888888888888888888888888888888888888888888888888888888888888888888888888883ff3888888888800888888888888888888888888888888
+8888888888888888888888888888888888888888888888888888888888cccc88888888880088888888888888888888888888888888888888888888888888888888888888888888888888888888888888880f008888888888008888888888888888888888888888888888888888888888888888888888888888888888888888
+8888888888880f0088888888880088888888888888888888888888888888888888888888888888888888888888888888888888888888888888881f718888888888008888888888888888888888888888888888888888888888888888888888888888888888888888888888888888eeee888888888800888888888888888888
+8888888888888888888888888888888888888888888888888888888888888888888888430088888888888888888888888888888888888888888888888888888888888888888888888888888888888888888888888888880f008888888888888888888888888888888888888888888888888888888888888888888888888888
+8888888888888888888888880f308888888888888888888888888886888888888886688888888888888888888888888888888888888888888888888888888888ffff88888888888888888888888866666886888866666668888888888888888888888888888888888888888888888888888888882100888888888888888888
+88666666666666686666666688888888888888888888888888888888888888888888888888888888880f0088888888888888888866666666666666666666666888888888888888888888888888888888888888888888888888888888880f10888888888888888866666666666666666666666f666680000066888886688888
+8888888888888888888888888888888888887ff78888888888888886666666666666666666666666666077777770688866668888888888888888888888888888888888888888d88888888888888888666666666666666666666666666667888ff8876668666688888888888888888888888888888888888888880f00888888
+88888886666666666666666666666666666668fffffff86666f66688888888888888888888888888888888888888880f008888888888866666666666666666666666666666666fffffffff0666688888888888888888888888888888888888888888883ff38888688666666666666666666666666666666666666fffffffff
+766668888888888888888888888888888888888888888888eccc8866666666666666666666666666666666666666666fffffffff86666688888888888888888888888888888888888888888887006666666666666666666666666666666666666666666ffffffffff766688888888888888888888888888888888888888888
+880f00f666666666666666666666666666666666666666666ffffffffff866688888888888888888888888888888888888888888881f316666666666666666666666666666666666666666666fffffffffff0688888888888888888888888888888888888888888888feee8666666666666666666666666666666666666666
+666fffffffffff7688888888888888888888888888888888888888888888030088666666666666666666666666666666666666666666ffffffffff86688888888888888888888888888888888888888888880f0088666666666666666666666666666666666666666666fffffffffff7668888888888888888888888888888
+888888888888880f1086666666666666666666666666666666666666666666fffffffffff866888888888888888888888888888888888888888888ffff88866666666666666666666666666666666666666666ffffffffffff7666668888888888888888888888888888888888888881008886666666666666666666666666
+6666666666666666ffffffffffff866666444444444444444444444444444488800000880f00888666666666666666666666666666666666666666666ffffffffffff76666444444444444444444444444444488000000880f00886666666666666666666666666666666666666666666ffffffffffff80666444444444444
+444444444444444488000000883ff3886666666666666666666666666666666666666666666fffffffffffff766644444444444444444444444444448800000088cccc8886666666666666666666666666666666666666666666ffffffffffff8066444444444444444444444444444488000000880f008886666666666666
+666666666666666666666666666666fffffffffffff766444444444444444444444444444488888800880f008886666666666666666666666666666666666666666666fffffffffffff806444444444444444444444444444488000000881f7188866666666666666666666666666666666666666666666fffffffffffff70
+44444444444444444444444444448800000088eeee88866666666666666666666666666666666666666666666fffffffffffff8744444444444444444444444444448880000088430088886666666666666666666666666666666666666666666ffffffffffffff8744444444444444444444444444488008800880f008888
+66666666666666666666666666666666666666666666ffffffffffffff874444444444444444444444444488000000880f30888666666666666666666666666666666666666666666666fffffffffffffff8744444444444444444444444448800000000ffff888666666666666666666666666666600770066666666666ff
+ffffffffffffff8044444444444444444444444488000000002100888666666666666666666666666666077787777666666666fffffffffffffffff704444444444444444444444488800880080f00886666666666666666666666666660778ff88887706666666ffffffffffffffff8744444444444444444444444880000
+00000f108866666666666666666666666666678ffffffff8877066666fffffffffffffffff80444444444444444444444488888800887ff7888666666666666666666666666608fffffffffff887006666fffffffffffffffff744444444444444444444448800000088d88888866666666666666666666666667fffffffff
+fffff8770666fffffffffffffffff8744444444444444444444488008888880f0088866666666666666666666600008fffffffffffffff8870066fffffffffffffffff804444444444444444444488000000880f008866666666666666666666007777ffffffffffffffffff87706ffffffffff8fffffff704444444444444
+44444488004444443ff38866666666666666666660078888fffffffffffffffffff88706ffffffffff7ffffff8744444444444444444448800000000eccc888666666666666666660778fffffffffffffffffffffffff877ffffffffff84ffffff84444444444444444444888000008887008866666666666666666608ffff
+ffffffffffffffffffffffff88fffffffffff0fffffff444444444444444444488008880880f00886666666666666666607fffffffffffffffffffffffffffffff8ffffffffff74ffffff444444444444444444488000000881f3188666866666666666660fffffffffffffffffffff76ffffffffffffffffffff804fffff4
+4444444444444444448880000888feee88666866666666666667ffffffffffffffffffffff066fffffffffffffffffff744ffff4444444444444444444888000000043008866686666666666666fffffffffffffffffffffff7666ffffffffffffffffff8044444444444444444444444488008800800f0088668866666666
+66666fffffffffffffffffffffff876666fffffffffffffffff744444444444444444444444488008808000f108866886666666666666ffffffffffffffffffffffff806666ffffffffffffffff80444444444444444444444448800080008ffff8666888666666666666fffffffffffffffffffffffff776666ffffffffff
+ffffff7444444444444444444444448888888888a1008666888666666666666fffffffffffffffffffffffff8706666fffffffffffffff80444444444444444444444488888888880f008666888666666666666ffffffffffffffffffffffffff8066666fffffffffffffff7444444444444444444444488800000880f0086
+66888666666666666fffffffffffff0fffffffffffff7766666ffffffffffffff8744444444444444444444488008000883ff366668866666666666666ffffffffffff7fffffffffffff87766666ffffffffffffff84444444444444444444448800000088c88866668866666666666666ffffffffffff86fffffffffffff7
+0066666ffffffffffffff74444444444444444444488800008880f0066668866666666666666fffffffffffff76fffffffffffff70666666fffffffffffff84444444444444444444488800000880f0066668866666666666666fffffffffffff866ffffffffffff87066666ffffffffffffff444444444444444444448800
+0000881f71666688666666666666666fffffffffffff66fffffffffffff87066666fffffffffffff744444444444444444448800000088eccc866688866666666666666fffffffffffff766fffffffffffff87066666ffffffffffff8444444444444444444488800000884300866688866666666666666fffffffffffff86
+66fffffffffffff8700666fffffffffffff044444444444444444488000000880f008666888666666666666666fffffffffffff7666fffffffffffff8770666ffffffffffff744444444444444444488000000880f308866686666666666666666fffffffffffff86666fffffffffffff8870666fffffffffff84444444444
+444444448880008888ffff86666866666666666666666fffffffffffff76666ffffffffffffff87766ffffffffffff4444444444444444448800000088210086666866666666666666666fffffffffffff8766666fffffffffffff88776fffffffffff44444444444444444488888000880f00886668666666666666666666
+fffffffffffff8666666ffffffffffffff877fffffffffff44444444444444444488000000880f108866666666666666666666666fffffffffffff766666ffffffffffffffff88ffffffffff44444444444444444488000000007ff788866666666666666666666666ffffffffffff870666ffffffffffffffffffffffffff
+ff4444444444444444448800000000d888886666666666666666666666666ffffffffffff87066fffffffffffffffffffffffffff444444444444444444488800000880f008866666666666666666666666666fffffffffffff706ffffffffffffffffffffffffff4444444444444444444488000000880f00886666666666
+66666666666666666fffffffffffff77ffffffffffffff
+
+
+
+
+
+
+ffffffffffff4444444444444444444488000000883ff3886666666666666666666666666666fffffffffffff8fffffffffffffffffffffffff4444444444444444444448800000088fccc86666666666666666666666666666666ffffffffffffffffffffff66ffffffffffff444444444444444444444488000000888700
+866666666666666666666666666666666fffffffffffffffffffff66666ffffffff4444444444444444444444488000000880f0086666666666666666666666666666666666fffffffffffffffffff66666644ffff44444444444444444444444488000000881f318666666666666666666666666666666666666fffffffff
+ffffffff6666664444444444444444444444444444448888000000feee866666666666666666666666666666666666666fffffffffffffff6666664444444444444444444444444444448880088000c30088666666666666666666666666666666666666666fffffffffffff66666644444444444444444444444444444488
+008800800f00886666666666666666666666666666666666666660ffffffffffff66666644444444444444444444444444444488000000000f1086666666666666666666666666666666666666660fffffffffffff6666644444444444444444444444444444448888888888ffff8666666666666666666666666666666666
+6666667fffffffffffff6666644444444444444444444444444444448888888888e10086666666666666666666666666666666666666608fffffffffffff66666644444444444444444444444444444488800000880f008666666666666666666666666666666666666660ffffffffffffff66666644444444444444444444
+444444444488000000880f008666666666666666666666666666666666666607fffffffffffff666666444444444444444444444444444444488000000883ff3866666666666666666666666666666666666660ffffffffffffff66666664444444444444444444444444444448880000088bccc8666666666666666666666
+66666666666666607ffffffffffffff666666444444444444444444444444444444488000008880f0086666666666666666666666666666666666600ffffffffffffff6666666444444444444444444444444444444488000000880f0086666666666666666666666666666666666607ffffffffffffff6666666444444444
+444444444444444444444488000000001f716666666666666666666666666666666666607fffffffffffffff666666644444444444444444444444444444448800000000deee666666666666666666666666666666666607fffffffffffffff6666666644444444444444444444444444444448880008008c3006666666666
+66666666666666666666666008fffffffffffffff66666664444444444444444444444444444444488000000000f0088866666666666666666666666666666007fffffffffffffff666666664444444444444444444444444444444488000000000f308888666666666666666666666666660077ffffffffffffffff666666
+64444444444444444444444444444444448800000088ffff888884446666666666666666666660078ffffffffffffffff666666444444444444444444444444444444444448880008088e10088888444444666666666666666007778ffffffffffffffff66666644444444444444444444444444444444444488000000880f
+00888884444444466666666464077788fffffffffffffffff644444444444444444444444444444444444444444488000808880f008888844444444444664444407888fffffffffffffffffff444444444444444444444444444444444444444444488800000887ff78888844444444444444444448fffffffffffffffffff
+ff444444444444444444444444444444444444444444448800800088f888888884444444444444444444fffffffffffffffffffff44444444444444444444444444444444444444444444488000000880f0088888444444444444444444fffffffffffffffffffff4444444444444444444444444444444444444444444444
+88888800880f00888884444444444444444444ffffffffffffffffff44444444444444444444444444444444444444444444444488000000883f738888844444444444444444444fffffffffffffffff4444444444444444444444444444444444444444444444448800000044fccc888884444444444444444444444fffff
+fffffffff4444444444444444444444444444444444444444444444444888008884487008888844444444444444444444444fffffffff4444444444444444444444444444444444444444444444444444488048888800f00888884444444444444444444444444444444444444444444444444444444444444444444444444
+44444444444488004440001f318888844444444444444444444444444444444444444444444444444444444444444444444444444444444444448880000088feee040000002701ffff030000000000
+}{\result }}\par
+\ATXpt1 \b \ATXnt0 Data Quest sal\par
+\ATXpt0 \fs16 \b0 SNA Bldg. - Tabaris 
+Square\par
+Beirut - Lebanon\par
+\par
+P.O.Box:	\b 11-4805\par
+\b0 Phone/Fax:	\b (961) 1-335.435\par
+\b0 		\b (961) 1-329.140\par
+\b0 e-mail:		\b dqteam@dq.com.lb\par
+\fs20 \b0 		   
+
+
+
+
+
+
+[ETX]
+[EHT]
+
+[PK]
+151247400078
+[EPK]
+[PT]
+Accounting Operations
+[EPT]
+[MT]
+[EMT]
+
+[PG]
+[EPG]
+
+[BI]
+
+[EBI]
+[CS]
+Accounting_Operations
+[ECS]
+[TX]
+{\fonttbl
+{\f0\fmodern\fcharset178 MS SANS SERIF;}
+}
+\paperw11355 \margr0\margl0 \plain \fs20 \ATXts720\ATXpt2\sl240 \fs28 \cf4 IMS.2 - Accounting Operations\par
+\ATXpt0 \fs20 \cf0 \par
+
+
+
+
+
+
+
+[ETX]
+[EHT]
+
+[PK]
+151247400079
+[EPK]
+[PT]
+Cash Operations
+[EPT]
+[MT]
+[EMT]
+
+[PG]
+[EPG]
+
+[BI]
+
+[EBI]
+[CS]
+Cash_Operations
+[ECS]
+[TX]
+{\fonttbl
+{\f0\fmodern\fcharset178 MS SANS SERIF;}
+}
+\paperw11355 \margr0\margl0 \plain \fs20 \ATXts720\ATXpt2\sl240 \fs28 \cf4 IMS.2 - Cash Operations\par
+\ATXpt0 \fs20 \cf0 \par
+
+
+
+
+
+
+
+[ETX]
+[EHT]
+
+[PK]
+151247400080
+[EPK]
+[PT]
+Bank Operations
+[EPT]
+[MT]
+[EMT]
+
+[PG]
+[EPG]
+
+[BI]
+
+[EBI]
+[CS]
+Bank_Operations
+[ECS]
+[TX]
+{\fonttbl
+{\f0\fmodern\fcharset178 MS SANS SERIF;}
+}
+\paperw11355 \margr0\margl0 \plain \fs20 \ATXts720\ATXpt2\sl240 \fs28 \cf4 IMS.2 - Banking Operations\par
+\ATXpt0 \fs20 \cf0 \par
+
+
+
+
+
+
+
+[ETX]
+[EHT]
+
+[PK]
+151247400081
+[EPK]
+[PT]
+Accounts Payable
+[EPT]
+[MT]
+[EMT]
+
+[PG]
+[EPG]
+
+[BI]
+
+[EBI]
+[CS]
+Accounts_Payable
+[ECS]
+[TX]
+{\fonttbl
+{\f0\fmodern\fcharset178 MS SANS SERIF;}
+}
+\paperw11355 \margr0\margl0 \plain \fs20 \ATXts720\ATXpt2\sl240 \fs28 \cf4 IMS.2 - Accounts Payable\par
+\ATXts240\ATXpt0\sl0 \fs20 \cf0 \par
+\ATXts720\sl240 
+
+
+
+
+
+
+[ETX]
+[EHT]
+
+[PK]
+151247400082
+[EPK]
+[PT]
+Accounts Receivable
+[EPT]
+[MT]
+[EMT]
+
+[PG]
+[EPG]
+
+[BI]
+
+[EBI]
+[CS]
+Accounts_Receivable
+[ECS]
+[TX]
+{\fonttbl
+{\f0\fmodern\fcharset178 MS SANS SERIF;}
+}
+\paperw11355 \margr0\margl0 \plain \fs20 \ATXts720\ATXpt2\sl240 \fs28 \cf4 IMS.2 - Accounts Receivable\par
+\ATXpt0 \fs20 \cf0 \par
+
+
+
+
+
+
+
+[ETX]
+[EHT]
+
+[PK]
+151247400083
+[EPK]
+[PT]
+Checks Issuing
+[EPT]
+[MT]
+[EMT]
+
+[PG]
+[EPG]
+
+[BI]
+
+[EBI]
+[CS]
+Checks_Issuing
+[ECS]
+[TX]
+{\fonttbl
+{\f0\fmodern\fcharset178 MS SANS SERIF;}
+}
+\paperw11355 \margr0\margl0 \plain \fs20 \ATXts720\ATXpt2\sl240 \fs28 \cf4 IMS.2 - Checks Issuing\par
+\ATXpt0 \fs20 \cf0 \par
+
+
+
+
+
+
+
+[ETX]
+[EHT]
+
+[PK]
+151247400084
+[EPK]
+[PT]
+IMS.2 Reporting
+[EPT]
+[MT]
+[EMT]
+
+[PG]
+[EPG]
+
+[BI]
+
+[EBI]
+[CS]
+IMS.2_Reporting
+[ECS]
+[TX]
+{\fonttbl
+{\f0\fmodern\fcharset178 MS SANS SERIF;}
+}
+\paperw11355 \margr0\margl0 \plain \fs20 \ATXts720\ATXpt2\sl240 \fs28 \cf4 IMS.2 Reporting\cf0 \par
+\ATXpt0 \fs20 \par
+
+
+
+
+
+
+
+[ETX]
+[EHT]
+
+[PK]
+151247400085
+[EPK]
+[PT]
+Logging In
+[EPT]
+[MT]
+[EMT]
+
+[PG]
+[EPG]
+
+[BI]
+
+[EBI]
+[CS]
+Logging_In
+[ECS]
+[TX]
+{\fonttbl
+{\f0\fmodern\fcharset178 MS SANS SERIF;}
+}
+\paperw11355 \margr0\margl0 \plain \fs20 \ATXts720\ATXpt2\sl240 \fs28 \cf4 IMS.2 - Logging In\par
+\ATXpt0 \fs20 \cf0 \par
+
+
+
+
+
+
+
+[ETX]
+[EHT]
+
+[PK]
+151247400086
+[EPK]
+[PT]
+Logging Out
+[EPT]
+[MT]
+[EMT]
+
+[PG]
+[EPG]
+
+[BI]
+
+[EBI]
+[CS]
+Logging_Out
+[ECS]
+[TX]
+{\fonttbl
+{\f0\fmodern\fcharset178 MS SANS SERIF;}
+}
+\paperw11355 \margr0\margl0 \plain \fs20 \ATXts720\ATXpt2\sl240 \fs28 \cf4 IMS.2 - Logging Out\par
+\ATXpt0 \fs20 \cf0 \par
+
+
+
+
+
+
+
+[ETX]
+[EHT]
+
+[PK]
+151247400087
+[EPK]
+[PT]
+Technical Support
+[EPT]
+[MT]
+[EMT]
+
+[PG]
+[EPG]
+
+[BI]
+
+[EBI]
+[CS]
+Technical_Support
+[ECS]
+[TX]
+{\fonttbl
+{\f0\fmodern\fcharset178 MS SANS SERIF;}
+}
+\paperw11355 \margr0\margl0 \plain \fs20 \ATXts720\ATXpt2\sl240 \fs28 \cf4 IMS.2 - Technical Support Form\par
+\ATXpt0 \fs20 \cf0 \par
+
+
+
+
+
+
+
+[ETX]
+[EHT]
+
+[PK]
+151247400088
+[EPK]
+[PT]
+FAQ
+[EPT]
+[MT]
+[EMT]
+
+[PG]
+[EPG]
+
+[BI]
+
+[EBI]
+[CS]
+FAQ
+[ECS]
+[TX]
+{\fonttbl
+{\f0\fmodern\fcharset178 MS SANS SERIF;}
+}
+\paperw11355 \margr0\margl0 \plain \fs20 \ATXts720\ATXpt2\sl240 \fs28 \cf4 IMS.2 - Frequently Asked Questions\par
+\ATXpt0 \fs20 \cf0 \par
+
+
+
+
+
+
+
+[ETX]
+[EHT]
+
+[FT]
+MS SANS SERIF,fmodern,178
+SYMBOL,froman,2
+TIMES NEW ROMAN,froman,180
+WINGDINGS,froman,2
+[EFT]
+
+[EOF]
+3386,5215,8877,10091,11452,12258,13406,14078,15182,15813,17070,19306,20735,21848,22750,26179,26900,28251,28649,29053,29469,29852,30232,32415,33520,33921,34321,34719,35117,35515,37346,37762,38837,39515,40739,42700,45999,46965,48167,48950,50716,51120,51533,51952,52355,52770,53174,53578,54000,54425,54833,55270,56712,57119,58743,60300,60738,61146,61536,61938,63022,65354,65963,66386,66781,67182,67602,68650,69066,69473,69877,70287,71164,71577,71984,77480,111728,112100,112454,112811,113197,113563,113914,114260,114599,114941,115306,
+3359,5188,8850,10064,11425,12231,13379,14051,15155,15786,17043,19279,20708,21821,22723,26152,26873,28224,28622,29026,29442,29825,30205,32388,33493,33894,34294,34692,35090,35488,37319,37735,38810,39488,40712,42673,45972,46938,48140,48923,50689,51093,51506,51925,52328,52743,53147,53551,53973,54398,54806,55243,56685,57092,58716,60273,60711,61119,61509,61911,62995,65327,65936,66359,66754,67155,67575,68623,69039,69446,69850,70260,71137,71550,71957,77453,111701,112073,112427,112784,113170,113536,113887,114233,114572,114914,115279,
+3642,5307,9042,10297,11552,12353,13506,14185,15287,15980,17227,19403,20959,21989,22829,26280,26975,28350,28750,29158,29563,29945,30417,32601,33620,34018,34420,34815,35216,35626,37451,37841,38912,39706,40934,42810,46102,47065,48267,49255,50817,51224,51639,52052,52453,52872,53275,53685,54108,54525,54945,55489,56814,57363,58888,60396,60825,61227,61621,62028,63149,65451,66068,66484,66881,67285,67793,68755,69168,69574,69980,70443,71268,71679,72061,77593,111809,112175,112529,112887,113276,113637,113989,114330,114670,115018,115369,
+3624,5287,9022,10275,11530,12331,13484,14163,15265,15958,17205,19381,20937,0,0,26257,0,28327,28727,29135,29540,29922,30395,0,33597,33995,34397,34792,35193,0,37428,0,0,39684,40912,42787,46079,47042,48244,49232,50794,51201,51616,52029,52430,52849,53252,53662,54085,54502,54922,55466,56791,57340,0,0,0,0,0,0,0,0,66045,66461,66858,67262,67770,68732,69145,69551,69957,70420,71245,71656,0,0,0,0,0,0,0,0,0,0,0,0,0,
+3668,5328,9068,10328,11579,12375,13533,14219,15319,16006,17260,19427,20991,22011,22857,26307,26999,28375,28777,29189,29583,29964,30444,32634,33646,34041,34445,34837,35241,35652,37482,37869,38936,39739,40971,42846,46131,47091,48293,49282,50844,51254,51671,52078,52477,52900,53302,53718,54142,54551,54983,55515,56842,57397,58914,60441,60861,61257,61655,62067,63191,65497,66099,66508,66907,67314,67825,68786,69196,69601,70009,70474,71298,71707,72087,77616,111839,112199,112553,112912,113304,113660,114013,114349,114690,115044,115381,
+118265
+3573,5236,8971,10224,11479,12280,13433,14112,15214,15907,17154,19330,20886,21938,22778,26206,26924,28276,28676,29084,29489,29871,30344,32550,33546,33944,34346,34741,35142,35575,37377,37790,38861,39633,40861,42736,46028,46991,48193,49181,50743,51150,51565,51978,52379,52798,53201,53611,54034,54451,54871,55415,56740,57289,58837,60345,60774,61176,61570,61977,63098,65400,65994,66410,66807,67211,67719,68681,69094,69500,69906,70369,71194,71605,72010,77503,111758,112124,112478,112836,113225,113586,113938,114279,114619,114967,115318,
+3609,5272,9007,10260,11515,12316,13469,14148,15250,15943,17190,19366,20922,21974,22814,26242,26960,28312,28712,29120,29525,29907,30380,32586,33582,33980,34382,34777,35178,35611,37413,37826,38897,39669,40897,42772,46064,47027,48229,49217,50779,51186,51601,52014,52415,52834,53237,53647,54070,54487,54907,55451,56776,57325,58873,60381,60810,61212,61606,62013,63134,65436,66030,66446,66843,67247,67755,68717,69130,69536,69942,70405,71230,71641,72046,77578,111794,112160,112514,112872,113261,113622,113974,114315,114655,115003,115354,
+[NDX]
+[TLI]00115728
+[PKI]00116260
+[CSI]00116792
+[CNI]00117324
+[TXI]00117733
+[BTI]00118265
+[MTI]00118273
+[BEI]00001798
+[WDI]00003182
+[PSI]00002362
+[OPT]00001991
+[MAC]00003087
+[BII]00118805
+[BNI]00003078
+[ENDX]
+00119337
+

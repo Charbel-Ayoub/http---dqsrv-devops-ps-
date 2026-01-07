@@ -1,0 +1,103 @@
+/*---------------------------------------------------------------------
+     TEMPLATE: TBLMAINT.W
+       AUTHOR: DATA QUEST - Nabil J. Salloum
+         DATE: October 11, 1995.
+
+         File: insur\re\ttysecur.msc
+      Purpose: insur\re\ttysecur.w MAIN Special Code
+                 
+----------------------------------------------------------------------*/
+
+/*  BEFORE the MAIN ----------------------------------*/
+PROCEDURE MAIN-START-CODE:
+
+END PROCEDURE.
+
+/*  BEFORE Running Enable_UI in the MAIN-BLOCK -------*/
+PROCEDURE BEFORE-ENABLE_UI:
+
+END PROCEDURE.
+
+/*  AFTER Running Enable_UI in the MAIN-BLOCK --------*/
+PROCEDURE AFTER-ENABLE_UI:
+
+END PROCEDURE.
+
+/*  BEFORE DISPLAYING &LIST-1 IN MAIN-FRAME ----------*/
+PROCEDURE PRE-MAIN-DISPLAY:
+    RUN lib\GetPName.p (TTYSECUR.PIN, no, OUTPUT Sec_Name).
+    cNote = (IF TTYSECUR.Brokerage = 0
+                THEN "The Related Treaty Account Brokerage Fee% is Applicable."
+                ELSE "Above Brokerage Fee Overrides the Treaty Account Brokerage Fee%").
+END PROCEDURE.
+
+/*  AFTER MOVE IN MAIN-UPDATE-FRAME ------------------*/
+PROCEDURE MAIN-AFTER-MOVE:
+    RUN PRE-MAIN-DISPLAY.
+    DISPLAY cNote WITH FRAME MAIN-UPDATE-FRAME.
+END PROCEDURE.
+
+/*  BEFORE ADDING a MAIN -----------------------------*/
+PROCEDURE MAIN-PRE-ADD:
+
+END PROCEDURE.
+
+/*  AFTER  ADDING a MAIN -----------------------------*/
+PROCEDURE MAIN-AFTER-ADD:
+    RUN MAIN-AFTER-EDIT.
+END PROCEDURE.
+
+/*  BEFORE EDITING a MAIN ----------------------------*/
+PROCEDURE MAIN-PRE-EDIT:
+
+END PROCEDURE.
+
+/*  AFTER  EDITING a MAIN ----------------------------*/
+PROCEDURE MAIN-AFTER-EDIT:
+DO WITH FRAME MAIN-FRAME:
+  ASSIGN Tot_Shares = 0.
+
+  FOR EACH MAIN-BUFFER WHERE MAIN-BUFFER.Class_Code = RIPATH.Class_Code 
+                         AND MAIN-BUFFER.Path_Seq   = RIPATH.Path_Seq
+                         AND MAIN-BUFFER.Type       = TTY-Type NO-LOCK:
+      ASSIGN Tot_Shares = Tot_Shares + MAIN-BUFFER.Sec_Share.
+  END.
+
+  IF Tot_Shares = 0 THEN
+     ASSIGN Shares_Msg = "No Securities yet!"
+            Shares_Msg:FGCOLOR = 12.
+  ELSE IF Tot_Shares < 100 THEN
+          ASSIGN Shares_Msg = "Not Filled yet - Needs: " +
+                               string((100 - Tot_Shares), ">>9.99") + "%"
+                 Shares_Msg:FGCOLOR = 12.
+       ELSE IF Tot_Shares = 100 THEN
+               ASSIGN Shares_Msg = "OK - Totally Filled"
+                      Shares_Msg:FGCOLOR = 9.
+            ELSE 
+               ASSIGN Shares_Msg = "Error - in excess of: " +
+                                    string((Tot_Shares - 100), ">>9.99") + "%"
+                      Shares_Msg:FGCOLOR = 12.
+END.
+RETURN "".
+END PROCEDURE.
+
+/*  BEFORE DELETING a MAIN ---------------------------*/
+PROCEDURE MAIN-PRE-DELETE:
+
+END PROCEDURE.
+
+/*  AFTER  DELETING a MAIN----------------------------*/
+PROCEDURE MAIN-AFTER-DELETE:
+   RUN MAIN-AFTER-EDIT.
+   DISPLAY Tot_Shares
+           Shares_Msg
+      WITH FRAME MAIN-FRAME IN WINDOW MAIN-WIN.
+END PROCEDURE.
+
+
+/*  BEFORE CLOSING THIS-PROCEDURE --------------------*/
+PROCEDURE MAIN-CLOSE-CODE:
+
+END PROCEDURE.
+
+/* EOF */

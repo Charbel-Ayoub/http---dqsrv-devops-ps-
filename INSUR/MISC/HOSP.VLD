@@ -1,0 +1,67 @@
+/* File: hospital.VLD               
+*/
+
+/*                              HOSPCONT.Effective_Date                                */
+IF LC_ACTION = "ADD" THEN DO:
+   FIND LAST CHILD-BUFFER WHERE CHILD-BUFFER.PIN = HOSPITAL.PIN 
+                            AND CHILD-BUFFER.EFFECTIVE_DATE >= DATE(HOSPCONT.Effective_Date:SCREEN-VALUE)
+                            AND RECID(CHILD-BUFFER) <> ADDED-REC NO-LOCK NO-ERROR.
+
+   IF AVAILABLE CHILD-BUFFER THEN {incl\MsgErr.i "GN1012"}
+END.
+
+/*                              HOSPCONT.PERIOD_DAYS[1]                                */
+
+  IF HOSPCONT.PERIOD_DAYS[1]:SCREEN-VALUE = "0" THEN DO:
+     ASSIGN HOSPCONT.Period_Rate[1]:SCREEN-VALUE = "0.00 %"
+            HOSPCONT.Period_Days[2]:SCREEN-VALUE = "0"
+            HOSPCONT.Period_Rate[2]:SCREEN-VALUE = "0.00 %".
+     APPLY "ENTRY" TO HOSPCONT.Penalty_Period.
+     RETURN "ERROR".
+  END.
+  ELSE ASSIGN HOSPCONT.Penalty_Period:SCREEN-VALUE = IF HOSPCONT.Period_Days[2]:SCREEN-VALUE = "0" THEN HOSPCONT.PERIOD_DAYS[1]:SCREEN-VALUE
+                                            ELSE HOSPCONT.Period_Days[2]:SCREEN-VALUE.
+  IF DECIMAL(REPLACE(HOSPCONT.PERIOD_DAYS[1]:SCREEN-VALUE,"%","")) > 0 THEN DO:
+     IF HOSPCONT.Period_Days[1]:SCREEN-VALUE = "0" THEN DO:
+        {incl\Message.i "GN1013"}
+        ASSIGN HOSPCONT.PERIOD_DAYS[1]:SCREEN-VALUE = "0.OO %".
+        APPLY "ENTRY" TO HOSPCONT.Period_Days[1].
+        RETURN "ERROR".
+     END.
+  END.
+/*                              HOSPCONT.PERIOD_RATE[1]                                */
+  IF HOSPCONT.PERIOD_RATE[1]:SCREEN-VALUE = "0" THEN DO:
+     HOSPCONT.Period_Rate[2]:SCREEN-VALUE = "0.00 %".
+     APPLY "ENTRY" TO HOSPCONT.Penalty_Period.
+     RETURN "ERROR".
+  END.
+  IF HOSPCONT.Period_Days[1]:SCREEN-VALUE = "0" THEN {incl\MsgErr.i "GN1016"}     
+  IF DECIMAL(HOSPCONT.PERIOD_RATE[1]:SCREEN-VALUE) <= DECIMAL(HOSPCONT.Period_Days[1]:SCREEN-VALUE) then {incl\MsgErr.i "GN1014"}
+  ELSE HOSPCONT.Penalty_Period:SCREEN-VALUE = (IF DECIMAL(HOSPCONT.Period_Days[2]:SCREEN-VALUE) > DECIMAL(HOSPCONT.Period_Days[1]:SCREEN-VALUE)
+                                         THEN HOSPCONT.Period_Days[2]:SCREEN-VALUE 
+                                         ELSE HOSPCONT.Period_Days[1]:SCREEN-VALUE).
+                                         
+/*                              HOSPCONT.PERIOD_DAYS[2]                                */
+                                         
+  IF DECIMAL(REPLACE(HOSPCONT.PERIOD_DAYS[2]:SCREEN-VALUE,"%","")) > 0 THEN DO:
+     IF HOSPCONT.Period_Days[2]:SCREEN-VALUE = "0" THEN DO:
+        {incl\Message.i "GN1013"}
+        ASSIGN HOSPCONT.PERIOD_DAYS[2]:SCREEN-VALUE = "0.OO %".
+        APPLY "ENTRY" TO HOSPCONT.Period_Days[2].
+        RETURN "ERROR".
+     END.
+     IF NOT HOSPCONT.Period_Rate[1]:SCREEN-VALUE = "0.00 %"
+        AND DECIMAL(REPLACE(HOSPCONT.Period_Rate[2]:SCREEN-VALUE,"%","")) >= DECIMAL(REPLACE(HOSPCONT.Period_Rate[1]:SCREEN-VALUE,"%","")) 
+        THEN {incl\MsgErr.i "GN1015"}
+  END.
+
+/*                              HOSPCONT.PERIOD_RATE[2]                                */
+
+  IF DECIMAL(REPLACE(HOSPCONT.PERIOD_RATE[2]:SCREEN-VALUE,"%","")) > 0 THEN DO:
+     IF HOSPCONT.Penalty_Period:SCREEN-VALUE = "0" THEN DO:
+        {incl\Message.i "GN1013"}
+        ASSIGN HOSPCONT.PERIOD_RATE[2]:SCREEN-VALUE = "0.OO %".
+        APPLY "ENTRY" TO HOSPCONT.Period_Days[2].
+        RETURN "ERROR".
+     END.
+  END.

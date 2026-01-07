@@ -1,0 +1,90 @@
+/*---------------------------------------------------------------------
+     TEMPLATE: TBLMAINT.W
+       AUTHOR: DATA QUEST - Nabil J. Salloum
+         DATE: October 11, 1995.
+
+         File: insur\ProdCond.msc
+      Purpose: insur\ProdCond.w MAIN Special Code
+                 
+----------------------------------------------------------------------*/
+
+/*  BEFORE the MAIN ----------------------------------*/
+PROCEDURE MAIN-START-CODE:
+   FIND FIRST PRODCOND WHERE PRODCOND.Product = LC_Product NO-LOCK NO-ERROR.
+   IF AVAILABLE PRODCOND 
+      THEN LD_MostRecent = PRODCOND.EffectDate.
+      ELSE LD_MostRecent = DATE(01,01,1901).
+   RETURN "".
+END PROCEDURE.
+
+/*  BEFORE Running Enable_UI in the MAIN-BLOCK -------*/
+PROCEDURE BEFORE-ENABLE_UI:
+
+END PROCEDURE.
+
+/*  AFTER Running Enable_UI in the MAIN-BLOCK --------*/
+PROCEDURE AFTER-ENABLE_UI:
+
+END PROCEDURE.
+
+/*  BEFORE DISPLAYING &LIST-1 IN MAIN-FRAME ----------*/
+PROCEDURE PRE-MAIN-DISPLAY:
+   FIND GENCOND WHERE GENCOND.RecType = "0" 
+                  AND GENCOND.GCondRef = PRODCOND.GCondRef NO-LOCK NO-ERROR.
+   IF AVAILABLE GENCOND 
+      THEN LC_CondName = GENCOND.EngName.
+      ELSE LC_CondName = "*** ERROR - Gen. Conditions Not Found! ***".
+END PROCEDURE.
+
+/*  AFTER MOVE IN MAIN-UPDATE-FRAME ------------------*/
+PROCEDURE MAIN-AFTER-MOVE:
+   RUN PRE-MAIN-DISPLAY.
+END PROCEDURE.
+
+/*  BEFORE ADDING a MAIN -----------------------------*/
+PROCEDURE MAIN-PRE-ADD:
+   ASSIGN PRODCOND.Product = LC_PRODUCT.    
+END PROCEDURE.
+
+/*  AFTER  ADDING a MAIN -----------------------------*/
+PROCEDURE MAIN-AFTER-ADD:
+   RUN MAIN-START-CODE.
+END PROCEDURE.
+
+/*  BEFORE EDITING a MAIN ----------------------------*/
+PROCEDURE MAIN-PRE-EDIT:
+
+END PROCEDURE.
+
+/*  AFTER  EDITING a MAIN ----------------------------*/
+PROCEDURE MAIN-AFTER-EDIT:
+
+END PROCEDURE.
+
+/*  BEFORE DELETING a MAIN ---------------------------*/
+PROCEDURE MAIN-PRE-DELETE:
+   IF CAN-FIND(FIRST POLCOM WHERE POLCOM.Rec_Type = "1"
+                              AND POLCOM.Product = LC_Product
+                              AND POLCOM.Inception >= PRODCOND.EffectDate) THEN DO:
+      MESSAGE "At least 1 In force Policy is" SKIP
+              "Linked to the General Conditions" SKIP
+              "you are Deleting - Cannor Delete!"
+         VIEW-AS ALERT-BOX ERROR.
+      RETURN "ERROR".
+   END.
+   RETURN "".
+END PROCEDURE.
+
+/*  AFTER  DELETING a MAIN----------------------------*/
+PROCEDURE MAIN-AFTER-DELETE:
+   RUN MAIN-START-CODE.
+   RETURN "".
+END PROCEDURE.
+
+
+/*  BEFORE CLOSING THIS-PROCEDURE --------------------*/
+PROCEDURE MAIN-CLOSE-CODE:
+
+END PROCEDURE.
+
+/* EOF */

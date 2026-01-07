@@ -1,0 +1,17 @@
+/*---------------------------------------------------------------------
+         File: util\OQ-Anti.i
+        Table: ANTIDICTIONNARY
+         Date: October 19, 1995.
+      Purpose: Other Indexes Processing used in Internal Procedure 
+               "Open_Query" referenced by incl\TM-OQery.i
+----------------------------------------------------------------------*/
+          WHEN "2" THEN
+            DO:
+              OPEN QUERY MAIN-BRW 
+                   FOR EACH {&MAIN-TABLE}
+                       {&MAIN-WHERE} NO-LOCK
+                       {&MAIN-BY-2}.
+            END.
+          OTHERWISE
+            DO:
+            END.

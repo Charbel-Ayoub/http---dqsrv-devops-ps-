@@ -1,0 +1,20 @@
+/*******************************************************************
+      File: lib\GetFonts.p
+   Purpose: Get Progress Font from PROGRESS.INI
+ *******************************************************************/
+
+DEFINE INPUT  PARAMETER Font-No   AS INT  NO-UNDO.
+DEFINE OUTPUT PARAMETER Font-Desc AS CHAR NO-UNDO.
+
+DEFINE VAR LC_Entry    AS CHAR  NO-UNDO.
+
+ASSIGN LC_Entry = "font" + STRING(Font-No).
+RUN lib\GetPPStr.p ("n:\dev\ims\progress.ini",
+                    "fonts",  
+                    LC_Entry,
+                    "Error",
+                    OUTPUT Font-Desc).
+
+RETURN "".
+
+/* eof lib\GetFonts.p */

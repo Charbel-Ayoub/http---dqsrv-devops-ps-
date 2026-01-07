@@ -1,0 +1,77 @@
+/*
+         File:  lib\security.p
+  Description:  Check Object Security
+   Parameters:  INPUT       pModule
+                INPUT       pButton
+                INPUT       pDescription
+                OUTPUT      pResult
+       Author:  N. Salloum
+      Created:  09/15/95 -  7:39 pm
+-------------------------------------------------------------*/
+{incl\sysvar.i}
+
+
+DEF INPUT  PARAMETER pModule   AS CHAR NO-UNDO.
+DEF INPUT  PARAMETER pButton   AS CHAR NO-UNDO.
+DEF INPUT  PARAMETER pHelp     AS CHAR NO-UNDO.
+DEF OUTPUT PARAMETER pResult   AS CHAR NO-UNDO.
+  
+DEF VAR i       AS INT  NO-UNDO.
+DEF VAR lc_Dept AS CHAR NO-UNDO.
+  
+pResult = "0,N".
+FIND ACCESS WHERE ACCESS.Module = pModule
+              AND ACCESS.Button = pButton NO-LOCK NO-ERROR.
+IF AVAILABLE ACCESS THEN DO:
+   /* Security Check */
+   IF GL_DEVELOP THEN DO:
+      pResult = "1,N".
+      RETURN "".
+   END.
+           
+   IF GI_UserLevel < ACCESS.Level OR
+      NOT CAN-DO(ACCESS.Users, GC_UserID) THEN RETURN "".
+           
+   IF NOT CAN-DO(ACCESS.Units, GC_UserDept) THEN DO:
+      /*** Does user have access Thru his UnitsList? ***/
+      pResult = "0".
+      IF GC_UserUnits = "*" THEN 
+         pResult = "1".
+      ELSE 
+         IF GC_UserUnits <> "" THEN 
+            CHECK-DEPTS:
+            DO i = 1 TO NUM-ENTRIES(GC_UserUnits):
+               lc_Dept = ENTRY(i, GC_UserUnits).
+               IF CAN-DO(ACCESS.Units, lc_Dept) THEN DO:
+                  pResult = "1".
+                  LEAVE CHECK-DEPTS.
+               END.
+            END.
+   END.
+   ELSE
+      pResult = "1".
+
+   pResult = pResult + "," + 
+             (IF ACCESS.Log_Event THEN "Y" ELSE "N") + ACCESS.Password.
+
+END.
+/*
+ELSE DO:
+   pResult = "1,".
+   IF GL_CREATE_ACCESS = yes THEN DO:
+      CREATE ACCESS.
+      Assign ACCESS.Module       = pModule
+             ACCESS.Button       = pButton
+             ACCESS.Button_Desc  = pHelp
+             ACCESS.Calls_Module = ""
+             ACCESS.Level        = 1
+             ACCESS.Log_Event    = no
+             ACCESS.Password     = ""
+             ACCESS.Units        = "*"
+             ACCESS.Users        = "*".
+   END.
+END.*/
+
+RETURN "".
+
+/* eof lib\Security.p */

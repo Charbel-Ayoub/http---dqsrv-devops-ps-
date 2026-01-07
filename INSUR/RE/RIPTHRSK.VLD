@@ -1,0 +1,38 @@
+/* File: insur\re\RIPthRsk.vld */
+
+IF NOT RIPATH.Quota_Share AND
+   (RIPTHRSK.Corridor > 0 OR
+    RIPTHRSK.QS_Min > 0) THEN DO:
+   RUN ErrorMsg ("Corridor and Min. Limit are Applicable Only with Quota-Share!").
+   APPLY "ENTRY" TO RIPTHRSK.Corridor.
+   RETURN "ERROR".
+END.
+IF RIPATH.Quota_Share AND
+   (RIPTHRSK.QSFillPct = 0 OR
+    RIPTHRSK.QSFillPct > 100) THEN DO:
+   RUN ErrorMsg ("Invalid Quota-Share Fill %").
+   APPLY "ENTRY" TO RIPTHRSK.QSFillPct.
+   RETURN "ERROR".
+END.
+
+IF RIPTHRSK.QS_Min > RIPTHRSK.QS_Limit THEN DO:
+   RUN ErrorMsg ("Minimum Quota-Share Cession Cannot Exceed Limit!").
+   APPLY "ENTRY" TO RIPTHRSK.QS_Min.
+   RETURN "ERROR".
+END.
+
+IF RIPTHRSK.Corridor > RIPTHRSK.QS_Limit THEN DO:
+   RUN ErrorMsg ("Quota-Share Corridor Cession Cannot Exceed Limit!").
+   APPLY "ENTRY" TO RIPTHRSK.Corridor.
+   RETURN "ERROR".
+END.
+
+/* IF RIPTHRSK.QSFillPct < 100 AND
+   RIPTHRSK.QS_Min    > 0 THEN DO:
+   MESSAGE "WARNING!" SKIP(1)
+           "Using a Quota-Share Fill % < 100% will DISABLE" SKIP
+           "the indicated Minimum Quota-Share Cession." SKIP(1)
+           "            This is Just a Warning." SKIP(1)
+      VIEW-AS ALERT-BOX WARNING.
+END. */
+/* eof insur\re\RIPthRsk.vld */

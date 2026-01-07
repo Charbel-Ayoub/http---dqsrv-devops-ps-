@@ -1,0 +1,26 @@
+/* =======================================================================
+      FILE: lib\GetGBOpt.p
+   PURPOSE: Get Group Benefit Option Description given the Code
+    AUTHOR: N. Salloum
+==========================================================================*/
+DEF INPUT  PARAMETER P_Benefit_Code AS CHAR NO-UNDO.
+DEF INPUT  PARAMETER P_Option_Code  AS CHAR NO-UNDO.
+DEF INPUT  PARAMETER P_Message      AS LOG  NO-UNDO.
+DEF OUTPUT PARAMETER P_BnfOpt_Desc  AS CHAR NO-UNDO.
+
+DEF SHARED VAR DQ-LIB1 AS HANDLE NO-UNDO.
+DEF        VAR LC_WORK AS CHAR   NO-UNDO.
+RUN lib\GetGBnf.p (P_Benefit_Code, no, OUTPUT P_BnfOpt_Desc).
+FIND GBOPTION WHERE GBOPTION.GB_Minor = P_Benefit_Code 
+                AND GBOPTION.GB_OptID = P_Option_Code  NO-LOCK NO-ERROR.
+IF NOT AVAILABLE GBOPTION THEN DO:
+   P_BnfOpt_Desc = P_BnfOpt_Desc + " *** Option Not Found ***".
+   IF P_Message THEN 
+      {incl\MsgErr.i "GR0812"}  /* Group Benefit Option Not Found */
+   RETURN "ERROR".
+END.
+P_BnfOpt_Desc = P_BnfOpt_Desc + " " + GBOPTION.GB_OptEng.
+  
+RETURN "".
+
+/* EOF lib\GetGBOpt.p */

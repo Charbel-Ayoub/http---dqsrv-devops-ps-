@@ -1,0 +1,56 @@
+/* =======================================================================
+         FILE: util\Reports.p
+      PURPOSE: Application Reports Engine.
+==========================================================================*/
+
+{\dqprog\incl\sysvar.i}
+
+DEF INPUT PARAMETER LC_TABLE AS CHAR          NO-UNDO.
+DEF INPUT PARAMETER LR_RECID AS RECID         NO-UNDO.
+DEF INPUT PARAMETER WH_WIN   AS WIDGET-HANDLE NO-UNDO.
+
+DEFINE VAR LC_REPORT   AS CHAR INIT ""  NO-UNDO.
+DEFINE VAR LC_RepName  AS CHAR          NO-UNDO.
+DEFINE VAR LC_Program  AS CHAR          NO-UNDO.
+DEFINE VAR LC_Scope    AS CHAR          NO-UNDO.
+DEFINE VAR LC_ProgType AS CHAR          NO-UNDO.
+DEFINE VAR LC_Msg      AS CHAR          NO-UNDO.
+
+RUN help\Reports.w(LC_Table, False, INPUT-OUTPUT LC_Report).
+
+IF LC_REPORT = "" THEN RETURN.
+Assign LC_RepName  = ENTRY(1, LC_REPORT, "|")
+       LC_Program  = ENTRY(2, LC_REPORT, "|")
+       LC_Scope    = ENTRY(3, LC_REPORT, "|")
+       LC_ProgType = ENTRY(4, LC_REPORT, "|")
+       WH_WIN:SENSITIVE = no
+       WH_WIN:VISIBLE   = no.
+       
+CASE LC_ProgType:
+     WHEN "1" THEN DO:
+          /*RUN util\rBuilder.w(LC_Program).*/
+          find first reports where reports.rep_name = lc_RepName no-lock no-error.
+          IF available REPORTS THEN DO:
+             RUN UTIL\r-print.w(REPORTS.PATH_NAME, REPORTS.PROG_NAME, REPORTS.REP_DESC[1], 
+                 (IF REPORTS.REP_DESC[2] = "" THEN "S" ELSE "O"),  REPORTS.REP_DESC[2],
+                  REPORTS.REP_DESC[3], 0).
+          END.
+      END.
+     WHEN "2" THEN DO:
+          IF LC_Scope = "T" THEN DO:
+             RUN Value(LC_Program).
+          END.
+          ELSE DO:
+             RUN Value(LC_Program) (LR_RECID).
+          END.             
+      END.
+     WHEN "3" THEN DO:
+          RUN lib\NotYet.p.
+      END.
+END CASE.
+ASSIGN WH_WIN:VISIBLE   = yes
+       WH_WIN:SENSITIVE = yes.
+
+RETURN.
+
+/* END OF util\Reports.p */

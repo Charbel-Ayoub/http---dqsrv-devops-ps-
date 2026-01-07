@@ -1,0 +1,15 @@
+/* =======================================================================
+      FILE: lib\DTStamp.p
+   PURPOSE: Compute Date & Time Stamp.
+==========================================================================*/
+DEF OUTPUT PARAMETER PI_Stamp AS INT   NO-UNDO.
+
+DEF VAR LD_Today    AS DATE   NO-UNDO.
+DEF VAR LC_Time     AS CHAR   NO-UNDO.
+
+ASSIGN LD_Today  = TODAY
+       LC_Time   = STRING(TIME, "HH:MM:SS")
+       PI_Stamp  = TIME.
+RETURN.
+
+/* eof lib\DTStamp.p */

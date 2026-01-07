@@ -1,0 +1,110 @@
+/* File: CRCARDS.vld */
+
+DO WITH FRAME MAIN-FRAME:
+   IF CrCARDs.CC_STOPPED = YES THEN DO:
+       FOR EACH POLCOM WHERE POLCOM.PIN = LI_PIN 
+                    AND POLCOM.Rec_Type = "1" 
+                    AND INDEX("I", POLCOM.Status_Code) > 0 NO-LOCK:
+       IF POLCOM.CC_Seq = CRCARDS.CC_Seq AND
+         POLCOM.Acc_PIN = CRCARDS.PIN THEN DO: 
+         MESSAGE "Policy no: " + POLCOM.Product + "/" + 
+                   TRIM(STRING(POLCOM.Policy_No)) + chr(10) + chr(10) +
+                   "is Linked to Selected Card - Cannot be Stopped".
+         ASSIGN CrCARDs.CC_STOPPED = NO.
+         RETURN NO-APPLY.
+        END.
+      END.
+   END.
+   IF CCARDSP.GnrCardNo OR 
+      CRCARDS.SnaCard THEN DO:
+      ASSIGN LI_Serial = 0
+             LL_Work = True.
+      IF LC_Action = "Add" THEN DO:
+         FIND CCARDSP WHERE CCARDSP.CC_ID = CRCARDS.CC_ID 
+                         EXCLUSIVE-LOCK NO-ERROR.
+         IF NOT AVAILABLE CCARDSP THEN
+            {incl\MsgERR.i "C3006"}
+         ELSE LI_Serial = CCARDSP.Card_Serial.
+      END.
+      IF CCARDSP.BankAccDet THEN DO:
+         ASSIGN LC_Program = "acc\cards\GnrCr" + CRCARDS.CC_ID + 
+                            (IF GL_Develop THEN ".p" ELSE ".r")
+                LC_WORK    = CRCARDS.CC_NO.
+         IF SEARCH(LC_Program) <> ? THEN DO:
+            RUN VALUE(LC_Program) 
+                     (LC_Action,
+                      CCARDSP.CC_Our_No,
+                      CRCARDS.CC_BDLNo,
+                      CRCARDS.CC_BranchNo,
+                      LI_Serial,
+                      INPUT-OUTPUT LC_WORK)
+                   NO-ERROR.
+            IF RETURN-VALUE <> "" THEN RETURN "ERROR".
+         END.
+         ELSE DO:
+            LL_Work = False.
+         END.
+      END.
+      ELSE DO:
+         ASSIGN LC_Program = "acc\cards\GnrCr" + CRCARDS.CC_ID + 
+                            (IF GL_Develop THEN ".p" ELSE ".r")
+                LC_WORK    = CRCARDS.CC_NO.
+         IF SEARCH(LC_Program) <> ? THEN DO:
+            RUN VALUE(LC_Program) 
+                     (LC_Action,
+                      LI_Serial,
+                      INPUT-OUTPUT LC_WORK)
+                   NO-ERROR.
+            IF RETURN-VALUE <> "" THEN RETURN "ERROR".
+         END.
+         ELSE DO:
+            LL_Work = False.
+         END.
+      END.
+      IF NOT LL_Work THEN DO:
+         MESSAGE "Card Provider: " + CRCARDS.CC_ID + " Generator Routine" SKIP
+                 " was not found - Please call Data Quest"
+            VIEW-AS ALERT-BOX ERROR
+              IN WINDOW MAIN-WIN.
+         RETURN "ERROR".
+      END.
+      IF NOT ERROR-STATUS:ERROR THEN DO:
+         ASSIGN CRCARDS.CC_NO = LC_WORK
+                CRCARDS.CC_NO:SCREEN-VALUE = LC_WORK.
+         IF LC_Action = "Add" THEN DO:
+            ASSIGN CCARDSP.Card_Serial = LI_Serial + 1.
+            FIND CCARDSP WHERE CCARDSP.CC_ID = CRCARDS.CC_ID NO-LOCK NO-ERROR.
+         END.
+      END.
+      ELSE DO:
+         MESSAGE "Error Running " + LC_Program SKIP
+                 "Please call Data Quest"
+            VIEW-AS ALERT-BOX ERROR
+              IN WINDOW MAIN-WIN.
+         RETURN "ERROR".
+      END.
+   END.       
+   ELSE DO:
+      LC_Work = REPLACE(CRCARDS.CC_NO,"-", "").
+      IF TRIM(LC_Work) = "" THEN DO:
+         {incl\Message.i "CC0001"}
+         APPLY "ENTRY" TO CRCARDS.CC_NO.
+         RETURN "ERROR".
+      END.
+      IF CRCARDS.CC_EXPIRY = ? THEN DO:
+         IF SUBSTR(CRCARDS.CC_ID,1,1) <> "_" AND
+            INDEX(CCARDSP.OtherData,"GetCC") = 0 THEN DO:
+            {incl\Message.i "CC0002"}
+            APPLY "ENTRY" TO CRCARDS.CC_Expiry.
+            RETURN "ERROR".
+         END.
+      END.
+      IF LC_ACTION = "Add" AND 
+         SUBSTR(CRCARDS.CC_ID,1,1) <> "_" AND
+         CRCARDS.CC_Expiry <= TODAY THEN DO:
+         {incl\Message.i "CC0004"}
+         APPLY "ENTRY" TO CRCARDS.CC_Expiry.
+         RETURN "ERROR".
+      END.
+   END.
+END.

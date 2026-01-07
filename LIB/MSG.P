@@ -1,0 +1,86 @@
+/* =======================================================================
+      FILE: lib\msg.p
+   PURPOSE: Generates a Frame that contains a rectangle and a selection-list
+            to display a given message calculating the width and height of
+            each of these widgets and generating the correct message box.
+            
+PARAMETERS: win-handle      Input           Handle of the Window
+            msg             Input           Message to be displayed
+            fnt             Input           Font of the message
+            colr            Input           Color of the message
+            w-h             Output          Widget Handle of the 
+                                            selection-list that displays
+                                            the message                                                
+            f-h             Output          Frame Handle
+            
+    AUTHOR: Chadi Safa
+      DATE: July 31, 1996
+==========================================================================*/
+define input parameter win-handle as widget-handle NO-UNDO.
+define input parameter msg as char NO-UNDO. 
+define input parameter fnt as integer NO-UNDO.
+define input parameter colr as integer NO-UNDO.
+define output parameter w-h as widget-handle NO-UNDO.  
+define output parameter f-h as widget-handle NO-UNDO.  
+/* ----------------------------------------------------- */
+def var r as widget-handle NO-UNDO.
+DEFINE VAR lins AS int NO-UNDO. 
+DEFINE VAR chars AS int initial 10 NO-UNDO.
+def var big as char NO-UNDO. 
+def var i as int NO-UNDO.  
+define frame xxx with overlay  top-only.
+
+if lins < num-entries(msg) then lins = num-entries(msg).
+do i = 1 to num-entries(msg):
+   if chars < length(entry(i,msg)) then 
+   do:
+     assign chars = length(entry(i,msg)) 
+            big   = entry(i,msg).
+   end.
+end.  
+chars = chars + 1.
+assign frame xxx:height-pixels    = lins  * font-table:get-text-height-pixels (fnt) + 5
+       frame xxx:height-chars     = if frame xxx:height-chars < win-handle:height-chars then 
+                                           frame xxx:height-chars else win-handle:height-chars
+       frame xxx:width-pixels     = chars * font-table:get-text-width-pixels ("0",fnt)
+       frame xxx:width-chars      = if frame xxx:width-chars < win-handle:width-chars then 
+                                           frame xxx:width-chars else win-handle:width-chars
+       frame xxx:width-pixels     = if frame xxx:width-pixels + 10 >= win-handle:width-pixels 
+                                    then win-handle:width-pixels else frame xxx:width-pixels + 10
+       frame xxx:height-pixels    = if frame xxx:height-pixels + 10 >= win-handle:height-pixels 
+                                    then win-handle:height-pixels else frame xxx:height-pixels + 10
+       frame xxx:parent           = win-handle:handle
+       current-window                 = win-handle:handle
+       f-h                            = frame xxx:handle
+       frame xxx:private-data     = "x"
+       frame xxx:bgcolor          = colr.   
+assign
+       frame xxx:COLUMN           = if ((win-handle:width  - frame xxx:width-chars  + 0.5) / 2) >= 0
+                                        then ((win-handle:width  - frame xxx:width-chars  + 0.5) / 2)
+                                        else (1) 
+       frame xxx:ROW              = if ((win-handle:height   - frame xxx:height-chars + 1.5) / 2) >= 0
+                                        then ((win-handle:height - frame xxx:height-chars + 1.5) / 2)  
+                                        else (1) no-error.       
+create rectangle r assign 
+       x                    = 1
+       y                    = 1
+       height-pixels        = frame xxx:height-pixels - 4
+       width-pixels         = frame xxx:width-pixels  - 4
+       edge-pixels          = 2  
+       graphic-edge         = yes
+       fgcolor              = 9
+       frame                = frame xxx:handle
+       filled               = no.
+       
+create selection-list w-h assign
+       list-items           = msg                       
+       scrollbar-vertical   = no
+       scrollbar-horizontal = no
+       font                 = fnt                            
+       y                    = 3
+       x                    = 3
+       height-pixels        = frame xxx:height-pixels - 8
+       width-pixels         = frame xxx:width-pixels  - 8
+       frame                = frame xxx:handle.
+
+view frame xxx .

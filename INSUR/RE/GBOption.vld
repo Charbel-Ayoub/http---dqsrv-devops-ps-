@@ -1,0 +1,15 @@
+/* File: insur\re\GBOption.vld */
+
+ASSIGN LL_Work = yes.
+IF GBENEFIT.GB_SIBase = "S" AND
+   GBOPTION.GB_NbrWeeks = 0 THEN DO:
+   MESSAGE "Total #Indemnity Weeks cannot be 0."
+      VIEW-AS ALERT-BOX ERROR.
+      LL_Work = no.
+END.
+/* If any error exists then Return ERROR */
+IF NOT LL_WORK THEN DO:
+   RETURN "ERROR".
+END.
+
+/* eof insur\re\GBOption.vld */

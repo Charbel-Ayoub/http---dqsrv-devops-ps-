@@ -1,0 +1,21 @@
+/* File: hospital.VLD               
+*/
+
+  IF (HOSPCONT.PERIOD_DAYS[1] = 0 
+      AND HOSPCONT.PERIOD_RATE[1] > 0) OR
+     (HOSPCONT.PERIOD_DAYS[1] > 0 
+      AND HOSPCONT.PERIOD_RATE[1] = 0) THEN DO:
+     MESSAGE "Discrepancy between Early Discount #Days and Rate!" SKIP(1)
+        VIEW-AS ALERT-BOX ERROR.
+     APPLY "ENTRY" TO HOSPCONT.Period_Rate[1].
+     RETURN "ERROR".
+  END.
+
+   IF HOSPCONT.PF_Payment = "1" AND
+      NOT HOSPITAL.MedComCheck THEN DO:
+      MESSAGE "Discrepancy in Settlement of Professiona Fees," SKIP
+              "between Hospital Record and Contract!" SKIP(1)
+         VIEW-AS ALERT-BOX ERROR.
+      APPLY "ENTRY" TO HOSPCONT.PF_Payment.
+      RETURN "ERROR".
+   END.

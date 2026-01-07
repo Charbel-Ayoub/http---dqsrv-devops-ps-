@@ -1,0 +1,107 @@
+/*---------------------------------------------------------------------
+         File: insur\prod\alp\bonds\bonds.msc
+----------------------------------------------------------------------*/
+
+/*  BEFORE the MAIN ----------------------------------*/
+PROCEDURE MAIN-START-CODE:
+
+END PROCEDURE.
+
+/*  BEFORE Running Enable_UI in the MAIN-BLOCK -------*/
+PROCEDURE BEFORE-ENABLE_UI:
+DO WITH FRAME MAIN-FRAME:
+    RUN LIB\GETPARAM.P("_SYSTEM.INI","_SYSTEM-ACCESS", OUTPUT LC_WORK).
+    IF RETURN-VALUE = "ERROR" THEN RETURN "ERROR".
+    assign LL_ACCSS = (LC_WORK = "YES" OR LC_WORK = "TRUE").
+    assign LC_Months  = {incl\Months.i}
+           LD_To      = TODAY.
+           /*CB_Months:LIST-ITEMS = LC_Months.*/           
+    /*RUN GET_DATES.*/
+    IF RETURN-VALUE <> "" THEN RETURN "ERROR".
+END.
+END PROCEDURE.
+
+/*  AFTER Running Enable_UI in the MAIN-BLOCK --------*/
+PROCEDURE AFTER-ENABLE_UI:
+DO WITH FRAME MAIN-FRAME:
+   /*RUN FILL_CB.*/
+   /*RUN OPEN_QUERY.*/
+END.
+END PROCEDURE.
+
+
+/*  BEFORE DISPLAYING &LIST-1 IN MAIN-FRAME ----------*/
+PROCEDURE PRE-MAIN-DISPLAY:
+DO WITH FRAME MAIN-FRAME:
+/*
+    IF AVAILABLE T-POLCOM THEN DO:
+       RUN LIB\GETAGENT.P  (T-POLCOM.AGT_CODE,NO, OUTPUT LC_AGT).
+       RUN LIB\GETAGENCY.P (T-POLCOM.AgencyNo,NO, OUTPUT LC_Agency).
+       FIND PRODUCT OF T-POLCOM NO-LOCK NO-ERROR.
+       IF AVAIL PRODUCT THEN 
+           ASSIGN LC_PROD:SCREEN-VALUE = PRODUCT.Prod_Desc + " (" + STRING(T-POLCOM.STR_NO) + ")".
+       ASSIGN LC_AGT:SCREEN-VALUE = LC_AGT + "  (" + T-POLCOM.AGT_CODE + ")"
+              LC_Agency:SCREEN-VALUE = LC_Agency + "  (" + STRING(T-POLCOM.AgencyNo) + ")".
+       
+       FIND PERSONS WHERE PERSONS.PIN = T-POLCOM.PIN NO-LOCK NO-ERROR.
+       IF AVAILABLE PERSONS THEN DO:
+          ASSIGN LC_HOLDER:SCREEN-VALUE = PERSONS.Per_title + " " + {INCL\FULLNAME.I}.
+       END.
+       ELSE DO:
+          ASSIGN LC_HOLDER:SCREEN-VALUE = "". 
+       END.
+       FIND I-PERSONS WHERE I-PERSONS.PIN = T-POLCOM.INSPIN NO-LOCK NO-ERROR.
+       IF NOT AVAILABLE I-PERSONS  THEN
+          ASSIGN LC_INSURED:SCREEN-VALUE = "".
+       ELSE DO:
+          RUN LIB\GETPNAME.P (I-PERSONS.PIN, NO, OUTPUT LC_INSURED).
+          ASSIGN LC_INSURED:SCREEN-VALUE = PERSONS.Per_title + " " + LC_INSURED.
+       END.
+    END.
+ */   
+END.
+
+END PROCEDURE.
+
+/*  AFTER MOVE IN MAIN-UPDATE-FRAME ------------------*/
+PROCEDURE MAIN-AFTER-MOVE:
+
+END PROCEDURE.
+
+/*  BEFORE ADDING a MAIN -----------------------------*/
+PROCEDURE MAIN-PRE-ADD:
+
+END PROCEDURE.
+
+/*  AFTER  ADDING a MAIN -----------------------------*/
+PROCEDURE MAIN-AFTER-ADD:
+
+END PROCEDURE.
+
+/*  BEFORE EDITING a MAIN ----------------------------*/
+PROCEDURE MAIN-PRE-EDIT:
+
+END PROCEDURE.
+
+/*  AFTER  EDITING a MAIN ----------------------------*/
+PROCEDURE MAIN-AFTER-EDIT:
+
+END PROCEDURE.
+
+/*  BEFORE DELETING a MAIN ---------------------------*/
+PROCEDURE MAIN-PRE-DELETE:
+
+END PROCEDURE.
+
+/*  AFTER  DELETING a MAIN----------------------------*/
+PROCEDURE MAIN-AFTER-DELETE:
+
+END PROCEDURE.
+
+
+/*  BEFORE CLOSING THIS-PROCEDURE --------------------*/
+PROCEDURE MAIN-CLOSE-CODE:
+
+END PROCEDURE.
+
+/* EOF */

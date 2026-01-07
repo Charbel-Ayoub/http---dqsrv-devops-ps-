@@ -1,0 +1,22 @@
+/*
+ * lib/LastDate.p
+ *
+ * Function: Returns a Date with the Last day of Month
+ *
+ * INPUT PR_Month: Integer
+ * INPUT PR_Year : Integer
+ * OUPUT PR_Date : Date
+ *
+*/
+DEF INPUT  PARAMETER PR_Month    AS INT  NO-UNDO.
+DEF INPUT  PARAMETER PR_Year     AS INT  NO-UNDO.
+DEF OUTPUT PARAMETER PR_Date     AS DATE NO-UNDO.
+DEF VAR    LI_Last_Day           AS INT  NO-UNDO.
+
+IF PR_Month >= 1 AND PR_Month <= 12 AND PR_Year > 0 THEN DO:
+   ASSIGN LI_Last_Day = INTEGER(ENTRY(PR_Month,"31,28,31,30,31,30,31,31,30,31,30,31")).
+   IF PR_Month = 2 AND PR_Year MOD 4 = 0
+      THEN ASSIGN LI_Last_Day = LI_Last_Day + 1.
+   ASSIGN PR_Date = DATE(PR_Month,LI_Last_Day,PR_Year).
+END.
+RETURN.

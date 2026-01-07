@@ -1,0 +1,120 @@
+/*---------------------------------------------------------------------
+     TEMPLATE: TBLMAINT.W
+       AUTHOR: DATA QUEST - Nabil J. Salloum
+         DATE: October 11, 1995.
+
+         File: acc\ap\invoices.msc                
+----------------------------------------------------------------------*/
+
+/*  BEFORE the MAIN ----------------------------------*/
+PROCEDURE MAIN-START-CODE:
+
+END PROCEDURE.
+
+/*  BEFORE Running Enable_UI in the MAIN-BLOCK -------*/
+PROCEDURE BEFORE-ENABLE_UI:
+
+END PROCEDURE.
+
+/*  AFTER Running Enable_UI in the MAIN-BLOCK --------*/
+PROCEDURE AFTER-ENABLE_UI:
+
+END PROCEDURE.
+
+/*  BEFORE DISPLAYING &LIST-1 IN MAIN-FRAME ----------*/
+PROCEDURE PRE-MAIN-DISPLAY:
+   RUN lib\GetCYDes.p (INVOICES.Cur_Code, no, OUTPUT LC_CYDesc).
+   ASSIGN LC_CYDesc  = ENTRY(2, LC_CYDesc)
+          LC_GLedger = "".
+   IF INVOICES.PIN_Seq = 0 THEN
+      ASSIGN LC_AcName = "(No Current a/c)".
+   ELSE
+      RUN lib\GetAcNam.p (INVOICES.PIN, INVOICES.PIN_Seq, no, OUTPUT LC_AcName).
+   RUN lib\GetPName.p (INVOICES.PIN, no, OUTPUT LC_PINName).
+   ASSIGN LC_Work = "_INV-REFER-" +  INVOICES.InvType.
+   RUN lib\GetFull.p (LC_Work, INVOICES.ReferCode, "0", no, OUTPUT LC_RefDesc).
+   FIND CODES WHERE CODES.Tbl_Name = LC_Work
+                AND CODES.Code     = INVOICES.ReferCode NO-LOCK NO-ERROR.
+   IF NOT AVAILABLE CODES THEN
+      ASSIGN LC_RefDesc  = "*** Error - Code Not Found ***"
+             LC_DefGLNO  = ""
+             LC_BegGLNO  = "X"
+             LL_FixdGLNO = yes.
+   ELSE 
+      ASSIGN LC_RefDesc  = CODES.Eng_Full
+             LC_DefGLNO  = CODES.Eng_Short
+             LC_BegGLNO  = CODES.Frn_Short
+             LL_FixdGLNO = (CODES.Repl_With = "yes").
+   
+   DO WITH FRAME MAIN-UPDATE-FRAME:
+   ASSIGN LL_BackDated:SENSITIVE = FALSE
+          LL_BackDated:CHECKED   = IF Invoices.Station_No = LI_BackDatedStno THEN TRUE
+                                      ELSE FALSE.                          
+   
+   END.
+RETURN "".   
+END PROCEDURE.
+
+/*  AFTER MOVE IN MAIN-UPDATE-FRAME ------------------*/
+PROCEDURE MAIN-AFTER-MOVE:
+   RUN PRE-MAIN-DISPLAY.
+END PROCEDURE.
+
+/*  BEFORE ADDING a MAIN -----------------------------*/
+PROCEDURE MAIN-PRE-ADD:
+ 
+DO WITH FRAME MAIN-UPDATE-FRAME:
+   ASSIGN LL_BackDated:CHECKED   = FALSE
+          LL_BackDated:SENSITIVE = TRUE
+          Invoices.Station_No = INT(GC_Station).
+END.
+
+END PROCEDURE.
+
+/*  AFTER  ADDING a MAIN -----------------------------*/
+PROCEDURE MAIN-AFTER-ADD:   
+   ASSIGN LL_Pending  = yes
+          LI_PIN      = INVOICES.PIN
+          LI_FromPIN  = INVOICES.PIN
+          LI_ToPIN    = INVOICES.PIN
+          LC_Type     = INVOICES.InvType
+          LC_FromType = INVOICES.InvType
+          LC_ToType   = INVOICES.InvType.
+END PROCEDURE.
+
+/*  BEFORE EDITING a MAIN ----------------------------*/
+PROCEDURE MAIN-PRE-EDIT:
+DO WITH FRAME MAIN-UPDATE-FRAME:
+   ASSIGN LL_BackDated:SENSITIVE = TRUE.
+   RUN SetFrame.
+   ASSIGN ITEMS-BRW:SENSITIVE = yes.
+END.
+RETURN "".
+END PROCEDURE.
+
+/*  AFTER  EDITING a MAIN ----------------------------*/
+PROCEDURE MAIN-AFTER-EDIT:
+
+END PROCEDURE.
+
+/*  BEFORE DELETING a MAIN ---------------------------*/
+PROCEDURE MAIN-PRE-DELETE:
+  FOR EACH INVDET WHERE INVDET.ReferCode = INVOICES.ReferCode
+                    AND INVDET.SerialNo  = INVOICES.SerialNo:
+      DELETE INVDET.
+  END.
+  RETURN "".
+END PROCEDURE.
+
+/*  AFTER  DELETING a MAIN----------------------------*/
+PROCEDURE MAIN-AFTER-DELETE:
+
+END PROCEDURE.
+
+
+/*  BEFORE CLOSING THIS-PROCEDURE --------------------*/
+PROCEDURE MAIN-CLOSE-CODE:
+
+END PROCEDURE.
+
+/* EOF */

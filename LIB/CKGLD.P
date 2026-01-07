@@ -1,0 +1,39 @@
+/* =======================================================================
+      FILE: lib\CKGLD.p
+   PURPOSE: Compute the check digit of a G/L No.
+    AUTHOR: E. Bitar
+==========================================================================*/
+DEF INPUT-OUTPUT PARAMETER PI_GLNO AS INT NO-UNDO.
+
+DEF VAR li-pin      AS INT  FORMAT "9999999"     NO-UNDO.
+DEF VAR li-pinr     AS INT  FORMAT "9" extent 7  NO-UNDO.
+DEF VAR li-ckd      AS INT  FORMAT "9"           NO-UNDO.
+DEF VAR li-ckdisp   AS CHAR FORMAT "9999999"     NO-UNDO.
+DEF VAR li-sum      AS INT FORMAT "99" initial 0 NO-UNDO.
+DEF VAR li-zone     AS INT FORMAT "99" initial 0 NO-UNDO.
+DEF VAR li-sumr     AS INT FORMAT "9" extent 2   NO-UNDO.
+DEF VAR i           AS INT FORMAT "9"            NO-UNDO.
+DEF VAR j           AS INT FORMAT "9"            NO-UNDO.
+
+li-pin = PI_GLNO.
+DO i = 1 TO 7:  
+  li-pinr[i] = INT(SUBSTRING(STRING(li-pin, "9999999"), i, 1)).
+END.
+DO i = 1 TO 7 BY 2:  
+  li-zone = li-pinr[i] * 2.
+  DO j = 1 TO 2:  
+     li-sumr[j] = INT(SUBSTRING(STRING(li-zone, "99"), j, 1)). 
+  END.
+  li-sum = li-sum + li-sumr[1] + li-sumr[2]. 
+END.
+ASSIGN li-sum       = li-sum + li-pinr[2]
+       li-sum       = li-sum + li-pinr[4]
+       li-sum       = li-sum + li-pinr[6]
+       li-sumr[2]   = int(substring(string(li-sum,"99"),2,1))
+       li-ckd       = 10 - li-sumr[2].   
+IF li-ckd = 10 THEN li-ckd = 0.
+PI_GLNO = INT(STRING(li-pin, "9999999") + STRING(li-ckd, "9")).
+
+RETURN "".
+
+/* eof lib\CCKGLD.p */

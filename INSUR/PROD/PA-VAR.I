@@ -1,0 +1,35 @@
+/*   File: insur\prod\PA-VAR.i
+  Purpose: Define PERSONAL ACCIDENT INSURANCE Strategy Parameters 
+
+*/
+
+&GLOBAL-DEFINE BASIC-CY            LC_ACY 
+&GLOBAL-DEFINE TRAVEL-POLICY       LC_ADTRV
+&GLOBAL-DEFINE TPD-RISK            LC_ATPD
+&GLOBAL-DEFINE MXP-RISK            LC_AMXP
+&GLOBAL-DEFINE MAX-PTD-AGE         LD_CXPA
+&GLOBAL-DEFINE MIN-DEATH-SI        LD_MINSI
+&GLOBAL-DEFINE MIN-WINCOME         LD_MINWI
+&GLOBAL-DEFINE MIN-MED-EXP         LD_MINXP
+&GLOBAL-DEFINE WAR-RISK            LC_WAR
+&GLOBAL-DEFINE WAR-DEATH-RATE      LD_WARDR
+&GLOBAL-DEFINE WAR-PTD-RATE        LD_WARPR
+&GLOBAL-DEFINE WAR-MIN-SI          LD_WRMSI
+&GLOBAL-DEFINE WAR-MAX-SI          LD_WRXSI
+    
+DEF {1} SHARED VAR LC_ACY    AS CHAR NO-UNDO. /* Basic Currency Code  D  */
+DEF {1} SHARED VAR LC_ADTRV  AS CHAR NO-UNDO. /* Travel Policy?          */
+DEF {1} SHARED VAR LC_ATPD   AS CHAR NO-UNDO. /* TPD Applicable?         */
+DEF {1} SHARED VAR LC_AMXP   AS CHAR NO-UNDO. /* W/Income Applicable?    */
+DEF {1} SHARED VAR LD_CXPA   AS DEC  NO-UNDO. /* Max. PTD Cover Age   D  */
+DEF {1} SHARED VAR LD_MINSI  AS DEC  NO-UNDO. /* Minimum Death SI     D  */
+DEF {1} SHARED VAR LD_MINWI  AS DEC  NO-UNDO. /* Minimum W/Income     D  */
+DEF {1} SHARED VAR LD_MINXP  AS DEC  NO-UNDO. /* Minimum Med.Exp.     D  */
+DEF {1} SHARED VAR LC_WAR    AS CHAR NO-UNDO. /* War Risk Applicable? CB */
+DEF {1} SHARED VAR LD_WARDR  AS DEC  NO-UNDO. /* War Death Rate /mil  D  */
+DEF {1} SHARED VAR LD_WARPR  AS DEC  NO-UNDO. /* War PTD Rate /mil    D  */
+DEF {1} SHARED VAR LD_WRMSI  AS DEC  NO-UNDO. /* War Minimum SI       D  */
+DEF {1} SHARED VAR LD_WRXSI  AS DEC  NO-UNDO. /* War Maximum SI       D  */
+
+/* eof insur\prod\PA-var.i */
+

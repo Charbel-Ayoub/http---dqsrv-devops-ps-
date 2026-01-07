@@ -1,0 +1,137 @@
+/*---------------------------------------------------------------------
+     TEMPLATE: TBLMAINT.W
+       AUTHOR: DATA QUEST - Nabil J. Salloum
+         DATE: October 11, 1995.
+
+         File: root\BlackLst.msc
+      Purpose: Special processing for Black List Records.
+----------------------------------------------------------------------*/
+
+/*  BEFORE the MAIN ----------------------------------*/
+PROCEDURE MAIN-START-CODE:
+
+END PROCEDURE.
+
+/*  BEFORE Running Enable_UI in the MAIN-BLOCK -------*/
+PROCEDURE BEFORE-ENABLE_UI:
+
+END PROCEDURE.
+
+/*  AFTER Running Enable_UI in the MAIN-BLOCK --------*/
+PROCEDURE AFTER-ENABLE_UI:
+
+RUN lib\CanDoIt.p  ("BlackList", "SHOW-COMMENTS", OUTPUT LL_ShowCom).
+IF NOT LL_ShowCom THEN DO:
+   LC_Comments:hidden   in frame main-frame  = true .   
+END. 
+
+
+
+END PROCEDURE.
+
+/*  BEFORE DISPLAYING &LIST-1 IN MAIN-FRAME ----------*/
+PROCEDURE PRE-MAIN-DISPLAY:
+
+END PROCEDURE.
+
+/*  BEFORE ADDING a MAIN -----------------------------*/
+PROCEDURE MAIN-PRE-ADD:
+DO WITH FRAME MAIN-FRAME:
+   ASSIGN BLACKLST.PIN = LI_PIN
+          BLACKLST.User_No = GI_UserNo
+          BLACKLST.Rec_Status = "1"
+          LC_Comments = ""
+          LC_Comments:screen-value = ""  
+          LC_Comments:READ-ONLY = no.
+   IF INDEX("MF", PERSONS.Gender) = 0 THEN
+      BLACKLST.Src_Type:DISABLE("Health").
+END.
+RETURN "".
+END PROCEDURE.
+
+/*  AFTER  ADDING a MAIN -----------------------------*/
+PROCEDURE MAIN-AFTER-ADD:
+DO WITH FRAME MAIN-FRAME:
+   RUN MAIN-AFTER-EDIT.
+   IF RETURN-VALUE <> "" THEN RETURN "ERROR".
+END.
+RETURN "".
+END PROCEDURE.
+
+/*  BEFORE EDITING a MAIN ----------------------------*/
+PROCEDURE MAIN-PRE-EDIT:
+DO WITH FRAME MAIN-FRAME:
+   ASSIGN LC_Comments = BLACKLST.Comments   
+          LC_Comments:screen-value = BLACKLST.Comments   
+          LC_Comments:READ-ONLY = no
+          LC_OLD_Rec_Stat = BLACKLST.Rec_stat
+          LC_OLD_Source   = BLACKLST.Source
+          LC_OLD_Comments = BLACKLST.Comments .
+   IF INDEX("MF", PERSONS.Gender) = 0 THEN
+      BLACKLST.Src_Type:DISABLE("Health").
+END.
+RETURN "".
+END PROCEDURE.
+
+/*  AFTER  EDITING a MAIN ----------------------------*/
+PROCEDURE MAIN-AFTER-EDIT:
+DO WITH FRAME MAIN-FRAME:
+   ASSIGN BLACKLST.User_No  = GI_UserNo
+          BLACKLST.COmments = LC_Comments .
+   RUN UpdateStatus.
+   IF RETURN-VALUE <> "" THEN RETURN "ERROR".
+END.
+RETURN "".
+END PROCEDURE.
+
+/*  BEFORE DELETING a MAIN ---------------------------*/
+PROCEDURE MAIN-PRE-DELETE:
+END PROCEDURE.
+
+/*  AFTER  DELETING a MAIN----------------------------*/
+PROCEDURE MAIN-AFTER-DELETE:
+DO WITH FRAME MAIN-FRAME:
+   RUN UpdateStatus.
+   IF RETURN-VALUE <> "" THEN RETURN "ERROR".
+END.
+RETURN "".
+END PROCEDURE.
+
+
+/*  BEFORE CLOSING THIS-PROCEDURE --------------------*/
+PROCEDURE MAIN-CLOSE-CODE:
+
+END PROCEDURE.
+
+PROCEDURE UpdateStatus:
+DO WITH FRAME MAIN-FRAME: 
+   FIND B-PERSONS WHERE B-PERSONS.PIN = LI_PIN EXCLUSIVE-LOCK NO-WAIT NO-ERROR.
+   IF NOT AVAILABLE B-PERSONS THEN DO:
+      MESSAGE "Person's Record is Currently Locked by Another User" SKIP(1)
+              "Please try sometimes later" SKIP(1)
+         VIEW-AS ALERT-BOX INFORMATION.
+      RETURN "ERROR".
+   END.
+   IF CAN-FIND(FIRST MAIN-BUFFER WHERE MAIN-BUFFER.PIN = LI_PIN
+                                   AND MAIN-BUFFER.Rec_Status <> "9" NO-LOCK) THEN DO:
+      IF INDEX(PERSONS.Word_index, " #B ") = 0 THEN
+         PERSONS.Word_index = PERSONS.Word_index + " #B".
+   END.
+   ELSE DO:
+      PERSONS.Word_index = REPLACE(PERSONS.Word_index, " #B", "").
+   END.
+   IF INDEX("08",PERSONS.Status_Code) > 0 THEN DO:
+      IF CAN-FIND(FIRST MAIN-BUFFER WHERE MAIN-BUFFER.PIN = LI_PIN
+                                      AND MAIN-BUFFER.Src_Type < "3"
+                                      AND MAIN-BUFFER.Rec_Status <> "9" NO-LOCK) THEN
+         ASSIGN PERSONS.Status_Code = "8"
+                PERSONS.Status_Date = TODAY.
+      ELSE
+         ASSIGN PERSONS.Status_Code = "0"
+                PERSONS.Status_Date = TODAY.
+   END.
+   FIND B-PERSONS WHERE B-PERSONS.PIN = LI_PIN NO-LOCK NO-ERROR.
+END.
+RETURN "".
+END PROCEDURE.
+/* EOF */

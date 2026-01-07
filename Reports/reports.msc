@@ -1,0 +1,97 @@
+/*---------------------------------------------------------------------
+     TEMPLATE: TBLMAINT.W
+       AUTHOR: DATA QUEST - Nabil J. Salloum
+         DATE: October 11, 1995.
+         File: \dqprog\reports\reports.msc
+----------------------------------------------------------------------*/
+
+/*  BEFORE the MAIN ----------------------------------*/
+PROCEDURE MAIN-START-CODE:
+
+END PROCEDURE.
+
+/*  BEFORE Running Enable_UI in the MAIN-BLOCK -------*/
+PROCEDURE BEFORE-ENABLE_UI:
+
+END PROCEDURE.
+
+/*  AFTER Running Enable_UI in the MAIN-BLOCK --------*/
+PROCEDURE AFTER-ENABLE_UI:
+
+END PROCEDURE.
+
+/*  BEFORE DISPLAYING &LIST-1 IN MAIN-FRAME ----------*/
+PROCEDURE PRE-MAIN-DISPLAY:
+
+END PROCEDURE.
+
+/*  AFTER MOVE IN MAIN-UPDATE-FRAME ------------------*/
+PROCEDURE MAIN-AFTER-MOVE:
+
+END PROCEDURE.
+
+/*  BEFORE ADDING a MAIN -----------------------------*/
+PROCEDURE MAIN-PRE-ADD:
+
+END PROCEDURE.
+
+/*  AFTER  ADDING a MAIN -----------------------------*/
+PROCEDURE MAIN-AFTER-ADD:
+   DO ON ENDKEY UNDO, RETURN "ERROR"
+      ON ERROR  UNDO, RETURN "ERROR":
+      CREATE ACCESS.
+      ASSIGN ACCESS.Module       = "Reports-SA"
+             ACCESS.Button       = REPORTS.Rep_Name
+             ACCESS.Button_Desc  = REPORTS.Rep_Desc[1]
+             ACCESS.HideSecurity = REPORTS.HideInHelp
+             ACCESS.Level        = 0
+             ACCESS.Log_Event    = REPORTS.Log_Event
+             ACCESS.Password = ""
+             ACCESS.Units = "*"
+             ACCESS.Users = "*".
+   END.
+RETURN "".
+END PROCEDURE.
+
+/*  BEFORE EDITING a MAIN ----------------------------*/
+PROCEDURE MAIN-PRE-EDIT:
+
+END PROCEDURE.
+
+/*  AFTER  EDITING a MAIN ----------------------------*/
+PROCEDURE MAIN-AFTER-EDIT:
+   FIND ACCESS WHERE ACCESS.Module = "Reports-SA"
+                 AND ACCESS.Button = REPORTS.Rep_Name EXCLUSIVE-LOCK NO-WAIT NO-ERROR.
+   IF NOT AVAILABLE ACCESS THEN DO:
+      RUN MAIN-AFTER-ADD.
+   END.
+   ELSE DO:
+      ASSIGN ACCESS.Button_Desc  = REPORTS.Rep_Desc[1]
+             ACCESS.HideSecurity = REPORTS.HideInHelp
+             ACCESS.Log_Event    = REPORTS.Log_Event.
+      FIND ACCESS WHERE ACCESS.Module = "Reports-SA"
+                    AND ACCESS.Button = REPORTS.Rep_Name NO-LOCK NO-ERROR.
+   END.
+RETURN "".   
+END PROCEDURE.
+
+/*  BEFORE DELETING a MAIN ---------------------------*/
+PROCEDURE MAIN-PRE-DELETE:
+   FIND ACCESS WHERE ACCESS.Module = "Reports-SA"
+                 AND ACCESS.Button = REPORTS.Rep_Name EXCLUSIVE-LOCK NO-WAIT NO-ERROR.
+   IF AVAILABLE ACCESS THEN DELETE ACCESS.
+RETURN "".
+END PROCEDURE.
+
+/*  AFTER  DELETING a MAIN----------------------------*/
+PROCEDURE MAIN-AFTER-DELETE:
+
+END PROCEDURE.
+
+
+/*  BEFORE CLOSING THIS-PROCEDURE --------------------*/
+PROCEDURE MAIN-CLOSE-CODE:
+
+END PROCEDURE.
+
+/* EOF */

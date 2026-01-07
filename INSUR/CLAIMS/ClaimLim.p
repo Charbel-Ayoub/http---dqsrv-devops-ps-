@@ -1,0 +1,20 @@
+/*   File: insur\claims\ClaimLim.p
+  Purpose: Find User Settlement Limit
+*/
+DEF INPUT  PARAMETER PC_User    AS CHAR  NO-UNDO.
+DEF INPUT  PARAMETER PC_Product AS CHAR  NO-UNDO.
+DEF OUTPUT PARAMETER PD_Limit   AS DEC   NO-UNDO.
+
+DEF VAR i      AS INT       NO-UNDO.
+
+ASSIGN PD_Limit = 0.
+FIND CLAIMSTL WHERE CLAIMSTL.StlKey = ENCODE(CAPS(PC_User)) NO-LOCK NO-ERROR.
+IF NOT AVAILABLE CLAIMSTL THEN RETURN "".
+ASSIGN i = LOOKUP(PC_Product, CLAIMSTL.StlProd).
+IF i = 0 THEN
+   ASSIGN PD_Limit = CLAIMSTL.StlAmt.
+ELSE
+   ASSIGN PD_Limit = DECIMAL(ENTRY(i + 1, CLAIMSTL.StlProd)).
+RETURN "".
+
+/* eof insur\claims\ClaimLim.p */

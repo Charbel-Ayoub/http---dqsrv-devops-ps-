@@ -1,0 +1,99 @@
+/*
+   Generate Transaction Letter
+*/
+DEF INPUT PARAMETER     PC_TYPE     AS CHAR     NO-UNDO.
+DEF OUTPUT PARAMETER    PC_LtrRef   AS CHAR     NO-UNDO.
+
+{insur\prod\alp\TRANSACTIONS\ulptrans.i}
+
+&SCOPED-DEFINE LETTER-EQUAL-DLM     "="
+&SCOPED-DEFINE LETTER-SEPAR-DLM     "|"
+
+DEF VAR LC_ULPDETAIL        AS CHAR     NO-UNDO.
+DEF VAR LC_TYPE             AS CHAR     NO-UNDO.
+DEF VAR LC_WORK             AS CHAR     NO-UNDO.
+DEF VAR LC_lang             AS CHAR     NO-UNDO.
+DEF VAR LJ                  AS INT      NO-UNDO.
+DEF VAR LC_DELEM            AS CHAR     NO-UNDO.
+DEF VAR LD_SOP              AS DEC      NO-UNDO.
+{incl\sysvar.i}
+{INCL\DQ-LOOKUP.I}
+
+ASSIGN LC_ULPDETAIL = ""
+       LC_DELEM     = {&LETTER-EQUAL-DLM} + {&LETTER-SEPAR-DLM}.
+
+
+FIND FIRST tt-ulptrans NO-LOCK NO-ERROR.
+IF NOT AVAILABLE tt-ulptrans THEN RETURN "".
+
+FIND polcom WHERE polcom.pol_serno = TT-ULPTRANS.Pol_SerNo  NO-LOCK NO-ERROR.
+IF NOT AVAILABLE POLCOM THEN RETURN "Invalid Trnsaction Record".
+
+FOR EACH tt-ulptrans no-lock:
+    ASSIGN LC_ULPDETAIL = LC_ULPDETAIL + "!" + tt-ULPTRANS.Trn_Type   + "^" 
+                                       + STRING(tt-ULPTRANS.Trn_Fiscal) + "^" 
+                                       + STRING(tt-ULPTRANS.Trn_refer).
+END.
+
+
+ASSIGN LC_TYPE = PC_TYPE
+       LC_lang = "2"
+       LC_WORK = "PC_ULPDETAIL" + {&LETTER-EQUAL-DLM} + LC_ULPDETAIL.
+IF LC_TYPE = "SR" OR LC_TYPE = "RO" OR LC_Type = "EC" /*SH*/ THEN DO:
+    FIND FIRST tt-ulptrans NO-LOCK NO-ERROR.
+    IF NOT AVAILABLE tt-ulptrans THEN RETURN "".
+    ASSIGN LD_SOP = ABS(DEC(DQ-LOOKUP("SOP",TT-ULPTRANS.Surr_out_Acc,"0",LC_DELEM))) - ABS(TT-ULPTRANS.TRN_FEES).
+    
+    LC_WORK = LC_WORK + {&LETTER-SEPAR-DLM} + 
+       "Surrender_Date" + {&LETTER-EQUAL-DLM} + STRING(TT-ULPTRANS.TRN_VDATE)                               + {&LETTER-SEPAR-DLM} + 
+       "SOP"            + {&LETTER-EQUAL-DLM} + STRING(ABS(TT-ULPTRANS.TRN_AMOUNT))                         + {&LETTER-SEPAR-DLM} +        
+       "CASH_VALUE"     + {&LETTER-EQUAL-DLM} + STRING(LD_SOP)                                              + {&LETTER-SEPAR-DLM} +                
+       "APS_amt"        + {&LETTER-EQUAL-DLM} + DQ-LOOKUP("APS",TT-ULPTRANS.Surr_out_Acc,"0",LC_DELEM)      + {&LETTER-SEPAR-DLM} +            
+       "APS_int"        + {&LETTER-EQUAL-DLM} + DQ-LOOKUP("APSInt",TT-ULPTRANS.Surr_out_Acc,"0",LC_DELEM)   + {&LETTER-SEPAR-DLM} +           
+       "Loan_amt"       + {&LETTER-EQUAL-DLM} + DQ-LOOKUP("Loan",TT-ULPTRANS.Surr_out_Acc,"0",LC_DELEM)     + {&LETTER-SEPAR-DLM} +            
+       "Loan_int"       + {&LETTER-EQUAL-DLM} + DQ-LOOKUP("LoanInt",TT-ULPTRANS.Surr_out_Acc,"0",LC_DELEM)  + {&LETTER-SEPAR-DLM} +         
+       "STAMP"          + {&LETTER-EQUAL-DLM} + STRING(TT-ULPTRANS.TRN_FEES)                                + {&LETTER-SEPAR-DLM}.                 
+    /*IF LD_SOP = 0 THEN LC_type = "RO".*/
+END.
+
+IF LC_TYPE = "BT" THEN DO:
+    FIND FIRST tt-ulptrans NO-LOCK NO-ERROR.
+    IF NOT AVAILABLE tt-ulptrans THEN RETURN "".
+    LC_WORK = LC_WORK + {&LETTER-SEPAR-DLM} + 
+       "Booster_Date" + {&LETTER-EQUAL-DLM} + STRING(TT-ULPTRANS.TRN_VDATE)  + {&LETTER-SEPAR-DLM} + 
+       "NET_AMT"      + {&LETTER-EQUAL-DLM} + DQ-LOOKUP("NET_AMT",TT-ULPTRANS.Surr_out_Acc,"0",LC_DELEM) + {&LETTER-SEPAR-DLM} +            
+       "SUBSERNO"     + {&LETTER-EQUAL-DLM} + DQ-LOOKUP("SUBSERNO",TT-ULPTRANS.Surr_out_Acc,"0",LC_DELEM) + {&LETTER-SEPAR-DLM} +            
+       "ACC_AMT"      + {&LETTER-EQUAL-DLM} + DQ-LOOKUP("ACC_AMT",TT-ULPTRANS.Surr_out_Acc,"0",LC_DELEM) + {&LETTER-SEPAR-DLM} +            
+     /**********************************************************Modified**********************************************************/
+       "LC_UL"        + {&LETTER-EQUAL-DLM} + DQ-LOOKUP("LC_UL",TT-ULPTRANS.Surr_out_Acc,"0",LC_DELEM) + {&LETTER-SEPAR-DLM} +            
+       "LD_IntPct"    + {&LETTER-EQUAL-DLM} + DQ-LOOKUP("LD_IntPct",TT-ULPTRANS.Surr_out_Acc,"0",LC_DELEM) + {&LETTER-SEPAR-DLM} + 
+       "LC_fundpct"   + {&LETTER-EQUAL-DLM} + DQ-LOOKUP("cFundsPct",TT-ULPTRANS.Surr_out_Acc,"",LC_DELEM) + {&LETTER-SEPAR-DLM}.  
+    /*****************************************************************************************************************************/
+ 
+END.
+IF LC_TYPE = "UN" THEN DO:
+    FIND FIRST tt-ulptrans NO-LOCK NO-ERROR.
+    IF NOT AVAILABLE tt-ulptrans THEN RETURN "".
+    LC_WORK = LC_WORK  + {&LETTER-SEPAR-DLM} + 
+        "dpndnt_seq"   + {&LETTER-EQUAL-DLM} + DQ-LOOKUP("dpndnt_seq",TT-ULPTRANS.Surr_out_Acc,"0",LC_DELEM) + {&LETTER-SEPAR-DLM} +  
+        "dpndnt_Name"  + {&LETTER-EQUAL-DLM} + DQ-LOOKUP("dpndnt_Name",TT-ULPTRANS.Surr_out_Acc,"0",LC_DELEM) + {&LETTER-SEPAR-DLM} +  
+        "dpndnt_UnivYear" + {&LETTER-EQUAL-DLM} + DQ-LOOKUP("dpndnt_UnivYear",TT-ULPTRANS.Surr_out_Acc,"0",LC_DELEM) + {&LETTER-SEPAR-DLM}.  
+
+END.
+
+RUN INSUR\LETTERS\CREATELETTER.P(LC_TYPE + ","+ LC_Lang,BUFFER POLCOM, lc_work, YES, OUTPUT PC_LtrRef).
+IF RETURN-VALUE <> "" THEN RETURN "ERROR-LETTER".
+
+FOR EACH tt-ulptrans NO-LOCK,
+    EACH ulptrans OF tt-ulptrans:
+    DO LJ = 1 TO NUM-ENTRIES(ULPTRANS.TRN_HDR," "):
+       ASSIGN LC_WORK = TRIM(ENTRY(LJ,ULPTRANS.TRN_HDR," ")).
+       IF LC_WORK BEGINS "#L" THEN DO:
+          ASSIGN ENTRY(LJ,ULPTRANS.TRN_HDR," ") = "  ".
+       END.
+    END.
+    ASSIGN ULPTRANS.TRN_HDR = ULPTRANS.TRN_HDR + " #L" + PC_LtrRef.
+END.
+
+RETURN "".
+

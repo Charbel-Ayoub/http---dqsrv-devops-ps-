@@ -1,0 +1,26 @@
+/* =======================================================================
+      FILE: lib\Proper.p
+   PURPOSE: Turns 1st Character Only to CAPS and
+            Trims between Tokens.
+    AUTHOR: M. Chammas
+==========================================================================*/
+DEF INPUT-OUTPUT PARAMETER P_String AS CHAR NO-UNDO.
+
+DEF VAR i          AS INT  NO-UNDO.
+DEF VAR LC_Token   AS CHAR NO-UNDO.
+DEF VAR LC_String  AS CHAR NO-UNDO.
+
+IF TRIM(P_String) <> "" THEN DO:
+   ASSIGN LC_String = "".
+   DO i = 1 TO NUM-ENTRIES (P_String , " "):
+      IF ENTRY(i, P_String, " ") <> " " 
+         THEN ASSIGN LC_Token   = ENTRY(i, P_String, " ")
+                     LC_String = LC_String + 
+                                 CAPS(SUBSTR(LC_Token, 1, 1)) +
+                                 SUBSTR(LC_Token, 2) + " ".
+   END.
+   P_String = TRIM(LC_String).
+END.
+RETURN "".
+
+/* eof lib\Proper.p */

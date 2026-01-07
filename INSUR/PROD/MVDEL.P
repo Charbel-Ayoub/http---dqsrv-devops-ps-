@@ -1,0 +1,15 @@
+/*   File: insur\prod\MVDel.p
+  Purpose: Delete Motor Vehicule SMA Record
+*/
+
+DEF INPUT PARAMETER PI_PolSerNo AS INT NO-UNDO.
+
+  FIND SMAMVI WHERE SMAMVI.Pol_SerNo = PI_PolSerNo EXCLUSIVE-LOCK NO-ERROR.
+  IF NOT AVAILABLE SMAMVI THEN DO:
+     IF LOCKED SMAMVI THEN RETURN "LOCKED".
+     RETURN "NOT-FOUND".
+  END.
+  DELETE SMAMVI.
+RETURN "".
+
+/* eof insur\prod\MVDel.p */

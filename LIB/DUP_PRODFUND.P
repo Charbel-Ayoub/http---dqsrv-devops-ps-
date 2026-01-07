@@ -1,0 +1,47 @@
+DEF INPUT PARAMETER PC_FRPROD   AS CHAR     NO-UNDO.
+DEF INPUT PARAMETER PC_TOPROD   AS CHAR     NO-UNDO.
+DEF INPUT PARAMETER PI_STRNO    AS INT      NO-UNDO.
+DEF INPUT PARAMETER PI_toSTRNO  AS INT      NO-UNDO.
+
+DEF BUFFER B-PRFIPROF FOR PRFIPROF.
+DEF BUFFER B-PRODFUND FOR PRODFUND.
+
+
+COPYING:
+DO ON ERROR  UNDO, RETURN "ERROR"
+   ON ENDKEY UNDO, RETURN "ERROR"
+   ON STOP   UNDO, RETURN "ERROR":
+    FOR EACH PRODFUND WHERE PRODFUND.Product =  PC_TOPROD
+                        AND PRODFUND.STR_NO  = PI_toSTRNO :
+        DELETE PRODFUND.
+    END.
+    FOR EACH PRFIPROF WHERE PRFIPROF.Product = PC_TOPROD
+                       AND  PRFIPROF.Str_No = PI_toSTRNO :
+        DELETE PRFIPROF.
+    END.
+    FIND prodstr WHERE PRODSTR.Product = PC_FRPROD
+                   AND PRODSTR.Str_No = PI_STRNO NO-LOCK.
+    IF AVAILABLE PRODSTR  THEN DO:
+        /*FOR EACH ALPSTR WHERE ALPSTR.Product = PRODSTR.Product
+                          AND ALPSTR.Str_no  = PRODSTR.Str_No NO-LOCK,
+            EACH ALPARAMS WHERE ALPARAMS.ParamKey = ALPSTR.ParamKey 
+                            AND ALPARAMS.CATEGORY = "f"  
+                            AND ALPARAMS.Order BEGINS  "f" NO-LOCK,*/
+            FOR EACH PRODFUND WHERE PRODFUND.Product = PRODSTR.Product
+                            AND PRODFUND.STR_NO  = PI_STRNO NO-LOCK:
+                CREATE B-PRODFUND.
+                BUFFER-COPY PRODFUND TO B-PRODFUND
+                    ASSIGN B-PRODFUND.Product = PC_TOPROD 
+                           B-PRODFUND.STR_NO  = PI_TOSTRNO  NO-ERROR.
+                IF ERROR-STATUS:ERROR THEN UNDO COPYING, RETURN "ERROR - Could Not Create PRODFUND".
+            END.
+
+            FOR EACH PRFIPROF WHERE PRFIPROF.Product = PRODSTR.Product
+                                AND  PRFIPROF.Str_No = PI_STRNO NO-LOCK:
+                BUFFER-COPY PRFIPROF TO B-PRFIPROF
+                    ASSIGN B-PRFIPROF.Product = PC_TOPROD 
+                           B-PRFIPROF.Str_No = PI_toSTRNO NO-ERROR.
+                IF ERROR-STATUS:ERROR THEN UNDO COPYING, RETURN "ERROR - Could Not Create PRFIPROF".
+            END.
+    END.
+END.

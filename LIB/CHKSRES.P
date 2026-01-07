@@ -1,0 +1,35 @@
+&SCOPED-DEFINE SYS-LIMIT    20
+&SCOPED-DEFINE GDI-LIMIT    20
+&SCOPED-DEFINE USR-LIMIT    20
+DEF VAR LI_SysRes AS INT NO-UNDO.
+DEF VAR LI_GDIRes AS INT NO-UNDO.
+DEF VAR LI_USERes AS INT NO-UNDO.
+
+RUN lib\GetWRes.p (OUTPUT LI_SysRes,
+                           OUTPUT LI_GDIRes,
+                           OUTPUT LI_USERes).
+IF LI_SysRes < {&SYS-LIMIT} THEN DO:
+   MESSAGE "Free System Resources" STRING(LI_SysRes, ">>9%") SKIP
+           "is Less than Limit of" STRING({&SYS-LIMIT}, ">>9%") SKIP(1)
+           "You should Close other Windows or Applications" SKIP
+           "in order to Free Resources!"
+   VIEW-AS ALERT-BOX WARNING.
+   RETURN "ERROR".
+END.
+IF LI_GDIRes < {&GDI-LIMIT} THEN DO:
+   MESSAGE "Free GDI Resources" STRING(LI_GDIRes, ">>9%") SKIP
+           "is Less than Limit of" STRING({&GDI-LIMIT}, ">>9%") SKIP(1)
+           "You should Close other Windows or Applications" SKIP
+           "in order to Free Resources!"
+   VIEW-AS ALERT-BOX WARNING.
+   RETURN "ERROR".
+END.
+IF LI_USeRes < {&USR-LIMIT} THEN DO:
+   MESSAGE "Free USER Resources" STRING(LI_USERes, ">>9%") SKIP
+           "is Less than Limit of" STRING({&USR-LIMIT}, ">>9%") SKIP(1)
+           "You should Close other Windows or Applications" SKIP
+           "in order to Free Resources!"
+   VIEW-AS ALERT-BOX WARNING.
+   RETURN "ERROR".
+END.
+RETURN "".

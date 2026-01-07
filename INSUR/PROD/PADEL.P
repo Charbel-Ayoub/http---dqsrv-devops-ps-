@@ -1,0 +1,15 @@
+/*   File: insur\prod\PADel.p
+  Purpose: Delete Personal Accident SMA Record
+*/
+
+DEF INPUT PARAMETER PI_PolSerNo AS INT NO-UNDO.
+
+  FIND SMAPA WHERE SMAPA.Pol_SerNo = PI_PolSerNo EXCLUSIVE-LOCK NO-ERROR.
+  IF NOT AVAILABLE SMAPA THEN DO:
+     IF LOCKED SMAPA THEN RETURN "LOCKED".
+     RETURN "NOT-FOUND".
+  END.
+  DELETE SMAPA.
+RETURN "".
+
+/* eof insur\prod\PADel.p */

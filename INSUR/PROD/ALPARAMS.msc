@@ -1,0 +1,144 @@
+/*---------------------------------------------------------------------
+  File: Util\ALPARAMS.msc
+----------------------------------------------------------------------*/
+
+/*  BEFORE the MAIN ----------------------------------*/
+PROCEDURE MAIN-START-CODE:
+
+END PROCEDURE.
+
+/*  BEFORE Running Enable_UI in the MAIN-BLOCK -------*/
+PROCEDURE BEFORE-ENABLE_UI:
+
+END PROCEDURE.
+
+/*  AFTER Running Enable_UI in the MAIN-BLOCK --------*/
+PROCEDURE AFTER-ENABLE_UI:
+DO WITH FRAME MAIN-UPDATE-FRAME:
+   run lib\fillcombox.p ("_STRG_PROF",Cb_profil:handle,GC_LANGUAGE).
+   assign {incl\IniCombo.i Cb_profil}.
+end.
+END PROCEDURE.
+
+/*  BEFORE DISPLAYING &LIST-1 IN MAIN-FRAME ----------*/
+PROCEDURE PRE-MAIN-DISPLAY:
+DO WITH FRAME MAIN-UPDATE-FRAME:
+   assign {incl\SetCombo.i ALPARAMS.Profile Cb_profil}
+          Cb_profil:screen-value = Cb_profil
+          LC_Type = ALPARAMS.VarType
+          LC_WORK = ALPARAMS.VarInitial.
+
+   CASE LC_Type:
+        WHEN "Chr" THEN DO:
+             ASSIGN LC_Value  = LC_WORK.
+         END.
+        WHEN "Int" THEN DO:
+             ASSIGN LI_Value  = INTEGER(LC_WORK).
+         END.
+        WHEN "Dec" THEN DO:
+             ASSIGN LD_Value  = DECIMAL(LC_WORK).
+         END.
+        WHEN "Dat" THEN DO:
+             ASSIGN LD_Date   = DATE(LC_WORK).
+         END.
+        WHEN "Log" THEN DO:
+             ASSIGN LL_Value  = (LC_WORK = "yes").
+         END.
+   END CASE.
+   ASSIGN LC_RDESC:SCREEN-VALUE = ""
+          LC_TDESC:SCREEN-VALUE = "".
+   IF ALPARAMS.RELATEDKEY <> 0 THEN DO:
+      find MAIN-BUFFER WHERE MAIN-BUFFER.PARAMKEY = ALPARAMS.RELATEDKEY NO-LOCK NO-ERROR.
+      LC_RDESC:SCREEN-VALUE = (IF AVAILABLE MAIN-BUFFER THEN MAIN-BUFFER.VARDESC ELSE "").
+   END.
+   IF ALPARAMS.TABLEKEY <> 0 THEN DO:
+      find MAIN-BUFFER WHERE MAIN-BUFFER.PARAMKEY = ALPARAMS.TABLEKEY NO-LOCK NO-ERROR.
+      LC_TDESC:SCREEN-VALUE = (IF AVAILABLE MAIN-BUFFER THEN MAIN-BUFFER.VARDESC ELSE "").
+   END.
+   ASSIGN LC_RDESC
+          LC_TDESC.
+END.
+END PROCEDURE.
+
+/*  AFTER MOVE IN MAIN-UPDATE-FRAME ------------------*/
+PROCEDURE MAIN-AFTER-MOVE:
+    RUN PRE-MAIN-DISPLAY.
+END PROCEDURE.
+
+/*  BEFORE ADDING a MAIN -----------------------------*/
+PROCEDURE MAIN-PRE-ADD:
+DO WITH FRAME MAIN-UPDATE-FRAME:
+   ASSIGN {incl\SetCombo.i ALPARAMS.Profile Cb_profil}
+          Cb_profil:screen-value = Cb_profil.
+END.
+   ASSIGN LC_Type   = "Chr"
+          LC_Value = ""
+          LI_Value = 0
+          LD_Value = 0
+          LD_Date  = TODAY
+          LL_Value = no.
+   IF LR_ALP <> ? THEN DO:
+      find b-alparams WHERE RECID(b-alparams) = LR_ALP NO-LOCK NO-ERROR.
+      IF AVAILABLE B-ALPARAMS THEN DO:
+         BUFFER-COPY B-ALPARAMS TO ALPARAMS
+                     ASSIGN ALPARAMS.PARAMKEY = 0.
+         RUN PRE-MAIN-DISPLAY.
+         DO WITH FRAME MAIN-UPDATE-FRAME:
+            assign ALPARAMS.CATEGORY:screen-value = B-ALPARAMS.CATEGORY.
+            APPLY "VALUE-CHANGED" TO ALPARAMS.CATEGORY.
+         END.
+      END.
+      LR_ALP = ?.
+   END.
+END PROCEDURE.
+
+/*  AFTER  ADDING a MAIN -----------------------------*/
+PROCEDURE MAIN-AFTER-ADD:
+  find last b-alparams WHERE b-alparams.ParamKey > 0 NO-LOCK NO-ERROR.
+  IF NOT AVAILABLE B-ALPARAMS THEN ASSIGN ALPARAMS.PARAMKEY = 1.
+                              ELSE ASSIGN ALPARAMS.PARAMKEY = B-ALPARAMS.PARAMKEY + 1.
+  RUN MAIN-AFTER-EDIT.
+END PROCEDURE.
+
+/*  BEFORE EDITING a MAIN ----------------------------*/
+PROCEDURE MAIN-PRE-EDIT:
+
+END PROCEDURE.
+
+/*  AFTER  EDITING a MAIN ----------------------------*/
+PROCEDURE MAIN-AFTER-EDIT:
+   CASE LC_Type:
+        WHEN "Chr" THEN LC_WORK = LC_Value.
+        WHEN "Int" THEN LC_WORK = TRIM(STRING(LI_Value,">>>>>9")).
+        WHEN "Dec" THEN LC_WORK = TRIM(STRING(LD_Value,">>>>>9.99")).
+        WHEN "Dat" THEN LC_WORK = IF LD_Date <> ? THEN STRING(LD_Date, "99/99/9999") ELSE "".
+        WHEN "Log" THEN LC_WORK = (IF LL_Value THEN "yes" ELSE "no").
+   END CASE.
+   assign ALPARAMS.VarType    = LC_Type
+          ALPARAMS.VarInitial = LC_WORK.
+   DO WITH FRAME MAIN-UPDATE-FRAME:
+      ASSIGN {incl\getCombo.i ALPARAMS.Profile Cb_profil}.
+   END.
+END PROCEDURE.
+
+/*  BEFORE DELETING a MAIN ---------------------------*/
+PROCEDURE MAIN-PRE-DELETE:
+  find first b-alparams WHERE b-alparams.relatedKey = alparams.paramkey NO-LOCK NO-ERROR.
+  IF AVAILABLE B-ALPARAMS THEN RETURN "ERROR".
+  find first b-alparams WHERE b-alparams.TABLEKey = alparams.paramkey NO-LOCK NO-ERROR.
+  IF AVAILABLE B-ALPARAMS THEN RETURN "ERROR".
+
+END PROCEDURE.
+
+/*  AFTER  DELETING a MAIN----------------------------*/
+PROCEDURE MAIN-AFTER-DELETE:
+
+END PROCEDURE.
+
+
+/*  BEFORE CLOSING THIS-PROCEDURE --------------------*/
+PROCEDURE MAIN-CLOSE-CODE:
+
+END PROCEDURE.
+
+/* EOF */

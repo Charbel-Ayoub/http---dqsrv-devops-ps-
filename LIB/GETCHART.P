@@ -1,0 +1,24 @@
+/* =======================================================================
+      FILE: lib\GetChart.p
+   PURPOSE: Get G/L Name GIVEN the GL_NO
+    AUTHOR: N. Salloum
+==========================================================================*/
+DEF INPUT  PARAMETER P_GL_NO    LIKE CHART.GL_NO   NO-UNDO.
+DEF INPUT  PARAMETER P_Message  AS LOG             NO-UNDO.
+DEF OUTPUT PARAMETER P_NAME     LIKE CHART.GL_Desc NO-UNDO.
+
+DEF SHARED VAR DQ-LIB1 AS HANDLE NO-UNDO.
+DEF        VAR LC_WORK AS CHAR   NO-UNDO.
+   
+FIND CHART WHERE CHART.GL_NO = P_GL_NO NO-LOCK NO-ERROR.
+IF NOT AVAILABLE CHART THEN DO:
+   P_NAME = "*** ERROR ***".
+   IF P_Message THEN 
+      {\dqprog\incl\Message.i "GL0002"}         /* Chart Not Found */
+   RETURN "ERROR".
+END.
+Assign P_NAME = CHART.GL_Desc.
+   
+RETURN
+
+/* EOF lib\GetChart.p */

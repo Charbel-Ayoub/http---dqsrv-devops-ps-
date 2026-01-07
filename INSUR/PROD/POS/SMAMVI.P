@@ -1,0 +1,554 @@
+DEF INPUT PARAMETER LI_SERNO  AS INT NO-UNDO.
+DEF INPUT PARAMETER LI_SRCPIN AS INT NO-UNDO.
+DEF INPUT PARAMETER LC_TYPE   AS CHAR NO-UNDO.
+
+&SCOPED-DEFINE PRODUCT-TABLE    SMAMVI
+&SCOPED-DEFINE TEMPLATE-KEY     "_$AMI"
+&SCOPED-DEFINE CVR-TPL          "TPL"
+&SCOPED-DEFINE CVR-BI           "MBI"
+&SCOPED-DEFINE CVR-SOS          "SOS"
+&SCOPED-DEFINE CVR-EXT          "SYR"
+&SCOPED-DEFINE CVR-PASSENGERS   "PSG"
+&SCOPED-DEFINE CVR-PASMEDEXP    "PMX"
+&SCOPED-DEFINE CVR-ALL-RISKS    "CMP"
+&SCOPED-DEFINE CVR-FIRE         "FIR"
+&SCOPED-DEFINE CVR-THEFT        "TFT"
+&SCOPED-DEFINE CVR-HOLD-UP      "HLD"
+&SCOPED-DEFINE TO-LIMITS-RATE   (XLD_PolCurRate / XLD_LimCurRate)
+&SCOPED-DEFINE TO-POLICY-RATE   (XLD_LimCurRate / XLD_PolCurRate)
+
+DEF VAR LC_WORK         AS CHAR     NO-UNDO.
+DEF VAR LI_WORK         AS INT      NO-UNDO.
+DEF VAR P_Action        AS CHAR     NO-UNDO INIT "Edit" .
+DEF VAR LC_PINNAME      AS CHAR     NO-UNDO.
+DEF VAR LI_NBRERR       AS INT      NO-UNDO.
+DEF VAR LI_RISKNO       AS INT      NO-UNDO INIT 1.
+DEF VAR LC_MESSAGE      AS CHAR     NO-UNDO.
+DEF VAR CRLF            AS CHAR     NO-UNDO.
+DEF VAR LC_PRODUCT      AS CHAR     NO-UNDO.
+DEF VAR LI_PIN          AS INT      NO-UNDO.
+DEF VAR MATERIAL_BI     AS CHAR     NO-UNDO.
+DEF VAR LD_BISI         AS DEC      NO-UNDO.
+DEF VAR LD_BIPREM       AS DEC      NO-UNDO.
+DEF VAR LD_SumInsured   AS DEC      NO-UNDO.
+DEF VAR LD_PREM         AS DEC      NO-UNDO.
+DEF VAR LC_TPLNotes     AS CHAR     NO-UNDO.
+DEF VAR LC_ARNOTES      AS CHAR     NO-UNDO.
+DEF VAR LD_RATE         AS DEC      NO-UNDO.
+DEF VAR LI_COUNT        AS INT      NO-UNDO.
+DEF VAR lD_RATEBI       AS DEC      NO-UNDO.
+DEF VAR LI_NbrPsg       AS INT      NO-UNDO.
+DEF VAR LL_AccumPIN     AS LOG      NO-UNDO.
+DEF VAR LC_AccumList    AS CHAR     NO-UNDO.
+DEF VAR LD_AccumSAR     AS DEC      NO-UNDO.
+DEF VAR LD_CYConvRate   AS DEC      NO-UNDO.
+DEF VAR LI_ROUNDTO      AS INT      NO-UNDO INIT 2.
+DEF VAR LI_Nbr          AS INT      NO-UNDO. 
+
+DEF VAR nI  AS INT  NO-UNDO.
+DEF VAR nD  AS DEC  NO-UNDO.
+DEF VAR nC  AS CHAR NO-UNDO.
+DEF SHARED VAR LC_OriginalStatus  AS CHAR NO-UNDO.
+
+{INCL\SYSVAR.I}
+{TheCompanyName.i}
+
+FIND SYSENV WHERE SYSENV.Co_No = GC_CoNo NO-LOCK NO-ERROR.
+IF NOT AVAILABLE SYSENV THEN RETURN "SMAMVI -  SYSENV NOT AVAILABLE-POLICY SERIAL NUMBER " +  STRING(LI_SERNO).
+
+FIND POLCOM WHERE POLCOM.POL_SERNO = LI_SERNO NO-ERROR.
+IF NOT AVAILABLE POLCOM  THEN RETURN "SMAMVI - POLCOM RECORD NOT FOUND :SERIAL NUMBER" + STRING(LI_SERNO).
+
+FIND PRODUCT WHERE PRODUCT.PRODUCT = POLCOM.PRODUCT NO-LOCK NO-ERROR.
+IF NOT AVAILABLE PRODUCT  THEN RETURN "SMAMVI - PRODUCT " + POLCOM.PRODUCT  + "DOES NOT EXIST. POLICY SERIAL NUMBER " + 
+    POLCOM.PRODUCT + "\"  + STRING(POLCOM.POLICY_NO).
+
+FIND PRODSTR WHERE PRODSTR.PRODUCT = POLCOM.PRODUCT 
+               AND PRODSTR.STR_NO  = POLCOM.STR_NO NO-LOCK NO-ERROR.
+IF NOT AVAIL PRODSTR  THEN RETURN "SMAMVI -  PRODUCT STRATEGY NOT AVAILABLE " + POLCOM.PRODUCT + "\" + STRING(POLCOM.POLICY_NO).
+
+FIND Currency WHERE Currency.Cur_Code = Polcom.Cur_Code NO-LOCK NO-ERROR. /*celine*/
+IF NOT AVAIL Currency THEN RETURN "Smamvi - Currency Not found " + Polcom.Cur_Code .                                 
+ASSIGN LI_Nbr = CURRENCY.Nbr_Dec. /**/                                     
+         
+{incl\GetProg.i}
+{TheCompanyName.i}
+{INSUR\PROD\{&TheCompanyName}\MVI-VAR.i NEW}
+/*{insur\prod\sna\MVI-VAR.i NEW}        /* Declare MVI Pre-processors & Variables  */*/
+{insur\prod\SMADef.i}    /* Definitions for SMA Programs */ /*contains the fleet vars*/
+{insur\prod\SMAMain.i}
+{insur\prod\SMALIB.i}                     /* SMA Common Library         */
+{insur\prod\SMALIB01.i}                   /* SMA Library #01            */
+
+
+/* VALIDATION*/ 
+
+IF LOOKUP(Gc_Codir,"Fidelity") > 0 THEN DO:
+    ASSIGN  SMAMVI.OccupClass = "0" 
+            SMAMVI.AvgMilage  = "0" .
+END.
+
+IF (SMAMVI.COVERTYPE = "C" AND {&ALL-RISKS-COVER} = "N" )
+     OR (SMAMVI.COVERTYPE = "B" AND {&BI-COVER-ONLY} = "N") THEN DO:
+    RETURN "Cover Type Does not correspond to Product " + polcom.product .
+END.
+
+IF SMAMVI.VehClass = "" THEN
+  RETURN "Vehicle Class Undefined!".
+
+IF SMAMVI.HorsePower <= 0 THEN
+  RETURN "Invalid Horse Power".
+
+IF SMAMVI.YearMade <= 0 THEN
+  RETURN "Invalid Year Built".
+
+IF SMAMVI.CoverType = "C" AND 
+  SMAMVI.MarketValue <= 0 THEN
+  RETURN "Market Value is Mandatory".
+
+IF SMAMVI.VehUsage = "" THEN 
+  RETURN "Vehicle Usage Undefined!".
+
+IF SMAMVI.VehType = "" THEN
+  RETURN "Vehicle Type Undefined!".
+
+IF SMAMVI.NbrSeats <= 0 THEN
+  RETURN "Invalid Nbr of Seats".
+
+IF SMAMVI.TPLCover = ""  AND SMAMVI.COVERTYPE <> "B"  THEN 
+  RETURN "TPL Cover Undefined!".
+IF SMAMVI.PsgrScope = "" THEN 
+    RETURN "Passengers Scope not defined!".
+
+IF SMAMVI.CoverType = "C" AND
+  SMAMVI.DeductCode = "" THEN
+  RETURN "Deductible Undefined!".
+
+IF SMAMVI.CoverType = "C" AND
+  SMAMVI.HoldUp AND 
+  NOT SMAMVI.Theft  THEN
+  RETURN "Hold-Up subject to Theft Cover!".
+
+ASSIGN LI_Work = MAXIMUM((YEAR(POLCOM.Inception) - SMAMVI.YearMade) + 1, 1).
+IF SMAMVI.CoverType = "C" AND
+   LI_Work > {&AR-MAX-VEH-AGE} THEN 
+          RETURN "Car Age exceeds Max.Age".
+IF SMAMVI.BrandName = "" THEN
+    RETURN "Missing Brand Name.".
+IF SMAMVI.PlateNo = "" THEN 
+    RETURN "Missing Plate No.".
+IF SMAMVI.MotorNo = "" THEN
+  RETURN "Missing Motor Serial No.".
+IF SMAMVI.ChassisNo = "" THEN 
+  RETURN "Missing Chassis No.".
+IF SMAMVI.BodyType = "" THEN
+  RETURN "Body type Undefined!".
+
+IF LOOKUP(GC_CoDir,"Medgulf") > 0 THEN DO:
+    RUN FindDuplicate.
+    IF RETURN-VALUE <> "" THEN RETURN RETURN-VALUE.
+END.
+    
+
+LI_WORK = 0 .
+/* END VALIDATION*/ 
+
+ASSIGN Smamvi.Gender = (IF Smamvi.Gender = "F" THEN Smamvi.Gender ELSE "M"). /*celine*/
+IF {&TARIF-BASED} <> "" THEN           /* Tarif Based */
+   ASSIGN {&TPL-BASIC-PREMIUM} = 0.    /* Just in case someone Fucked-up! */
+
+IF POLCOM.CUR_CODE = "01"  THEN LI_ROUNDTO = 0.
+IF POLCOM.CUR_CODE = "01"  OR LOOKUP(Gc_Codir,"Fidelity,SNA") = 0 THEN LI_Nbr = 0.
+
+IF SMAMVI.COVERTYPE = "B"  AND POLCOM.CUR_CODE = "01" THEN
+
+IF SMAMVI.COVERTYPE = "B"  THEN DO:
+ FIND TEMPSTR WHERE TEMPSTR.T-Section = "CUR" NO-ERROR.
+   IF NOT AVAILABLE TEMPSTR THEN 
+      RETURN "SMAMVI - TEMPSTR NOT AVAILABLE FOR SECTION  CUR " + POLCOM.PRODUCT + "\ " + STRING(POLCOM.POLICY_NO).
+   Do Li_COUNT = 1 to NUM-ENTRIES(TEMPSTR.T-CodList):
+      If POLCOM.CUR_CODE = ENTRY(Li_COUNT,TEMPSTR.T-CodList) then Do:
+          lD_RATEBI = INT(ENTRY(Li_COUNT,TEMPSTR.T-ValList)).
+          LEAVE.
+      END.
+   END.
+END.
+
+LD_RATEBI = (IF LD_RATEBI = 0 THEN {&TO-POLICY-RATE} ELSE LD_RATEBI).
+IF   {&ULIMITED-BI-MODE} = "P" THEN  
+   ASSIGN LD_BIPREM  = {&ULIMITED-BI} 
+          LD_BIPREM = ROUND(LD_BIPREM * {&TO-POLICY-RATE}, Li_Nbr).
+ELSE 
+   ASSIGN LD_BIPREM = {&ULIMITED-BI-LOADING} * {&TPL-BASIC-PREMIUM} / 100
+          LD_BIPREM = ROUND(LD_BIPREM * {&TO-POLICY-RATE}, Li_Nbr).
+ASSIGN LD_BIPREM  = (IF SMAMVI.UNLIMITEDBI THEN LD_BIPREM ELSE 0). 
+    IF SMAMVI.TotalPrem <> SMAMVI.TPLPrem   + SMAMVI.PsgrPrem   + 
+                                   SMAMVI.SOSPrem   + SMAMVI.HoldUpPrem + 
+                                   SMAMVI.ExtPrem   + SMAMVI.FirePrem   +
+                                   SMAMVI.TheftPrem + SMAMVI.CmprPrem + Smamvi.UBIPrem THEN DO:
+        MESSAGE "SMAMVI.TotalPrem " SMAMVI.TotalPrem SKIP 
+              "SMAMVI.TPLPrem " SMAMVI.TPLPrem SKIP
+            " SMAMVI.PsgrPrem   "  SMAMVI.PsgrPrem     SKIP  
+            "SMAMVI.SOSPrem " SMAMVI.SOSPrem SKIP
+            " SMAMVI.HoldUpPrem "  SMAMVI.HoldUpPrem   
+              "SMAMVI.ExtPrem  " SMAMVI.ExtPrem   SKIP 
+            " SMAMVI.FirePrem  "  SMAMVI.FirePrem   SKIP
+             "SMAMVI.TheftPrem " SMAMVI.TheftPrem  SKIP 
+              " SMAMVI.CmprPrem  "  SMAMVI.CmprPrem  .
+        RETURN "Error in Motor Premium Calculation!" .
+    END.
+CASE SMAMVI.CoverType:
+    WHEN "T" THEN DO:    /* NOT Comprehensive */
+      /* TPL or BI Cover */
+      ASSIGN LD_SumInsured = SMAMVI.TPLSI
+             LD_Prem       = ROUND(SMAMVI.TPLPrem * {&TO-POLICY-RATE}, Li_Nbr) -  LD_BIPREM
+             LC_TPLNotes   = "0,0,0," .    /* No Deductible */ /*?????????????????????*/
+      RUN SetCover ({&CVR-TPL}, LD_SumInsured, 0, LD_Prem, LC_TPLNotes).
+      IF SMAMVI.UNLIMITEDBI  THEN DO:
+          ASSIGN   /*LD_SumInsured = ROUND(LD_BISI * {&TO-POLICY-RATE}, 0).*/
+              LD_SumInsured = ROUND(SMAMVI.UBISI * {&TO-POLICY-RATE}, 0). 
+          RUN SetCover ({&CVR-BI}, SMAMVI.UBISI, 0, SMAMVI.UBIPREM, "").
+      END.
+    END.
+    WHEN "C" THEN DO:                               /* Comprehensive */
+      /* TPL Cover */
+      ASSIGN LD_SumInsured = SMAMVI.TPLSI
+             LD_Prem       = ROUND(SMAMVI.TPLPrem * {&TO-POLICY-RATE}, Li_Nbr) -  LD_BIPREM
+             LC_TPLNotes   = "0,0,0," .    /* No Deductible */ /*?????????*/
+      RUN SetCover ({&CVR-TPL}, LD_SumInsured, 0, LD_Prem, LC_TPLNotes).
+      /* ALL-RISKS Cover */
+      IF SMAMVI.UNLIMITEDBI  THEN DO:
+         ASSIGN   /*LD_SumInsured = ROUND(LD_BISI * {&TO-POLICY-RATE}, 0).*/
+             LD_SumInsured = ROUND(SMAMVI.UBISI * {&TO-POLICY-RATE}, 0).
+         RUN SetCover ({&CVR-BI}, SMAMVI.UBISI, 0, SMAMVI.UBIPREM, "").
+      END.
+
+      ASSIGN LD_SumInsured = ROUND(SMAMVI.MarketValue * {&TO-POLICY-RATE}, 0)
+             LD_Prem       = ROUND(SMAMVI.CmprPrem    * {&TO-POLICY-RATE}, Li_Nbr)
+             LD_Rate       = ROUND(LD_Prem * 1000 / LD_SumInsured,3).
+      IF SMAMVI.DeductCode = "0" THEN DO:
+         ASSIGN LC_ARNotes = "0,0,0".    /* No Deductible */
+      END.
+      ELSE DO:
+         IF SMAMVI.DeductCode = "T" THEN    /* Total Loss */
+            ASSIGN LC_ARNotes = "2,0," + 
+                     STRING({&DED-TOTAL-LOSS},">9") +   /* Total Loss Deductible */
+                     ",- Total Loss".      /* SMAData */
+         ELSE  /*SHOULD FIND THE VALUE OF DEDUCTIBLE FORM CODES MARIE*/
+            ASSIGN LC_ARNotes = "1,0," + 
+                                (IF LOOKUP(Gc_Codir,"Fidelity") > 0 THEN STRING(Smamvi.DeductAmt)  ELSE "") +
+                     /*REPLACE(CB_Deductible:SCREEN-VALUE,",","") + /* Deductible */ */
+                     ",".      /* SMAData */
+      END.
+      IF LD_Prem > 0 THEN DO:
+        IF SMAMVI.NoDprCvr THEN 
+            RUN SETCOVER("NDP",LD_SumInsured, LD_Rate, LD_Prem, LC_ARNotes).
+        ELSE       
+            RUN SetCover ({&CVR-ALL-RISKS}, LD_SumInsured, LD_Rate, LD_Prem, LC_ARNotes).
+      END.   
+
+      IF SMAMVI.DeductCode = "T" THEN    /* Total Loss */
+         ASSIGN LC_ARNotes = "2," + 
+                  STRING({&DED-TOTAL-LOSS},">9") +   /* Total Loss Deductible */
+                  ",0,- Total Loss".      /* SMAData */
+      ELSE
+         ASSIGN LC_ARNotes = "2," + 
+                  STRING(SMAMVI.FireDed,">9") +   /* Fire Deductible */
+                  ",0,- Deductible " + STRING(SMAMVI.FireDed,">9 %") + " of Vehicule Value".  /* SMAData */
+      {Incl\IsNotCompany.i "Fidelity"}
+          IF SMAMVI.FirePrem > 0 THEN DO:
+             ASSIGN LD_Prem       = ROUND(SMAMVI.FirePrem    * {&TO-POLICY-RATE}, Li_Nbr)
+                    LD_Rate       = ROUND(LD_Prem * 1000 / LD_SumInsured,3).
+             RUN SetCover ({&CVR-FIRE}, LD_SumInsured, LD_Rate, LD_Prem, LC_ARNotes).
+          END.
+          ELSE DO:
+             RUN SetCover ({&CVR-FIRE}, 0, 0, 0, "0,0,0,").
+          END.     
+      &ELSE
+          IF SMAMVI.Fire  THEN DO:
+             ASSIGN LD_Prem       = ROUND(SMAMVI.FirePrem    * {&TO-POLICY-RATE}, LI_Nbr)
+                    LD_Rate       = ROUND(LD_Prem * 1000 / LD_SumInsured,3).
+             RUN SetCover ({&CVR-FIRE}, LD_SumInsured, LD_Rate, LD_Prem, LC_ARNotes).
+          END.
+          ELSE DO:
+             RUN SetCover ({&CVR-FIRE}, 0, 0, 0, "0,0,0,").
+          END.     
+      &ENDIF
+
+      IF SMAMVI.DeductCode = "T" THEN    /* Total Loss */
+         ASSIGN LC_ARNotes = "2," + 
+                  STRING({&DED-TOTAL-LOSS},">9") +   /* Total Loss Deductible */
+                  ",0,- Total Loss".      /* SMAData */
+      ELSE
+         ASSIGN LC_ARNotes = "2," + 
+                  STRING(SMAMVI.THFDed,">9") +   /* Theft / Hold-up Deductible */
+                  ",0,- Deductible " + STRING(SMAMVI.THFDed,">9 %") + " of Vehicule Value".  /* SMAData */
+      
+      IF SMAMVI.Theft THEN DO:
+         ASSIGN LD_Prem  = ROUND(SMAMVI.TheftPrem * {&TO-POLICY-RATE}, Li_Nbr)
+                LD_Rate  = ROUND(LD_Prem * 1000 / LD_SumInsured,3).         
+         RUN SetCover ({&CVR-THEFT}, LD_SumInsured, LD_Rate, LD_Prem, LC_ARNotes).
+      END.
+      ELSE DO:
+         RUN SetCover ({&CVR-THEFT}, 0, 0, 0, "0,0,0,").
+      END.     
+      
+      IF SMAMVI.HoldUp THEN DO:
+         ASSIGN LD_Prem  = ROUND(SMAMVI.HoldUpPrem * {&TO-POLICY-RATE}, Li_Nbr)
+                LD_Rate  = ROUND(LD_Prem * 1000 / LD_SumInsured,3).         
+         RUN SetCover ({&CVR-HOLD-UP}, LD_SumInsured, LD_Rate, LD_Prem, LC_ARNotes).
+      END.
+      ELSE DO:
+         RUN SetCover ({&CVR-HOLD-UP}, 0, 0, 0, "0,0,0,").
+      END. 
+      LC_ARNotes = "".
+      IF SMAMVI.CARREPCVR THEN DO:
+         ASSIGN LD_SumInsured = SMAMVI.CARREPSI
+                LD_Prem  = SMAMVI.CARREPPREM
+                LD_Rate  = ROUND(LD_Prem * 1000 / LD_SumInsured,3).  
+         RUN SetCover ("CRP", LD_SumInsured, LD_Rate, LD_Prem, LC_ARNotes).
+      END.
+      ELSE DO:
+          RUN SetCover ("CRP", 0, 0, 0, "0,0,0,").
+      END. 
+      IF SMAMVI.REGFEECVR THEN DO:
+         ASSIGN LD_SumInsured = SMAMVI.REGFEESI
+                LD_Prem  = SMAMVI.REGFEEPREM
+                LD_Rate  = ROUND(LD_Prem * 1000 / LD_SumInsured,3).  
+        RUN SetCover ("RGF", LD_SumInsured, LD_Rate, LD_Prem, LC_ARNotes).
+      END.
+      ELSE DO:
+        RUN SetCover ("RGF", 0, 0, 0, "0,0,0,").
+      END. 
+    END.
+    WHEN "B" THEN DO:
+        ASSIGN LD_SumInsured  = ROUND(SMAMVI.UBISI / LD_RATEBI, 0) 
+               LD_Prem        = (IF LOOKUP(Gc_Codir,"Fidelity") > 0 THEN ROUND(SMAMVI.UBIPrem / LD_RATEBI, Li_Nbr) ELSE ROUND(SMAMVI.UBIPrem / LD_RATEBI, LI_ROUNDTO))
+               LC_TPLNotes    = ""
+               SMAMVI.TPLSI   = LD_SumInsured
+               SMAMVI.TPLPREM = LD_Prem.
+        RUN SetCover ({&CVR-BI}, SMAMVI.UBISI, 0, SMAMVI.UBIPrem, LC_TPLNotes).
+    END.
+END CASE.
+     
+IF SMAMVI.SOSCover THEN DO:
+  ASSIGN LD_Prem = ROUND(SMAMVI.SOSPrem * {&TO-POLICY-RATE}, Li_Nbr). /*prem ALWAYS = 0*/
+  RUN SetCover ({&CVR-SOS}, LD_Prem * 10, 0, LD_Prem, "0,0,0,- Sum Insured is Not Applicable.").
+END.
+ELSE DO:
+  RUN SetCover ({&CVR-SOS}, 0, 0, 0, "0,0,0,").
+END.     
+
+IF SMAMVI.ExtCover THEN DO:
+  ASSIGN LD_Prem = ROUND(SMAMVI.ExtPrem * {&TO-POLICY-RATE}, Li_Nbr).
+  RUN SetCover ({&CVR-EXT}, 0, 0, LD_Prem, "0,0,0,").
+END.
+ELSE DO:
+  RUN SetCover ({&CVR-EXT}, 0, 0, 0, "0,0,0,").
+END.     
+          
+IF LOOKUP(GC_CoDir,"Medgulf") = 0 THEN DO:
+    IF SMAMVI.PsgrScope <> "1" THEN DO:
+        ASSIGN LD_SumInsured = SMAMVI.PsgrSIVal
+               LI_NbrPsg     = (IF SMAMVI.PsgrScope = "2" 
+                                THEN 1 
+                                ELSE (IF SMAMVI.PsgrScope = "3"
+                                      THEN SMAMVI.NbrSeats
+                                      ELSE (SMAMVI.NbrSeats + 1)))
+               LD_SumInsured = (SMAMVI.PsgrSIVal + SMAMVI.PsgrMXLimit) * LI_NbrPsg.
+    
+        IF (SMAMVI.PsgrMaxMed + SMAMVI.PsgrMaxSI) > 0 THEN
+            ASSIGN LD_SumInsured = MINIMUM(LD_SumInsured, (SMAMVI.PsgrMaxMed + SMAMVI.PsgrMaxSI)).
+    
+        ASSIGN LD_Prem     = ROUND(SMAMVI.PsgrPrem * {&TO-POLICY-RATE}, Li_Nbr)
+               LC_TPLNotes = "0,0,0," +
+                            (IF SMAMVI.PsgrScope = "2" 
+                             THEN "- Driver Only." 
+                             ELSE (IF SMAMVI.PsgrScope = "3" 
+                                   THEN "- " + TRIM(STRING(SMAMVI.NbrSeats, ">>9")) + " Passengers Only."
+                                   ELSE "- Driver + " + TRIM(STRING(SMAMVI.NbrSeats, ">>9")) +
+                                        " Passengers.")) + chr(13) +
+                                        "- Medical Expenses /Person: " + TRIM(STRING(SMAMVI.PsgrMXLimit, ">>>>>>>>9")) + 
+                                        ", Maximum /Claim /Year: " + TRIM(STRING(SMAMVI.PsgrMaxMed,  ">>>>>>>>9")) + chr(13) +
+                                        "- Maximum Death Liability /Claim /Year: "   + TRIM(STRING(SMAMVI.PsgrMaxSI, ">>>>>>>>9")).
+        RUN SetCover ({&CVR-PASSENGERS}, LD_SumInsured, 0, LD_Prem, LC_TPLNotes).
+    END.
+     ELSE DO:
+         RUN SetCover ({&CVR-PASSENGERS}, 0, 0, 0, "0,0,0,").
+     END.     
+END.
+ELSE DO:
+    IF SMAMVI.PsgrPrem > 0 THEN DO:
+        ASSIGN LD_SumInsured = SMAMVI.PsgrSIVal
+               LI_NbrPsg     = (IF SMAMVI.PsgrScope = "2" 
+                                THEN 1 
+                                ELSE (IF SMAMVI.PsgrScope = "3"
+                                      THEN SMAMVI.NbrSeats
+                                      ELSE (SMAMVI.NbrSeats + 1)))
+               LD_SumInsured = (SMAMVI.PsgrSIVal + SMAMVI.PsgrMXLimit) * LI_NbrPsg.
+       
+        IF LD_SumInsured > 0 THEN
+            ASSIGN LD_SumInsured = MINIMUM(LD_SumInsured, (SMAMVI.PsgrMaxMed + SMAMVI.PsgrMaxSI)).
+        
+        ASSIGN LD_Prem  = ROUND(SMAMVI.PsgrPrem * {&TO-POLICY-RATE}, 0)
+               LC_TPLNotes = "0,0,0," +
+                            (IF SMAMVI.PsgrScope = "2" 
+                             THEN "- Driver Only." 
+                             ELSE (IF SMAMVI.PsgrScope = "3" 
+                                   THEN "- " + TRIM(STRING(SMAMVI.NbrSeats, ">>9")) + " Passengers Only."
+                                   ELSE "- Driver + " + TRIM(STRING(SMAMVI.NbrSeats, ">>9")) +
+                                        " Passengers.")) + chr(13) +
+                                        "- Medical Expenses /Person: " + TRIM(STRING(SMAMVI.PsgrMXLimit, ">>>>>>>>9")) + 
+                                        ", Maximum /Claim /Year: " + TRIM(STRING(SMAMVI.PsgrMaxMed,  ">>>>>>>>9")) + chr(13) +
+                                        "- Maximum Death Liability /Claim /Year: "   + TRIM(STRING(SMAMVI.PsgrMaxSI, ">>>>>>>>9")).
+                                 
+        RUN SetCover ({&CVR-PASSENGERS}, SMAMVI.PsgrMaxSI, 0, LD_Prem, LC_TPLNotes).
+        RUN SetCover ({&CVR-PASMEDEXP}, SMAMVI.PsgrMaxMed, 0, 0 , LC_TPLNotes).
+    END.
+    ELSE DO:
+        IF SMAMVI.PsgrMaxMed > 0 THEN
+            RUN SetCover ({&CVR-PASMEDEXP}, SMAMVI.PsgrMaxMed, 0, 0, "0,0,0,").
+    END.     
+END.
+
+LC_Work = (IF SMAMVI.CoverType <> "C" THEN "1" ELSE "2").
+RUN CreateCovers (LC_Work).
+if lookup(Gc_Codir,"AMI,Capital,Medgulf") > 0 then  ASSIGN Smamvi.ManualRating = TRUE.
+/* Update: a) Errors Record      in POLSPCL and
+          b) Beneficiary Clause in POLSPCL */
+
+RUN UpdateError.
+IF RETURN-VALUE = "ERROR" THEN RETURN "ERROR IN UPDATE ERROR".
+/*now validprp*/
+
+RUN VALUE(GETPROGRAM("INSUR\validprp.P",gl_develop)) (BUFFER polcom, BUFFER product, BUFFER prodstr, BUFFER sysenv,
+                 3, TRUE, OUTPUT nI, OUTPUT nD, OUTPUT nC) .
+ASSIGN POLCOM.Status_Code = nC.
+IF nC >= "5" THEN DO:
+  RUN DistributeRisk.
+  /*****/
+  IF RETURN-VALUE = "" THEN DO:
+     RUN CheckCessions.
+     ASSIGN POLCOM.UW_Eval = 5.    /* Very Good */
+     RUN UpdateError.
+  END.
+END.
+
+IF POLCOM.Status_Code = "9" AND LC_Type = "New" AND LOOKUP("POS-NOISSUE",Product.ProductScope) = 0 THEN DO:
+    RUN VALUE(GETPROGRAM("insur\prod\pos\ISSUEPROPOSAL.P",gl_develop)) (POLCOM.POL_SERNO) .
+    IF RETURN-VALUE <> "" THEN RETURN RETURN-VALUE.
+    IF LC_OriginalStatus = "B" THEN DO: /*born dead */
+        RUN VALUE(GetProgram("Insur\Prod\Pos\IssueBornDead.p",GL_Develop))(BUFFER Polcom).
+        IF RETURN-VALUE <> "" THEN RETURN RETURN-VALUE.
+    END.
+END.
+ELSE DO:
+    IF LOOKUP("POS-NOISSUE",Product.ProductScope) > 0 AND LOOKUP(Polcom.STATUS_Code,"5,6,9") > 0 THEN
+        RETURN "".    
+    FIND Codes WHERE Codes.Tbl_Name = "_Pol-Status"
+                 AND Codes.CODE     = Polcom.Status_Code NO-LOCK NO-ERROR.
+    RETURN "Proposal was not issued: " + Codes.Eng_Full.
+END.
+
+RETURN "".
+
+PROCEDURE initialisevariables:
+/* -----------------------------------------------------------
+     Purpose:  Initialise Strategy Variables
+  Parameters:  <none>   
+-------------------------------------------------------------*/
+
+    RUN GetParChar ("ACY",   OUTPUT {&BASIC-CY}          ).  /* Basic Currency Code               */
+    RUN GetParChar ("ATBI",  OUTPUT {&BI-COVER-ONLY}     ).  /* TPL Bodily Injury Only?           */
+    RUN GetParChar ("APSG",  OUTPUT {&ALLOW-PSG-COVER}   ).  /* Allow Passengers Cover?           */
+    RUN GetParDec  ("APSH",  OUTPUT {&PSG-MED-EXP}       ).  /* Passengers Med.Exp. as %SI        */
+    RUN GetParDec  ("APSI",  OUTPUT {&PSG-MAX-LIAB}      ).  /* Passengers Max.Liab./year Death   */
+    RUN GetParDec  ("APSJ",  OUTPUT {&PSG-MAX-LIAB-MX}   ).  /* Passengers Max.Liab./year Med.Exp */
+    RUN GetParChar ("ATBP",  OUTPUT {&TARIF-BASED}       ).  /* TARIF Based                       */
+    RUN GetParDec  ("ATBPR", OUTPUT {&TPL-BASIC-PREMIUM} ).  /* TPL Basic Premium                 */
+    IF {&TARIF-BASED} <> "" THEN           /* Tarif Based */
+       ASSIGN {&TPL-BASIC-PREMIUM} = 0.    /* Just in case someone Fucked-up! */
+    
+    RUN GetParDec  ("ATMP",  OUTPUT {&TPL-MIN-PREMIUM}   ).  /* - TPL Minimum Premium             */
+    RUN GetParChar ("AUB1",  OUTPUT {&ULIMITED-BI-MODE}  ).  /* Unlimited Body Injury MODE P/L    */
+    RUN GetParDec  ("AUBI",  OUTPUT {&ULIMITED-BI}       ).  /* Unlimited Body Injury Premium     */
+    RUN GetParDec  ("AUBL",  OUTPUT {&ULIMITED-BI-LOADING}). /* Unlimited Body Injury Loading%    */
+   /* RUN GetParDec  ("AUBSI", OUTPUT LD_BISI).                /* Body Injury Sum Insured  */   22-03-04 */
+    RUN GetParChar ("ATTBI", OUTPUT  MATERIAL_BI  ).         /* Allow material Damage and BI    */
+    RUN GetParChar ("BSOS",  OUTPUT {&TPL-SOS-COVER}     ).  /* TPL SOS Cover Exists?             */
+    RUN GetParDec  ("BSOSP", OUTPUT {&TPL-SOS-PREMIUM}   ).  /* - TPL SOS Cover Premium           */
+    RUN GetParChar ("BSYR",  OUTPUT {&TPL-EXT-COVER}     ).  /* TPL Syria Cover Exists?             */
+    RUN GetParDec  ("BSYRP", OUTPUT {&TPL-EXT-PREMIUM}   ).  /* - TPL Syria Cover Premium           */
+    RUN GetParChar ("CMP",   OUTPUT {&ALL-RISKS-COVER}   ).  /* Comprehensive Coverage?           */
+    RUN GetParDec  ("CMPA",  OUTPUT {&AR-MAX-VEH-AGE}    ).  /* - Comprehensive Max. Vehicle Age  */
+    RUN GetParDec  ("CMPR",  OUTPUT {&AR-BASIC-RATE}     ).  /* - Comprehensive Basic Rate        */
+    RUN GetParDec  ("CMPRM", OUTPUT {&AR-MIN-PREMIUM}    ).  /* - Comprehensive Minimum Premium   */
+    RUN GetParChar ("CMPS",  OUTPUT {&AR-SOS-COVER}      ).  /* - Comprehensive SOS Cover?        */
+    RUN GetParDec  ("CMPSP", OUTPUT {&AR-SOS-PREMIUM}    ).  /* - Comprehensive SOS Cover Premium */
+    RUN GetParChar ("CMPT",  OUTPUT {&AR-TPL-COVER}      ).  /* - Comprehensive TPL Coverage      */
+    RUN GetParChar ("CMPTB", OUTPUT {&AR-ULIMITED-BI}    ).  /* - Comprehensive Body Injury?      */
+    RUN GetParDec  ("DAFIR", OUTPUT {&FIRE-RATE}         ).  /* - Fire Coverage Basic Rate        */
+    RUN GetParDec  ("DEDFR", OUTPUT {&DED-PCT-FIRE}      ).  /* - Fire Deductible as % of Vehicle */
+    RUN GetParDec  ("DEDPV", OUTPUT {&DED-PCT-VEH}       ).  /* - Theft/Holdup Ded.as %of Vehicle */
+    RUN GetParDec  ("DEDTL", OUTPUT {&DED-TOTAL-LOSS}    ).  /* - Total Loss Ded.as % of Vehicle  */
+    RUN GetParDec  ("DTFTR", OUTPUT {&THEFT-RATE}        ).  /* - Theft Coverage Basic Rate       */
+    RUN GetParDec  ("DTFTS", OUTPUT {&THEFT-MIN-PREM}    ).  /* - Theft Cover Minimum Premium     */
+    RUN GetParDec  ("EHLDR", OUTPUT {&HOLDUP-RATE}       ).  /* - Hold-Up Cover Basic Rate        */
+    RUN GetParDec  ("EHLDS", OUTPUT {&HOLDUP-MIN-PREM}   ).  /* - Hold-Up Cover Minimum Premium   */
+    RUN GetParDec  ("PMXL",  OUTPUT {&CMP-PSG-MED-EXP}   ).  /* - Psgr. Med.Exp. Limit /Head      */
+    RUN GetParDec  ("PMXX",  OUTPUT {&CMP-PSG-MAX-LMX}   ).  /* - Psgr. Max.Med.Exp.Liab. /yr /Cl */
+
+    ASSIGN {&PSG-MAX-LIAB}    = ROUND({&PSG-MAX-LIAB}    * {&TO-POLICY-RATE}, 0)
+           {&PSG-MAX-LIAB-MX} = ROUND({&PSG-MAX-LIAB-MX} * {&TO-POLICY-RATE}, 0)
+           {&CMP-PSG-MED-EXP} = ROUND({&CMP-PSG-MED-EXP} * {&TO-POLICY-RATE}, 0)
+           {&CMP-PSG-MAX-LMX} = ROUND({&CMP-PSG-MAX-LMX} * {&TO-POLICY-RATE}, 0).
+          
+
+RETURN "".
+END PROCEDURE.
+
+PROCEDURE FindDuplicate:
+
+/*------------------------------------------------------------------------------
+  Purpose:     
+------------------------------------------------------------------------------*/
+DEF VAR cIndex          AS CHAR NO-UNDO.
+DEF VAR iNbr            AS INT  NO-UNDO.
+DEF BUFFER B-POLCOM     FOR POLCOM.
+DEF BUFFER B-Smamvi     FOR Smamvi. /*celine*/
+
+ASSIGN cIndex = "$AMI" +
+               " %P" + REPLACE(TRIM(SMAMVI.PlateNo), " ", "") /* +
+               " %D" + STRING((IF SMAMVI.PIN = 0 THEN POLCOM.PIN ELSE SMAMVI.PIN),"99999999")
+               Note: PIN Search was waived based on ADIR Request */
+      iNbr = 0.
+FOR EACH POLSMA WHERE POLSMA.WordIndex CONTAINS cIndex NO-LOCK,
+    EACH B-POLCOM WHERE B-POLCOM.Pol_SerNo = POLSMA.Pol_SerNo NO-LOCK:
+    IF (POLCOM.Product <> B-POLCOM.Product OR POLCOM.Policy_No <>  B-POLCOM.Policy_No)
+       AND INDEX("IAS", B-POLCOM.Status_Code) > 0 THEN DO:
+        FIND B-Smamvi WHERE B-Smamvi.Pol_Serno = B-Polcom.Pol_Serno        /*celine*/
+                        AND B-Smamvi.Sma_No    = 1 NO-LOCK NO-ERROR.
+        IF NOT AVAIL B-Smamvi THEN NEXT .  
+        IF B-Smamvi.CoverType = "B" AND (Smamvi.CoverType   = "T" OR Smamvi.CoverType   = "C") THEN NEXT.
+        IF Smamvi.CoverType   = "B" AND (B-Smamvi.CoverType = "T" OR B-Smamvi.CoverType = "C") THEN NEXT. /*End Celine*/
+        iNbr = iNbr + 1.
+       END.
+END.
+IF iNbr > 0 THEN RETURN "Duplicate Plate Number was found ".
+
+RETURN "".
+END PROCEDURE.
+
+/*Reinsurance*/
+
+{incl\IsCompany.i "FIDELITY"} 
+    {insur\{&TheCompanyName}\DistributeRisk.i}
+    {insur\{&TheCompanyName}\DistributePath.i}
+&Else 
+    {insur\DistributeRisk.i}
+    {insur\DistributePath.i}
+&ENDIF
+{insur\DistPINAccum.i}
+{insur\CheckCessions.i}
+/**************************************************************************/
+

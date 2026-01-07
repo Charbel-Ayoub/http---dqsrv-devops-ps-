@@ -1,0 +1,27 @@
+/* =======================================================================
+      FILE: lib\FndCYDes.p
+   PURPOSE: FIND C/Y Long, Short Description & Nbr.Decimals
+            in a List (Short, Long, #Dec) given the cur_code.
+    AUTHOR: N. Salloum
+==========================================================================*/
+DEF INPUT  PARAMETER P_Cur_Code   LIKE CURRENCY.Cur_Code NO-UNDO.
+DEF INPUT  PARAMETER P_Message    AS LOG  NO-UNDO.
+DEF OUTPUT PARAMETER P_Cur_List   AS CHAR NO-UNDO.
+
+DEF SHARED VAR DQ-LIB1 AS HANDLE NO-UNDO.
+DEF        VAR LC_WORK AS CHAR   NO-UNDO.
+
+FIND CURRENCY WHERE CURRENCY.Cur_Code = P_Cur_Code NO-LOCK NO-ERROR.
+IF NOT AVAILABLE CURRENCY THEN DO:
+    P_Cur_List = "*** ERROR ***, ****,?".
+    IF P_Message THEN 
+       {\dqprog\incl\Message.i "CY0001"}
+    RETURN "ERROR".
+END.
+
+Assign P_Cur_List = CURRENCY.Cur_Desc  + "," + 
+                    CURRENCY.Cur_Short + "," +
+                    string(CURRENCY.Nbr_Dec,"9").
+RETURN "".
+
+/* EOF lib\FndCYDes.p */

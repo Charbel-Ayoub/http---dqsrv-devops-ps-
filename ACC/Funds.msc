@@ -1,0 +1,180 @@
+/*---------------------------------------------------------------------
+     TEMPLATE: TBLMAINT.W
+       AUTHOR: DATA QUEST - Nabil J. Salloum
+         DATE: November 15,2001.
+
+         File: acc\Funds.msc
+                
+----------------------------------------------------------------------*/
+
+/*  BEFORE the MAIN ----------------------------------*/
+PROCEDURE MAIN-START-CODE:
+
+END PROCEDURE.
+
+/*  BEFORE Running Enable_UI in the MAIN-BLOCK -------*/
+PROCEDURE BEFORE-ENABLE_UI:
+
+dPriceVarTolerance = 10.
+END PROCEDURE.
+
+/*  AFTER Running Enable_UI in the MAIN-BLOCK --------*/
+PROCEDURE AFTER-ENABLE_UI:
+Assign LC_Work = "Funds to be Updated,,Code Last Update,---- -----------"
+       LL_WORK = False.
+END PROCEDURE.
+
+/*  BEFORE DISPLAYING &LIST-1 IN MAIN-FRAME ----------*/
+PROCEDURE PRE-MAIN-DISPLAY:
+DO WITH FRAME MAIN-UPDATE-FRAME:
+   IF AVAILABLE FUNDS THEN DO:
+      ASSIGN FUNDS.STATUSDATE:SCREEN-VALUE = STRING(FUNDS.STATUSDATE)
+             FUNDS.SHORTLIMIT:SCREEN-VALUE = STRING(FUNDS.SHORTLIMIT)
+            /* ll_old = funds.loanaccount
+             funds.loanaccount:SCREEN-VALUE = string(funds.loanaccount)
+             funds.loanaccount*/
+             LC_Work = "[" + FUNDS.FundCode + "] " + FUNDS.FundDesc
+             cFundName = FILL(" ", 50 - LENGTH(LC_Work)) + LC_Work
+             cSource = ""   FAccDesc = "" FDESC_PIN = "".
+      RUN Lib\GetCYDes.p (FUNDS.CUR_CODE ,NO, OUTPUT FDESC_CUR).
+      FDESC_CUR:SCREEN-VALUE = ENTRY(1,FDESC_CUR).
+      RUN Lib\GetCYDes.p (FUNDS.CALCODE ,NO, OUTPUT FDESC_CAL).
+      FDESC_CAL:SCREEN-VALUE = ENTRY(1,FDESC_CAL).
+      IF FUNDS.FUNDSRCPIN <> 0 THEN DO:
+         RUN Lib\GetPName.p (FUNDS.FUNDSRCPIN,NO, OUTPUT FDESC_PIN).
+         cSource = FDESC_PIN.
+         IF FUNDS.FUNDSRCPINSeq > 0 THEN DO:
+            RUN lib\GetACNam.p  (FUNDS.FUNDSRCPIN, FUNDS.FUNDSRCPINSeq, NO, OUTPUT FAccDesc).
+            cSource = cSource + chr(10) + "A/c: " + FAccDesc.
+         END.
+      END.
+      ASSIGN FDESC_PIN:SCREEN-VALUE = FDESC_PIN
+             LL_EntBidFees = (FUNDS.EnTBidFees <> "")
+             LL_BidFees    = (FUNDS.BidFees <> "")
+             LL_AskFees    = (FUNDS.AskFees <> "")
+             LL_fdetail    = (FUNDS.funddetail <> "").
+      RUN Lib\GETFULL.p ("FUND_STATUS", FUNDS.STATUSCODE, GC_LANGUAGE ,NO, OUTPUT FDESC_STAT).
+      RUN Lib\GETFULL.p ("FUND-LEGAL-FORM", FUNDS.LegalForm, GC_LANGUAGE ,NO, OUTPUT cLegalFormDesc).
+      RUN Lib\GETFULL.p ("FUND-CLASS", FUNDS.FundClass, GC_LANGUAGE ,NO, OUTPUT cClassDesc).
+      
+  END.
+ END.
+END PROCEDURE.
+
+/*  AFTER MOVE IN MAIN-UPDATE-FRAME ------------------*/
+PROCEDURE MAIN-AFTER-MOVE:
+  RUN PRE-MAIN-DISPLAY.
+END PROCEDURE.
+
+/*  BEFORE ADDING a MAIN -----------------------------*/
+PROCEDURE MAIN-PRE-ADD:
+DO WITH FRAME MAIN-UPDATE-FRAME:
+   ASSIGN FUNDS.STATUSDATE = TODAY
+          FUNDS.STATUSCODE = ""
+          FUNDS.CreatedOn = TODAY
+          FUNDS.LOCALFUND  = YES.
+   RUN Lib\GETFULL.p ("FUND_STATUS", FUNDS.STATUSCODE, GC_LANGUAGE ,NO, OUTPUT FDESC_STAT).
+   RUN Lib\GETFULL.p ("FUND-LEGAL-FORM", FUNDS.LegalForm, GC_LANGUAGE ,NO, OUTPUT cLegalFormDesc).
+   RUN Lib\GETFULL.p ("FUND-CLASS", FUNDS.FundClass, GC_LANGUAGE ,NO, OUTPUT cClassDesc).
+   ASSIGN FDESC_STAT:SCREEN-VALUE = FDESC_STAT
+          cLegalFormDesc:SCREEN-VALUE = cLegalFormDesc
+          cClassDesc:SCREEN-VALUE = cClassDesc.
+END.
+RETURN "".
+END PROCEDURE.
+
+/*  AFTER  ADDING a MAIN -----------------------------*/
+PROCEDURE MAIN-AFTER-ADD:
+DEF VAR i AS INT NO-UNDO.
+DEF VAR j AS INT NO-UNDO.
+DO TRANSACTION
+   ON ENDKEY UNDO, RETURN "ERROR"
+   ON ERROR  UNDO, RETURN "ERROR"
+   ON STOP   UNDO, RETURN "ERROR"
+   ON QUIT   UNDO, RETURN "ERROR":   
+   ASSIGN FUNDS.Last_Update = TODAY - 5
+          FUNDS.User_No     = GI_UserNo.
+          
+   DO i = 1 TO 12: 
+      CREATE FUNDRATE.
+      ASSIGN FUNDRATE.RATEYear  = GC_Fiscal
+             FUNDRATE.FUNDCode  = FUNDS.FUNDCode
+             FUNDRATE.FUNDMonth = i.
+      DO j = 1 TO 31:
+         ASSIGN SBIDVALUE[j] = 0
+                SASKVALUE[j] = 0
+                SNMLVALUE[j] = 0.
+      END.
+   END.
+   IF LL_NextYear THEN DO:
+      DO i = 1 TO 12: 
+         CREATE FUNDRATE.
+         ASSIGN FUNDRATE.RATEYear  = LC_NextYear
+                FUNDRATE.FUNDCode  = FUNDS.FUNDCode
+                FUNDRATE.FUNDMonth = i.
+         DO j = 1 TO 31:
+            ASSIGN SBIDVALUE[j] = 0
+                   SASKVALUE[j] = 0
+                   SNMLVALUE[j] = 0.
+         END.
+      END.
+   END.
+END.
+END PROCEDURE.
+
+/*  BEFORE EDITING a MAIN ----------------------------*/
+PROCEDURE MAIN-PRE-EDIT:
+ASSIGN LC_STAT = FUNDS.STATUSCODE.
+END PROCEDURE.
+
+/*  AFTER  EDITING a MAIN ----------------------------*/
+PROCEDURE MAIN-AFTER-EDIT:
+IF LC_STAT <> FUNDS.STATUSCODE THEN    
+   ASSIGN FUNDS.STATUSDATE = TODAY.
+END PROCEDURE.
+
+/*  BEFORE DELETING a MAIN ---------------------------*/
+PROCEDURE MAIN-PRE-DELETE:
+DEF VAR i           AS INT NO-UNDO.
+DEF VAR LI_Year     AS INT NO-UNDO.
+DEF VAR LI_ToYear   AS INT NO-UNDO.
+IF CAN-FIND(FIRST PRODFUND WHERE PRODFUND.FundCode = FUNDS.FundCode NO-LOCK) THEN DO:
+   MESSAGE "Financial Instrument is Used Under at least One Product!" SKIP(1)
+           "Deleting it is Not Possible!" SKIP(1)
+      VIEW-AS ALERT-BOX ERROR.
+   RETURN "ERROR".
+END.
+
+DO TRANSACTION
+   ON ENDKEY UNDO, RETURN "ERROR"
+   ON ERROR  UNDO, RETURN "ERROR"
+   ON STOP   UNDO, RETURN "ERROR"
+   ON QUIT   UNDO, RETURN "ERROR":
+   ASSIGN LI_Year   = INTEGER(GC_FISCAL) - 20
+          LI_ToYear = INTEGER(GC_FISCAL) + (IF LL_NextYear THEN 1 ELSE 0).
+   DO i = LI_Year TO LI_ToYear:
+      FIND FUNDRATE WHERE FUNDRATE.RATEYear  = STRING(i,"9999")
+                      AND FUNDRATE.FUNDCode  = FUNDS.FUNDCode
+                      AND FUNDRATE.FUNDMonth = 1                 NO-LOCK NO-ERROR.
+      IF AVAILABLE FUNDRATE THEN DO:
+         FOR EACH FUNDRATE WHERE FUNDRATE.RATEYear = string(i,"9999")
+                             AND FUNDRATE.FUNDCode = FUNDS.FUNDCode:
+             DELETE FUNDRATE.
+         END.   
+      END.
+   END.
+END.
+RETURN "".
+END PROCEDURE.
+
+/*  AFTER  DELETING a MAIN----------------------------*/
+PROCEDURE MAIN-AFTER-DELETE:
+
+END PROCEDURE.
+
+/*  BEFORE CLOSING THIS-PROCEDURE --------------------*/
+PROCEDURE MAIN-CLOSE-CODE:
+
+END PROCEDURE.
+
+/* EOF */

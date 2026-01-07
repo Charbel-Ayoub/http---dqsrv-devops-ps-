@@ -1,0 +1,231 @@
+/*---------------------------------------------------------------------
+     TEMPLATE: TBLMAINT.W
+       AUTHOR: DATA QUEST - Nabil J. Salloum
+         DATE: October 11, 1995.
+         File: insur\re\QxTable.msc
+      Purpose: insur\re\QxTable.w MAIN Special Code
+----------------------------------------------------------------------*/
+
+/*  BEFORE the MAIN ----------------------------------*/
+PROCEDURE MAIN-START-CODE:
+DO WITH FRAME MAIN-FRAME:
+   IF LL_RITable THEN DO:
+      ASSIGN LC_RIPathCode = RIPATH.Class_Code + "-" + STRING(RIPATH.Path_Seq,"999")
+             LC_RIPath = "_" + LC_RIPathCode
+             cPathName = RIPATH.RIPathName.
+      FIND CURRENCY WHERE CURRENCY.Cur_Code = RIPATH.Path_Cur NO-LOCK NO-ERROR.
+      cCurrency = (IF AVAILABLE CURRENCY THEN CURRENCY.Cur_Desc ELSE "C/Y Not Found!").
+      RUN SetTTYRates.
+   END.
+END.
+RETURN "".
+END PROCEDURE.
+
+/*  BEFORE Running Enable_UI in the MAIN-BLOCK -------*/
+PROCEDURE BEFORE-ENABLE_UI:
+
+END PROCEDURE.
+
+/*  AFTER Running Enable_UI in the MAIN-BLOCK --------*/
+PROCEDURE AFTER-ENABLE_UI:
+DO WITH FRAME MAIN-FRAME:
+   IF LL_RITable THEN DO:
+      DISPLAY LC_RIPathCode cPathName WITH FRAME MAIN-FRAME.
+   END.
+END.
+END PROCEDURE.
+
+/*  BEFORE DISPLAYING &LIST-1 IN MAIN-FRAME ----------*/
+PROCEDURE PRE-MAIN-DISPLAY:
+   
+END PROCEDURE.
+
+/*  AFTER MOVE IN MAIN-UPDATE-FRAME ------------------*/
+PROCEDURE MAIN-AFTER-MOVE:
+    RUN PRE-MAIN-DISPLAY.
+    IF INDEX("24", QXTABLE.QxCode) > 0 THEN DO:
+       DISPLAY QXTABLE.QxTPD WITH FRAME MAIN-UPDATE-FRAME.
+    END.
+END PROCEDURE.
+
+/*  BEFORE ADDING a MAIN -----------------------------*/
+PROCEDURE MAIN-PRE-ADD:
+   ASSIGN QXTABLE.QXCode = LC_QxTable
+          LC_OldType     = ""
+          LC_OldGender   = ""
+          LI_OldPeriod   = 0
+          LI_OldMinAge   = 0
+          LC_OldQxScope  = "".
+
+END PROCEDURE.
+
+/*  AFTER  ADDING a MAIN -----------------------------*/
+PROCEDURE MAIN-AFTER-ADD:
+    RUN MAIN-AFTER-EDIT.
+END PROCEDURE.
+
+/*  BEFORE EDITING a MAIN ----------------------------*/
+PROCEDURE MAIN-PRE-EDIT:
+
+END PROCEDURE.
+
+/*  AFTER  EDITING a MAIN ----------------------------*/                           
+PROCEDURE MAIN-AFTER-EDIT:
+DEF VAR i    AS INT    NO-UNDO.
+DO TRANSACTION 
+   ON ENDKEY UNDO, RETURN "ERROR"
+   ON ERROR  UNDO, RETURN "ERROR"
+   ON STOP   UNDO, RETURN "ERROR"
+   ON QUIT   UNDO, RETURN "ERROR"
+   WITH FRAME MAIN-UPDATE-FRAME:
+
+   IF QXTABLE.QXCode = "1" AND
+      QXTABLE.QX_Business <> "I" THEN DO:
+      FIND GRPTTY WHERE GRPTTY.GT_Year = LI_TtyYear NO-LOCK NO-ERROR.
+      IF NOT AVAILABLE GRPTTY THEN DO:
+         CREATE GRPTTY.
+         ASSIGN GRPTTY.GT_Year = LI_TtyYear
+                GRPTTY.GT_Desc = "Group Treaty for the year " + STRING(LI_TtyYear,"9999").
+      END.
+   END.
+   IF LC_OldType   = QXTABLE.QXType AND
+      LC_OldGender = QXTABLE.QXGender AND
+      LI_OldPeriod = QXTABLE.QXPeriod AND
+      LI_OldMinAge = QXTABLE.QXMinAge AND
+      LC_OldQxScope = QXTABLE.QXScope THEN RETURN "".
+   
+   FOR EACH T-QXRATES:
+       DELETE T-QXRATES.
+   END.
+   
+   FOR EACH QXRATES WHERE QXRATES.QX_Code  = QXTABLE.QXCode
+                      AND QXRATES.QX_Table = QXTABLE.QxTable:
+       CREATE T-QXRATES.
+       BUFFER-COPY QXRATES
+                TO T-QXRATES.
+       DELETE QXRATES.
+   END.
+
+   IF QXTABLE.QXType = "1" THEN DO:
+      LC_Work = "".
+      DO i = 1 TO 120:
+         LC_Work = LC_Work + ",0".
+      END.
+      LC_Work = SUBSTR(LC_Work,2).
+      IF LL_RITable AND
+         QXTABLE.QXScope <> "" THEN DO:
+         RUN CreateQXRates (0, "M").
+         RUN CreateQXRates (0, "MG").
+         IF QXTABLE.QXGender = "2" THEN DO:
+            RUN CreateQXRates (0, "F").
+            RUN CreateQXRates (0, "FG").
+         END.
+      END.
+      ELSE DO:
+         RUN CreateQXRates (0, "M").
+         IF QXTABLE.QXGender = "2" THEN DO:
+            RUN CreateQXRates (0, "F").
+         END.
+      END.
+   END.
+   ELSE DO:
+      LC_Work = "".
+      DO i = 1 TO QXTABLE.QXPeriod:
+         LC_Work = LC_Work + ",0".
+      END.
+      LC_Work = SUBSTR(LC_Work,2).
+      DO i = QXTABLE.QXMinAge TO QXTABLE.QXPeriod:
+         RUN CreateQXRates (i, "M").
+      END.
+      IF QXTABLE.QXGender = "2" THEN DO:
+         DO i = QXTABLE.QXMinAge TO QXTABLE.QXPeriod:
+            RUN CreateQXRates (i, "F").
+         END.
+      END.
+   END.
+   FOR EACH QXRATES   WHERE QXRATES.QX_Code  = QXTABLE.QxCode
+                        AND QXRATES.QX_Table = QXTABLE.QxTable,
+       EACH T-QXRATES WHERE T-QXRATES.QX_Code   = QXRATES.Qx_Code
+                        AND T-QXRATES.QX_Table  = QXRATES.QX_Table
+                        AND T-QXRATES.QX_Gender = QXRATES.QX_Gender
+                        AND T-QXRATES.QX_Age    = QXRATES.QX_Age NO-LOCK:
+       BUFFER-COPY T-QXRATES
+                TO QXRATES.
+   END.
+END.
+RETURN "".
+END PROCEDURE.
+
+/*  BEFORE DELETING a MAIN ---------------------------*/
+PROCEDURE MAIN-PRE-DELETE:
+DO TRANSACTION 
+   ON ENDKEY UNDO, RETURN "ERROR"
+   ON ERROR  UNDO, RETURN "ERROR"
+   ON STOP   UNDO, RETURN "ERROR"
+   ON QUIT   UNDO, RETURN "ERROR"
+   WITH FRAME MAIN-UPDATE-FRAME:
+
+   /* Check if Used Here - Uncomplete!!!!!!!!! */
+   IF SUBSTR(QXTABLE.QxTable,1,1) = "_" AND
+      NOT GL_Develop THEN DO:
+      MESSAGE "Cannot Delete this Table!" SKIP(1)
+              "Table belongs to R/I Path:" SUBSTR(QXTABLE.QxTable,2) SKIP(1)
+         VIEW-AS ALERT-BOX ERROR.
+      RETURN "ERROR".
+   END.
+
+   FOR EACH QXRATES WHERE QXRATES.QX_Code  = QXTABLE.QXCode
+                      AND QXRATES.QX_Table = QXTABLE.QxTable:
+       DELETE QXRATES.
+   END.
+END.
+RETURN "".
+END PROCEDURE.
+
+/*  AFTER  DELETING a MAIN----------------------------*/
+PROCEDURE MAIN-AFTER-DELETE:
+
+DO TRANSACTION 
+   ON ENDKEY UNDO, RETURN "ERROR"
+   ON ERROR  UNDO, RETURN "ERROR"
+   ON STOP   UNDO, RETURN "ERROR"
+   ON QUIT   UNDO, RETURN "ERROR":
+   FIND GRPTTY WHERE GRPTTY.GT_Year = LI_TtyYear EXCLUSIVE-LOCK NO-WAIT NO-ERROR.
+   IF NOT AVAILABLE GRPTTY THEN DO:
+      IF LOCKED GRPTTY THEN DO:
+         MESSAGE "Cannot Delete this Table!" SKIP(1)
+                 "Table belongs to R/I Path:" SUBSTR(QXTABLE.QxTable,2) SKIP(1)
+            VIEW-AS ALERT-BOX ERROR.
+         RETURN "ERROR".
+      END.
+      return "".
+   END.
+   DELETE GRPTTY.
+
+END.
+RETURN "".
+END PROCEDURE.
+
+
+/*  BEFORE CLOSING THIS-PROCEDURE --------------------*/
+PROCEDURE MAIN-CLOSE-CODE:
+
+END PROCEDURE.
+
+/*  Create QX Rates Record --------------------*/
+PROCEDURE CreateQXRates:
+
+DEF INPUT PARAMETER iAge AS INT NO-UNDO.
+DEF INPUT PARAMETER xGender AS CHAR NO-UNDO.
+DO:
+   CREATE QXRATES.
+   ASSIGN QXRATES.QX_Code   = QXTABLE.QxCode
+          QXRATES.QX_Table  = QXTABLE.QxTable
+          QXRATES.QX_Age    = iAge
+          QXRATES.QX_Gender = xGender
+          QXRATES.QX_Rates  = LC_Work.
+END.
+RETURN "".
+END PROCEDURE.
+
+/* EOF */

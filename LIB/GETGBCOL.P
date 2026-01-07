@@ -1,0 +1,33 @@
+/* =======================================================================
+      FILE: lib\GetGBCol.p
+   PURPOSE: Get Group Column Header Description given the Code
+    AUTHOR: N. Salloum
+==========================================================================*/
+DEF INPUT  PARAMETER P_SerNo        AS INT  NO-UNDO.
+DEF INPUT  PARAMETER P_Column       AS INT  NO-UNDO.
+DEF INPUT  PARAMETER P_Message      AS LOG  NO-UNDO.
+DEF OUTPUT PARAMETER P_Column_Desc  AS CHAR NO-UNDO.
+
+DEF SHARED VAR DQ-LIB1 AS HANDLE NO-UNDO.
+DEF        VAR LC_WORK AS CHAR   NO-UNDO.
+FIND GRPCOL WHERE GRPCOL.Grp_SerNo = P_SerNo AND 
+                  GRPCOL.Col_No    = P_Column NO-LOCK NO-ERROR.
+IF NOT AVAILABLE GRPCOL THEN DO:
+   P_Column_Desc = "* ERROR *".
+   IF P_Message THEN 
+      {incl\MsgErr.i "GR0819"}  /* Group Column Header Not Found */
+   RETURN "ERROR".
+END.
+P_Column_Desc = REPLACE(GRPCOL.Col_Desc[1],"\"," ") + "\" + 
+                REPLACE(GRPCOL.Col_Desc[2],"\"," ") + "\" + 
+                REPLACE(GRPCOL.Col_Desc[3],"\"," ").
+IF GRPCOL.Col_Type <> "1" THEN DO:
+   IF P_Message THEN
+      MESSAGE "Column Must be a Premium Holder"
+         VIEW-AS ALERT-BOX ERROR.
+   RETURN "ERROR".
+END.
+ 
+RETURN "".
+
+/* EOF lib\GetGBCol.p */

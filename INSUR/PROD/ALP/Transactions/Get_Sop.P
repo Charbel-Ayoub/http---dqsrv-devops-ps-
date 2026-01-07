@@ -1,0 +1,517 @@
+/* 
+   Insur\prod\alp\transactions\Get_sop.p
+   get state of portfolio
+   PC_TYPE :  "0" only ordtrn
+              "1" include unpaid and unissued allocations
+              "2" deduct unpaid PREMIUMS SIMULATE APS
+              "3" SIMULATE CANCELATION 
+              "4" same as "0" and transactions pd_date -1
+*/
+DEF INPUT   PARAMETER   PI_POLSERNO  AS INT      NO-UNDO.
+DEF INPUT   PARAMETER   Pacc_key     AS char     NO-UNDO.
+DEF INPUT   PARAMETER   Pc_type      AS char     NO-UNDO.
+DEF INPUT   PARAMETER   PD_DATE      AS DATE     NO-UNDO.
+DEF OUTPUT  PARAMETER   PD_SOP       AS DEC      NO-UNDO.
+DEF OUTPUT  PARAMETER   pd_cashvalue AS DEC      NO-UNDO.
+DEF OUTPUT  PARAMETER   pd_available AS DEC      NO-UNDO.
+
+{INSUR\prod\alp\transactions\ALPTRN.I}    
+
+{incl\sysvar.i}
+{incl\GetNewDate.i}
+DEF VAR LL_ULsml AS LOG NO-UNDO.
+DEF VAR LI_retry        AS INT INIT 0 NO-UNDO.
+DEF VAR LC_WORK         AS CHAR NO-UNDO.
+DEF VAR LL_WORK         AS LOG  NO-UNDO.
+DEF VAR LI_WORK         AS INT  NO-UNDO.
+DEF VAR LD_WORK         AS DEC  NO-UNDO.
+DEF VAR ld_brate        AS DEC  NO-UNDO.
+DEF VAR ld_arate        AS DEC  NO-UNDO.
+DEF VAR LD_CV           AS DEC INIT 0  NO-UNDO.
+DEF VAR LD_inc          AS DATE NO-UNDO.
+DEF VAR LD_VDATE        AS DATE NO-UNDO.
+DEF VAR LD_SDATE        AS DATE NO-UNDO.
+DEF VAR LD_EDATE        AS DATE NO-UNDO.
+DEF VAR LD_BDATE        AS DATE NO-UNDO.
+DEF VAR LD_PDATE        AS DATE NO-UNDO.
+DEF VAR LD_CDATE        AS DATE NO-UNDO.
+DEF VAR LD_FDATE        AS DATE NO-UNDO.
+DEF VAR LC_ACCKEY       AS CHAR NO-UNDO.
+DEF VAR LC_TACCKEY      AS CHAR NO-UNDO.
+DEF VAR LD_ALLOC        AS DEC  NO-UNDO.
+DEF VAR LI_Period       AS INT  NO-UNDO.
+DEF VAR LI              AS INT  NO-UNDO.
+DEF VAR LI_YEAR         AS INT  NO-UNDO.
+DEF VAR LD_INT          AS DEC  NO-UNDO.
+DEF VAR LD_sdvd         AS DEC  NO-UNDO.
+DEF VAR LD_CHGRATE      AS DEC  INIT 1 NO-UNDO.
+DEF VAR LD_ZTECH        AS DEC  NO-UNDO.
+DEF VAR LI_POL1         AS INT  NO-UNDO.
+DEF VAR Pi_days         AS INT  NO-UNDO.
+DEF VAR LI_POL2         AS INT  NO-UNDO.
+DEF VAR LI_SEQ          AS INT  INIT 1 NO-UNDO.
+DEF VAR LD_NEXTANV      AS DATE NO-UNDO.
+DEF VAR LD_PREVANV      AS DATE NO-UNDO.
+DEF VAR LC_fund         AS CHAR NO-UNDO.
+DEF VAR Pc_prd          AS char     NO-UNDO.
+DEF VAR Pi_pol          AS int      NO-UNDO.
+DEF VAR ll_spccomput    AS LOG      NO-UNDO.
+DEF VAR ll_spcTRANS     AS LOG      NO-UNDO.
+DEF VAR LD_EVALCASH     AS DEC      NO-UNDO.
+DEF VAR LL_CANPOL       AS LOG      NO-UNDO.
+DEF VAR LC_acc          AS CHAR     NO-UNDO.
+DEF VAR li_pin          AS INT      NO-UNDO.
+DEF VAR PC_LIST         AS CHAR     NO-UNDO.
+DEF VAR PC_VALUE1       AS CHAR     NO-UNDO.
+DEF VAR Lc_IAcod        AS CHAR     NO-UNDO.
+DEF VAR LC_UNITLNK      AS char     NO-UNDO.
+DEF VAR LI_I            AS INT      NO-UNDO. /*SH*/
+DEF VAR LC_PrmStatus    AS CHAR     NO-UNDO. /*SH*/
+DEF VAR li_counter      AS INT      NO-UNDO.
+DEF VAR LC_SELFNDCOD    AS CHAR     NO-UNDO.
+ASSIGN LC_PrmStatus = "U,W". /*SH*/ /* Prm_Status = U or W */
+
+DEF BUFFER B-POLCOM  FOR POLCOM.
+DEF BUFFER B-SMAALP  FOR SMAALP.
+
+        FOR EACH T-ORDTRN:
+            DELETE T-ORDTRN.
+        END.
+
+        ASSIGN LC_SELFNDCOD = "*".
+        IF NUM-ENTRIES(Pc_type) > 1 THEN ASSIGN LC_SELFNDCOD = ENTRY(2,PC_TYPE)
+                                                PC_TYPE      = ENTRY(1,PC_TYPE).
+        ASSIGN PC_PRD = ENTRY(1,Pacc_key,"/")
+               PI_POL = INTEGER(ENTRY(2,Pacc_key,"/"))
+               Pi_days = (IF Pc_type = "4" THEN 1 ELSE 0)
+               Pc_type = (IF Pc_type = "4" THEN "0" ELSE PC_TYPE).
+
+        FIND B-POLCOM WHERE B-POLCOM.POL_SERNO = PI_POLSERNO NO-LOCK NO-ERROR.
+        IF NOT AVAILABLE B-polcom THEN RETURN "Contract Not Found".
+        FIND B-SMAALP OF B-POLCOM NO-LOCK NO-PREFETCH NO-ERROR.
+        IF NOT AVAILABLE B-SMAALP THEN RETURN "Subject Matter Assured Record Not Found".
+
+        run insur\prod\alpgetstr.p(b-polcom.product,b-polcom.Str_No,"UnitLnkPlan",b-polcom.cur_code,OUTPUT LC_UNITLNK).
+        IF RETURN-VALUE <> "" THEN ASSIGN LC_UNITLNK = "NO".
+
+        ASSIGN Lc_IAcod = "".
+
+        IF PC_TYPE <> "0" THEN DO:
+           RUN INSUR\FUNDS\GET_IA_FUND.P (b-polcom.product,b-polcom.Str_No,b-polcom.cur_code,OUTPUT Lc_IAcod).
+        END.
+
+        ASSIGN ll_spccomput = FALSE.
+        IF GC_CODIR = "SNA" THEN DO:
+           IF LOOKUP(b-POLCOM.PRODUCT,"KYN,KEX,KUN") > 0 AND NOT b-smaalp.islamic_fund THEN 
+              ASSIGN ll_spccomput = true.
+        END.
+
+            ASSIGN LC_ACCKEY = Pacc_key
+                   LC_Tacckey = pc_prd + "/" + TRIM(string(pi_pol)).
+            run insur\prod\alpgetstr.p(b-polcom.product,b-polcom.Str_No,"TchRate",b-polcom.cur_code,OUTPUT LC_work).
+            IF RETURN-VALUE <> "" THEN lc_work = "0". 
+            ASSIGN LD_ZTECH = dec(lc_work).
+
+            ASSIGN LD_PDATE = PD_DATE.
+
+            /* A.J. IF NOT NORMAL COMPUT UNTIL STATUS DATE */
+            ASSIGN LD_CDATE = LD_PDATE
+                   LD_FDATE = LD_PDATE.
+
+            /*IF index("CU",B-POLCOM.STATUS_CODE) > 0 AND
+               LD_CDATE > B-POLCOM.STATUS_DATE then ASSIGN LD_CDATE = B-POLCOM.STATUS_DATE.*/
+            
+            IF index("CU",B-POLCOM.STATUS_CODE) > 0 AND ld_cdate > TODAY THEN ASSIGN LD_CDATE = today.
+            
+            IF index("CU",B-POLCOM.STATUS_CODE) > 0 THEN ASSIGN LD_FDATE = today.
+            
+            IF index("CU",B-POLCOM.STATUS_CODE) > 0 AND LD_PDATE > B-POLCOM.STATUS_DATE 
+                THEN ASSIGN LD_PDATE = B-POLCOM.STATUS_DATE - 1.
+
+            IF (PC_TYPE = "2" OR PC_TYPE = "3") AND index("CU",B-POLCOM.STATUS_CODE) = 0
+               THEN RUN CREAT_UNP_2REFUND.
+
+            IF LC_UNITLNK = "YES" AND PC_TYPE = "3" THEN ASSIGN LD_FDATE = TODAY.
+
+            FOR EACH ORDTRN WHERE ORDTRN.PIN      = B-polcom.pin
+                              AND ORDTRN.Acc_Key  BEGINS LC_ACCKEY 
+                              AND CAN-DO(LC_SELFNDCOD,ORDTRN.FundCode) NO-LOCK,
+                EACH FUNDS WHERE FUNDS.FundCode = ORDTRN.FundCode  
+                             /*AND FUNDS.FundType <> "3"*/ NO-LOCK:
+                IF LC_UNITLNK = "NO" AND FUNDS.FundType = "3"  THEN NEXT.
+                IF index("CU",B-POLCOM.STATUS_CODE) = 0 AND ORDTRN.Value_DATE > (LD_PDATE - Pi_days) AND PC_TYPE <> "3" THEN DO:
+                   IF ENTRY(3,ORDTRN.Acc_Key,"/") = "PRM" OR INT(PC_TYPE) < 2 THEN NEXT.
+                END.
+                CREATE T-ORDTRN.
+                BUFFER-COPY ORDTRN TO T-ORDTRN.
+            END.
+ASSIGN li_counter = 0.
+            FOR EACH T-ORDTRN ,
+                EACH FUNDS WHERE FUNDS.FUNDCODE = T-ORDTRN.FUNDCODE NO-LOCK:
+
+                ASSIGN ld_brate = 1
+                       ld_arate = 1.
+                IF FUNDS.FUNDTYPE = "2" THEN DO:
+                   run insur\funds\getfdrate.p (buffer funds, MIN(LD_FDATE,TODAY), output ld_brate,output ld_arate).
+                   
+                   ASSIGN T-ORDTRN.OrdTrn_Value = T-ORDTRN.OrdTrn_Unit
+                          T-ORDTRN.ORDTRN_AmToday = T-ORDTRN.OrdTrn_Unit * ld_brate.
+                END.
+                IF FUNDS.FUNDTYPE = "3" THEN DO:
+                   ASSIGN T-ORDTRN.ORDTRN_AmToday = T-ORDTRN.OrdTrn_Value.
+                END.
+             IF FUNDS.FUNDTYPE = "1" THEN DO:
+                ASSIGN T-ORDTRN.ORDTRN_AmToday = T-ORDTRN.OrdTrn_Value
+                       LD_SDATE = T-ORDTRN.Value_DATE
+                       LD_VDATE = T-ORDTRN.Value_DATE.
+
+                ll_spcTRANS = TRUE.
+                IF (ENTRY(3,t-ordtrn.acc_key,"/") = "PRM" AND T-ORDTRN.OrdTrn_Type BEGINS "A") OR
+                   (ENTRY(3,T-ORDTRN.ACC_KEY,"/") = "Aloc-Canceled" AND ENTRY(4,T-ORDTRN.ACC_KEY,"/") = "PRM")
+                   THEN ll_spcTRANS = FALSE.
+
+                /*IF ll_spccomput AND (ENTRY(3,t-ordtrn.acc_key,"/") = "PRM" OR ENTRY(3,t-ordtrn.acc_key,"/")  = "Aloc-Canceled") THEN DO:*/
+                IF ll_spccomput AND NOT LL_SPCTRANS THEN DO:
+                   ld_inc = b-polcom.firstinception.
+                   LI = 0.
+                   DO WHILE ld_inc <= T-ORDTRN.Value_DATE:
+                      ld_inc = b-polcom.firstinception.
+                      li = li + 1.
+                      RUN LIB\ADDMTH.P (INPUT-OUTPUT ld_inc, (li * 12)).
+                   END.
+                   ld_inc = b-polcom.firstinception.
+                   li = li - 1.
+                   RUN LIB\ADDMTH.P (INPUT-OUTPUT ld_inc, (li * 12)).
+                   LD_VDATE = ld_inc.
+                END.
+/*IF gl_develop AND li_counter = 0 THEN MESSAGE "Re-Activate the closed control".*/
+ASSIGN li_counter = li_counter + 1.
+
+                IF /*t-ordtrn.OrdTrn_Type BEGINS "X" OR 
+                   t-ordtrn.OrdTrn_Type BEGINS "Z" OR*/
+                   lookup("Closed", T-ORDTRN.OrdTrn_stlref) > 0 THEN DO:
+                    ASSIGN T-ORDTRN.ORDTRN_AmToday = 0.
+                    NEXT.
+                END.
+                /*
+                IF t-ordtrn.OrdTrn_Type BEGINS "X" OR 
+                   t-ordtrn.OrdTrn_Type BEGINS "Z" OR 
+                   T-ORDTRN.OrdTrn_stlref <> "" THEN DO:
+                    ASSIGN T-ORDTRN.ORDTRN_AmToday = 0.
+                    NEXT.
+                END.*/
+                REPEAT:
+                    IF LD_SDATE >= LD_CDATE AND LD_VDATE >= LD_CDATE THEN LEAVE.
+                    RUN FIND_INT_RATE(YEAR(LD_SDATE)).
+                    ASSIGN LD_WORK  = 0
+                           LD_VDATE = LD_CDATE.
+                    
+                    /*IF ll_spccomput AND (ENTRY(3,t-ordtrn.acc_key,"/") = "PRM" OR ENTRY(3,t-ordtrn.acc_key,"/")  = "Aloc-Canceled" ) */
+                    IF ll_spccomput AND NOT LL_SPCTRANS AND LD_SDATE <= T-ORDTRN.Value_DATE THEN DO:
+                       ld_inc = LD_SDATE.
+                       IF LD_SDATE = T-ORDTRN.Value_DATE THEN DO:
+                           ld_inc = b-polcom.firstinception.
+                           LI = 0.
+                           DO WHILE ld_inc <= T-ORDTRN.Value_DATE:
+                              ld_inc = b-polcom.firstinception.
+                              li = li + 1.
+                              RUN LIB\ADDMTH.P (INPUT-OUTPUT ld_inc, (li * 12)).
+                           END.
+                           ld_inc = b-polcom.firstinception.
+                           li = li - 1.
+                           RUN LIB\ADDMTH.P (INPUT-OUTPUT ld_inc, (li * 12)).
+                       END.
+                       
+                       ASSIGN LD_sDVD   = max(LD_INT - LD_ZTECH,0)
+                              LD_BDATE  = DATE( 1, 1,YEAR(ld_inc))
+                              LD_EDATE  = DATE(12,31,YEAR(ld_inc))
+                              LI_YEAR   = (LD_EDATE - LD_BDATE) + 1
+                              LD_BDATE  = MAX(LD_BDATE, ld_inc)
+                              LD_EDATE  = MIN(LD_EDATE, LD_CDATE)
+                              LI_Period = (LD_EDATE - LD_BDATE) + (IF LD_EDATE = LD_CDATE THEN 0 ELSE 1)
+                              LD_WORK   = LD_WORK + ROUND(T-ORDTRN.ORDTRN_AmToday * LI_Period * LD_ZTECH / (LI_YEAR * 100),2)
+                              LD_INT = LD_sDVD.
+                              IF  LD_EDATE <> LD_CDATE AND LD_EDATE < T-ORDTRN.Value_DATE THEN DO:
+                                  ASSIGN T-ORDTRN.ORDTRN_AmToday = T-ORDTRN.ORDTRN_AmToday + LD_WORK
+                                         LD_SDATE = LD_EDATE + 1.
+                                  IF LD_SDATE < T-ORDTRN.Value_DATE THEN NEXT.
+                                  ELSE DO:
+                                      RUN FIND_INT_RATE(YEAR(LD_SDATE)).
+                                      ASSIGN LD_WORK = 0.
+                                  END.
+                              END.
+                    END.
+
+                    ASSIGN LD_BDATE  = DATE( 1, 1,YEAR(LD_SDATE))
+                           LD_EDATE  = DATE(12,31,YEAR(LD_SDATE))
+                           LI_YEAR   = (LD_EDATE - LD_BDATE) + 1
+                           LD_BDATE  = MAX(LD_BDATE, T-ORDTRN.Value_DATE)
+                           LD_EDATE  = MIN(LD_EDATE, LD_CDATE)
+                           LI_Period = (LD_EDATE - LD_BDATE) + (IF LD_EDATE = LD_CDATE THEN 0 ELSE 1)
+                           LD_WORK   = LD_WORK + ROUND(T-ORDTRN.ORDTRN_AmToday * LI_Period * LD_INT / (LI_YEAR * 100),2)
+                           T-ORDTRN.ORDTRN_AmToday = T-ORDTRN.ORDTRN_AmToday + LD_WORK
+                           LD_SDATE = LD_EDATE + 1.
+                END.
+             END.
+
+                ASSIGN PD_SOP = PD_SOP + T-ORDTRN.ORDTRN_AmToday.
+                IF  ENTRY(3,T-ORDTRN.ACC_KEY,"/") = "PRM" OR
+                    ENTRY(3,T-ORDTRN.ACC_KEY,"/") = "Alloc-Unpaid" OR
+                    (ENTRY(3,T-ORDTRN.ACC_KEY,"/") = "Aloc-Canceled" AND
+                     ENTRY(4,T-ORDTRN.ACC_KEY,"/") = "PRM")
+                 THEN DO:
+                    ASSIGN LD_CV = LD_CV + T-ORDTRN.ORDTRN_AmToday.
+                END.
+             
+            END.
+
+            IF Pc_type = "1" and index("CU",B-POLCOM.STATUS_CODE) = 0 THEN DO:
+                /*SH*/ /* Prm_Status = U or W*/
+                DO LI_I = 1 TO NUM-ENTRIES(LC_PrmStatus):
+                    FOR EACH UNPAID  WHERE UNPAID.PRM_STATUS = ENTRY(LI_I,LC_PrmStatus) /*"U"*/
+                                       AND UNPAID.PRODUCT    = b-polcom.product
+                                       AND UNPAID.POLICY_NO  = b-polcom.POLICY_NO NO-LOCK,
+                        EACH ALPSUBS WHERE ALPSUBS.ReferCode = UNPAID.ReferCode
+                                       AND ALPSUBS.SerialNo  = UNPAID.SerialNo
+                                       AND ALPSUBS.INCEPTION <= LD_PDATE
+                                       AND ALPSUBS.Cr_acc_done = NO NO-LOCK:
+                        /* CHECK IF UNPAID IS PREMIUM OR BOOSTER OR ELSE */
+                        CREATE T-ORDTRN.
+                        ASSIGN T-ORDTRN.PIN            = B-polcom.pin
+                               T-ORDTRN.Acc_Key        = (LC_TACCKEY  + "/" + "Alloc-Unpaid")
+                               T-ORDTRN.FUNDCODE       = Lc_IAcod
+                               T-ORDTRN.Acc_CurCode    = ALPSUBS.Cur_Code
+                               T-ORDTRN.Value_DATE     = ALPSUBS.INCEPTION
+                               T-ORDTRN.OrdTrn_Value   = ALPSUBS.Aloc_amt
+                               T-ORDTRN.ORDTRN_AmToday = T-ORDTRN.OrdTrn_Value
+                               T-ORDTRN.OrdTrn_Type    = "A" /*ALPSUBS.Issu_Type*/
+                               T-ORDTRN.OP_DATE        = ALPSUBS.INCEPTION
+                               T-ORDTRN.ReferCode      = ALPSUBS.ReferCode
+                               T-ORDTRN.SerialNo       = ALPSUBS.SerialNo
+                               T-ORDTRN.Ordtrn_Fiscal  = STRING(INT(GC_FISCAL) + 1,"9999")
+                               T-ORDTRN.Ordtrn_STATION = GC_Station
+                               T-ORDTRN.OrdTrn_No      = 999999
+                               T-ORDTRN.OrdTrn_Seq     = LI_seq
+                               T-ORDTRN.Ordtrn_RecSeq  = LI_SEQ
+                               LI_SEQ = LI_SEQ + 1
+                               .
+                        ASSIGN PD_SOP = PD_SOP + T-ORDTRN.ORDTRN_AmToday.
+                        ASSIGN LD_CV = LD_CV + T-ORDTRN.ORDTRN_AmToday.
+                    END.
+                END.
+
+                IF LD_PDATE > B-POLCOM.Next_Premium THEN DO:
+                   ASSIGN LD_NEXTANV = GetNewDate (B-POLCOM.Cur_Code,B-POLCOM.INCEPTION, STRING(B-SMAALP.Pol_year) + "Y",NO,NO,NO).
+                   ASSIGN LD_ALLOC = B-SMAALP.frqAloc_Amt 
+                          LD_BDATE = B-POLCOM.Next_Premium
+                          LD_WORK = 0
+                          LD_EDATE = MIN(LD_NEXTANV,LD_PDATE).
+                   REPEAT:
+                       LD_SDATE = GetNewDate (B-POLCOM.Cur_Code,LD_BDATE, "1" + B-POLCOM.Pay_Frq ,NO,NO,NO).
+                       IF LD_SDATE > LD_EDATE THEN DO:
+                          IF LD_EDATE > LD_BDATE THEN DO:
+                             ASSIGN LI_Period = (LD_EDATE - LD_BDATE) 
+                                    LI_YEAR   = (LD_SDATE - LD_BDATE)
+                                    LD_WORK = LD_WORK + ROUND(LD_ALLOC * LI_Period / LI_YEAR,2).
+                          END.
+                          LEAVE.
+                       END.
+                       LD_WORK = LD_WORK + LD_ALLOC.
+                       LD_BDATE = LD_SDATE.
+                   END.
+                   /**********/
+                   IF LD_WORK > 0 THEN DO:
+                       assign  LC_fund = "".
+                       CREATE  T-ORDTRN.
+                       ASSIGN  T-ORDTRN.PIN            = B-polcom.pin
+                               T-ORDTRN.Acc_Key        = (LC_TACCKEY  + "/" + "NOT-ISSUED")
+                               T-ORDTRN.FUNDCODE       = Lc_IAcod
+                               T-ORDTRN.Acc_CurCode    = B-POLCOM.Cur_Code
+                               T-ORDTRN.Value_DATE     = LD_PDATE
+                               T-ORDTRN.OrdTrn_Value   = LD_WORK
+                               T-ORDTRN.ORDTRN_AmToday = T-ORDTRN.OrdTrn_Value
+                               T-ORDTRN.OrdTrn_Type    = "A"
+                               T-ORDTRN.OP_DATE        = B-POLCOM.Next_Premium
+                               T-ORDTRN.ReferCode      = ""
+                               T-ORDTRN.SerialNo       = 0
+                               T-ORDTRN.Ordtrn_Fiscal  = STRING(INT(GC_FISCAL) + 2,"9999")
+                               T-ORDTRN.Ordtrn_STATION = GC_Station
+                               T-ORDTRN.OrdTrn_No      = 999999
+                               T-ORDTRN.OrdTrn_Seq     = LI_seq
+                               T-ORDTRN.Ordtrn_RecSeq  = LI_SEQ
+                               LI_SEQ = LI_SEQ + 1
+                               .
+                        ASSIGN PD_SOP = PD_SOP + T-ORDTRN.ORDTRN_AmToday.
+                        ASSIGN LD_CV = LD_CV + T-ORDTRN.ORDTRN_AmToday.
+                   END.
+                END.
+            END.
+            ASSIGN PD_SOP = ROUND(PD_SOP,2).
+            ASSIGN LD_CV  = ROUND(LD_CV,2).
+
+            run insur\prod\alpgetstr.p(b-polcom.product,b-polcom.Str_No,"LoanThreshold",b-polcom.cur_code,OUTPUT LC_work).
+            IF RETURN-VALUE <> "" THEN ASSIGN LC_WORK = "100".
+            ASSIGN LD_WORK = DEC(LC_WORK)
+                   LL_CANPOL = (PC_TYPE = "3" OR B-POLCOM.STATUS_CODE = "C").
+            RUN INSUR\PROD\ALP\TRANSACTIONS\EVAL_SOP.P(BUFFER B-POLCOM, BUFFER B-SMAALP,LD_CV,0,LD_PDATE + 1,LL_CANPOL,OUTPUT LD_EVALCASH).
+            IF RETURN-VALUE <> "" THEN LD_EVALCASH = 0.
+            ASSIGN pd_cashvalue = PD_SOP - LD_CV + LD_EVALCASH
+                   LD_EVALCASH  = ROUND(LD_EVALCASH * LD_WORK / 100,2)
+                   PD_AVAILABLE = PD_SOP - LD_CV + LD_EVALCASH.
+            IF index("CU",B-POLCOM.STATUS_CODE) > 0 THEN pd_available = 0.
+
+RETURN "".
+
+PROCEDURE CREAT_UNP_2REFUND:
+DEF VAR LD_RATIO AS DECIMAL NO-UNDO.
+DEF VAR LD_fees  AS DECIMAL NO-UNDO.
+DEF VAR LC_fundcode AS CHAR  NO-UNDO.
+DEF VAR LI_LSTSEQ AS INT INIT 0 NO-UNDO.
+
+
+DEF BUFFER B-UNPAID FOR UNPAID.
+
+run insur\prod\alpgetstr.p(b-polcom.product,b-polcom.Str_No,"LoanFundCode",b-polcom.cur_code,OUTPUT LC_fundcode).
+/*run insur\prod\alpgetstr.p(b-polcom.product,b-polcom.Str_No,"UnitLnkPlan",b-polcom.cur_code,OUTPUT LC_UNITLNK).
+IF RETURN-VALUE <> "" THEN ASSIGN LC_UNITLNK = "NO".*/
+
+IF PC_TYPE = "3" THEN DO:
+    /* DEDUCT ALLOCATION NOT DUE */
+  IF LC_UNITLNK = "NO" THEN DO:
+    FOR EACH ORDTRN WHERE ORDTRN.PIN            = B-polcom.pin
+                      AND ORDTRN.Acc_Key        BEGINS LC_TACCKEY + "/" /*PRM"*/ NO-LOCK,
+        EACH FUNDS WHERE FUNDS.FundCode = ORDTRN.FundCode  
+                     AND FUNDS.FundType <> "3" NO-LOCK,
+        EACH SUBFYL WHERE SUBFYL.SUB_SERNO = ORDTRN.SerialNo 
+                      AND SUBFYL.EXPIRY >  LD_PDATE 
+                      /* AND INDEX("WU",SUBFYL.SUB_STATUS) > 0 */ NO-LOCK:
+
+        IF LC_UNITLNK = "YES" AND INDEX("WU",SUBFYL.SUB_STATUS) = 0 THEN NEXT.
+
+        ASSIGN LD_Ratio = 1.
+        IF SUBFYL.Expiry = ? THEN LD_RATIO = 0.
+        IF SUBFYL.Expiry <> ? AND SUBFYL.Expiry > LD_PDATE AND SUBFYL.INCEPTION < LD_PDATE THEN
+           LD_Ratio = (SUBFYL.Expiry - LD_PDATE) / (SUBFYL.Expiry - SUBFYL.Inception).
+        CREATE T-ORDTRN.
+        BUFFER-COPY ORDTRN TO T-ORDTRN
+        ASSIGN T-ORDTRN.Acc_Key = (LC_TACCKEY  + "/" + "Aloc-Canceled/" + ENTRY(3,ORDTRN.Acc_Key,"/"))
+               T-ORDTRN.OrdTrn_Value = - ROUND(ORDTRN.OrdTrn_Value * LD_RATIO,2).
+    END.
+  END.
+    ASSIGN LD_CHGRATE = 1.
+END.
+ELSE DO:
+    run insur\prod\alpgetstr.p(b-polcom.product,b-polcom.Str_No,"TransChgAPL",b-polcom.cur_code,OUTPUT LC_work).
+    ASSIGN LD_CHGRATE = 1 - (DEC(LC_work) / 100).
+END.
+
+/*SH*/ /* Prm_Status = U or W*/
+DO LI_I = 1 TO NUM-ENTRIES(LC_PrmStatus):
+    /* Simulate due premium as APS */
+    FOR EACH UNPAID  WHERE UNPAID.PRM_STATUS = ENTRY(LI_I,LC_PrmStatus) /*"U"*/
+                       AND UNPAID.PRODUCT    = b-polcom.product
+                       AND UNPAID.POLICY_NO  = b-polcom.POLICY_NO 
+                       AND UNPAID.DUEDATE    <= LD_PDATE NO-LOCK,
+        EACH ALPSUBS WHERE ALPSUBS.ReferCode = UNPAID.ReferCode
+                       AND ALPSUBS.SerialNo  = UNPAID.SerialNo
+                       AND ALPSUBS.INCEPTION <= LD_PDATE NO-LOCK,
+        EACH SUBFYL  WHERE subfyl.SUB_SERNO = UNPAID.SerialNo NO-LOCK:
+    
+        FIND B-UNPAID WHERE B-UNPAID.ReferCode = "APS#" 
+                        AND B-UNPAID.SerialNo  = UNPAID.SerialNo
+                        NO-LOCK NO-ERROR.
+        IF AVAILABLE B-UNPAID THEN NEXT.
+    
+        ASSIGN LD_Ratio = 1.
+        IF PC_TYPE = "3" AND SUBFYL.Expiry > LD_PDATE AND SUBFYL.Expiry <> ? THEN
+           LD_Ratio = (LD_PDATE - SUBFYL.Inception) / (SUBFYL.Expiry - SUBFYL.Inception).
+        
+        ASSIGN LD_WORK = ROUND(UNPAID.TOTALFC * LD_RATIO , 2)
+               LD_WORK = MAX((LD_WORK - UNPAID.PaidFC - UNPAID.DISCOUNT - UNPAID.ADDDISCOUNTFC),0)
+               LD_fees = ROUND( LD_WORK / LD_CHGRATE , 2) - LD_WORK
+               LD_WORK = LD_WORK + LD_fees.
+
+        /*IF LD_RATIO <> 1 AND ALPSUBS.Cr_acc_done = NO THEN 
+           ASSIGN LD_WORK = LD_WORK - ROUND(ALPSUBS.Aloc_amt * LD_RATIO , 2).*/
+        IF LD_WORK > 0 THEN DO:
+            CREATE  T-ORDTRN.
+            ASSIGN  T-ORDTRN.PIN            = B-polcom.pin
+                    T-ORDTRN.Acc_Key        = (LC_TACCKEY  + "/" + "APS-DUE")
+                    T-ORDTRN.FUNDCODE       = LC_fundcode
+                    T-ORDTRN.Acc_CurCode    = B-POLCOM.Cur_Code
+                    T-ORDTRN.Value_DATE     = UNPAID.DUEDATE
+                    T-ORDTRN.OrdTrn_Value   = - LD_WORK
+                    T-ORDTRN.ORDTRN_AmToday = - LD_WORK
+                    T-ORDTRN.OrdTrn_Fees    = LD_fees
+                    T-ORDTRN.OrdTrn_Type    = "W"
+                    T-ORDTRN.OP_DATE        = TODAY 
+                    T-ORDTRN.ReferCode      = UNPAID.refercode
+                    T-ORDTRN.SerialNo       = UNPAID.SerialNo
+                    T-ORDTRN.Ordtrn_Fiscal  = STRING(INT(GC_FISCAL) + 2,"9999")
+                    T-ORDTRN.Ordtrn_STATION = GC_Station
+                    T-ORDTRN.OrdTrn_No      = 999999
+                    T-ORDTRN.OrdTrn_Seq     = LI_seq
+                    T-ORDTRN.Ordtrn_RecSeq  = LI_SEQ
+                    LI_SEQ = LI_SEQ + 1.
+        END.
+        ASSIGN LD_WORK = ROUND(ALPSUBS.Aloc_amt * LD_RATIO , 2).
+        IF  ALPSUBS.Cr_acc_done = NO AND LD_WORK <> 0 THEN DO:
+            CREATE  T-ORDTRN.
+            ASSIGN  T-ORDTRN.PIN            = B-polcom.pin
+                    T-ORDTRN.Acc_Key        = (LC_TACCKEY  + "/" + "Alloc-Unpaid")
+                    T-ORDTRN.FUNDCODE       = Lc_IAcod
+                    T-ORDTRN.Acc_CurCode    = B-POLCOM.Cur_Code
+                    T-ORDTRN.Value_DATE     = UNPAID.DUEDATE
+                    T-ORDTRN.OrdTrn_Value   = LD_WORK
+                    T-ORDTRN.ORDTRN_AmToday = LD_WORK
+                    T-ORDTRN.OrdTrn_Fees    = 0
+                    T-ORDTRN.OrdTrn_Type    = "W"
+                    T-ORDTRN.OP_DATE        = TODAY 
+                    T-ORDTRN.ReferCode      = UNPAID.refercode
+                    T-ORDTRN.SerialNo       = UNPAID.SerialNo
+                    T-ORDTRN.Ordtrn_Fiscal  = STRING(INT(GC_FISCAL) + 2,"9999")
+                    T-ORDTRN.Ordtrn_STATION = GC_Station
+                    T-ORDTRN.OrdTrn_No      = 999999
+                    T-ORDTRN.OrdTrn_Seq     = LI_seq
+                    T-ORDTRN.Ordtrn_RecSeq  = LI_SEQ
+                    LI_LSTSEQ = LI_SEQ
+                    LI_SEQ = LI_SEQ + 1.
+        END.
+    END.
+END.
+IF PC_TYPE = "2" THEN DO:
+    FIND T-ORDTRN WHERE T-ORDTRN.OP_DATE        = TODAY AND 
+                        T-ORDTRN.Ordtrn_RecSeq  = LI_LSTSEQ 
+                        EXCLUSIVE-LOCK NO-WAIT NO-ERROR.
+    IF AVAIL T-ORDTRN AND ENTRY(3,T-ORDTRN.ACC_KEY,"/") = "Alloc-Unpaid" THEN DO:
+        DELETE T-ORDTRN.
+    END.
+END.
+RETURN "".
+END PROCEDURE.
+
+PROCEDURE FIND_INT_RATE:
+DEFINE INPUT PARAMETER Pyear AS INT NO-UNDO.
+    IF FUNDS.LOANACCOUNT THEN DO:
+        FIND FIRST FUNDINTR WHERE FUNDINTR.FundCode = T-ORDTRN.FUNDCODE
+                             AND  FUNDINTR.RateYear <= STRING(Pyear,"9999")
+                             NO-LOCK NO-PREFETCH NO-ERROR.
+        IF AVAILABLE FUNDINTR THEN ASSIGN ld_int = (IF FUNDINTR.Adjusted THEN FUNDINTR.FinalRate ELSE FUNDINTR.PreAnnRate).
+                              ELSE ASSIGN ld_int = LD_ZTECH.
+    END.
+    ELSE DO:
+        FIND FIRST FUNDINTR WHERE FUNDINTR.FundCode = T-ORDTRN.FUNDCODE
+                             AND  FUNDINTR.RateYear = STRING(Pyear,"9999")
+                             AND  FUNDINTR.Adjusted
+                             NO-LOCK NO-PREFETCH NO-ERROR.
+        IF AVAILABLE FUNDINTR THEN ASSIGN ld_int = MAX(FUNDINTR.FinalRate,LD_ZTECH /*FUNDINTR.PreAnnRate*/).
+                              ELSE ASSIGN ld_int = LD_ZTECH.
+        IF index("CU",B-POLCOM.STATUS_CODE) > 0 AND Pyear >= year(B-POLCOM.STATUS_DATE) THEN LD_INT = LD_ZTECH.
+        IF PC_TYPE = "3" AND Pyear >= year(PD_DATE) THEN LD_INT = LD_ZTECH.
+    END.
+    /* A.J. use technical rate for transaction same year of cancellation */
+   /* IF index("CU",B-POLCOM.STATUS_CODE) > 0 AND Pyear >= year(B-POLCOM.STATUS_DATE) THEN LD_INT = LD_ZTECH.
+    IF PC_TYPE = "3" AND Pyear >= year(PD_DATE) THEN LD_INT = LD_ZTECH.*/
+
+    RETURN "".
+END PROCEDURE.

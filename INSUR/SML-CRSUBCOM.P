@@ -1,0 +1,151 @@
+/*     File: insur\CrSubCom.p
+    Purpose: Create Subscription Commission Record(s)
+ Parameters: Record Type     Code
+             -----------     ----
+             Commission      "0"
+             Introd.Com      "1"
+             Override Com.   "2"
+             Adjustment      "3"
+             Tax/Stamps      "4"
+             Discount        "5"
+             Adv/Commission  "6"
+*/
+
+DEF PARAMETER BUFFER POLCOM  FOR POLCOM.
+DEF PARAMETER BUFFER SUBFYL  FOR SUBFYL.
+DEF OUTPUT PARAMETER PCOMAMT AS DEC NO-UNDO.
+
+{incl\sysvar.i}
+
+DEF VAR LC_Work       AS CHAR           NO-UNDO.
+DEF VAR LI_RoundTo    AS INT            NO-UNDO.
+DEF VAR LI_RoundLC    AS INT            NO-UNDO.
+DEF VAR LD_AgtComRate AS DEC            NO-UNDO.
+DEF VAR LD_AgtComFC   AS DEC            NO-UNDO.
+DEF VAR LD_AgtComLC   AS DEC            NO-UNDO.
+DEF VAR LD_IntComRate AS DEC            NO-UNDO.
+DEF VAR LD_IntComFC   AS DEC            NO-UNDO.
+DEF VAR LD_IntComLC   AS DEC            NO-UNDO.
+DEF VAR LD_PolCurRate AS DEC            NO-UNDO.
+DEF VAR LI_ValueDate  AS INT            NO-UNDO.
+DEF VAR LD_AdjComRate AS DEC            NO-UNDO.
+DEF VAR LD_OvrComRate AS DEC            NO-UNDO.
+DEF VAR LD_OvrRates   AS DEC  EXTENT 4  NO-UNDO.
+DEF VAR LI_AgtLevel   AS INT            NO-UNDO.
+DEF VAR LC_Agent      AS CHAR           NO-UNDO.
+DEF VAR LC_Parents    AS CHAR           NO-UNDO.
+DEF VAR LI_Nbr        AS INT            NO-UNDO.
+DEF VAR i             AS INT            NO-UNDO.
+DEF VAR LI_Level      AS INT            NO-UNDO.
+DEF VAR LD_ComRate    AS DEC            NO-UNDO.
+DEF VAR LI_PolYear    AS INT            NO-UNDO.
+DEF VAR LI_Duration   AS INT            NO-UNDO.
+DEF VAR LD_Discount   AS DEC            NO-UNDO.
+DEF VAR LD_DiscShare  AS DEC            NO-UNDO.
+DEF VAR LD_TotalCom   AS DEC            NO-UNDO.
+DEF VAR dComBasisAmt  AS DEC            NO-UNDO.
+FIND product WHERE product.product = polcom.product NO-LOCK NO-ERROR.
+IF NOT AVAILABLE product THEN RETURN "Product not Found".
+
+IF PRODUCT.ALPRODUCT THEN DO:
+   RUN INSUR\SML-ALPCrSubCom.P(BUFFER POLCOM,BUFFER SUBFYL,OUTPUT PCOMAMT).
+   IF RETURN-VALUE <> "" THEN RETURN RETURN-VALUE.
+   RETURN "".
+END.
+{insur\SeekProdStr.i}
+ASSIGN PCOMAMT = 0.
+
+IF SUBFYL.FC_Net   = 0 OR
+   SUBFYL.Com_Rate = 0 THEN RETURN "".
+
+CASE POLCOM.Com_Type:
+    WHEN ""  THEN dComBasisAmt = SUBFYL.FC_Net.
+    WHEN "1" THEN dComBasisAmt = SUBFYL.FC_Net + SUBFYL.FC_Charges.
+    WHEN "2" THEN dComBasisAmt = SUBFYL.FC_Net + SUBFYL.FC_Charges + SUBFYL.FC_Cost.
+    WHEN "3" THEN dComBasisAmt = SUBFYL.FC_Total.
+END CASE.
+IF dComBasisAmt = 0 THEN RETURN "".
+RUN lib\GetCYDes.p  ("01", no, OUTPUT LC_Work).
+    ASSIGN LI_RoundLC = INTEGER(ENTRY(3, LC_Work)).
+RUN lib\GetCYDes.p  (SUBFYL.Cur_Code, no, OUTPUT LC_Work).
+    ASSIGN LI_RoundTo = INTEGER(ENTRY(3, LC_Work)).
+RUN lib\GetCYRat.p (SUBFYL.Issued, SUBFYL.Cur_Code, OUTPUT LD_PolCurRate).
+
+ASSIGN LI_PolYear    = INTEGER(SUBSTR(STRING(POLCOM.Policy_Seq,"9999"),1,2))
+       LI_Duration   = (IF PRODUCT.Category <> "L" 
+                           THEN 1
+                           ELSE (Year(POLCOM.Expiry) - Year(POLCOM.Inception)))
+       LI_AgtLevel   = INTEGER(POLCOM.Level)
+       LD_Discount   = SUBFYL.Discount + SUBFYL.AddDiscount.
+
+IF POLCOM.DiscPayer = "C" THEN
+   LD_Discount = 0.
+IF GC_CoDir = "Nisr" THEN DO:
+   FIND CODES WHERE CODES.Tbl_Name = "KYNETIC"
+                AND CODES.Code = "PRODUCTS" NO-LOCK NO-ERROR.
+   IF AVAILABLE CODES THEN DO:
+      IF LOOKUP(POLCOM.Product, CODES.Eng_Full) > 0 THEN DO:
+         IF SUBFYL.Issued < SUBFYL.Inception THEN DO:
+            LI_PolYear = 0.
+         END.
+         ELSE DO:
+            RUN lib\DateMDif.p (SUBFYL.Inception, SUBFYL.Issued, OUTPUT LI_PolYear).
+            ASSIGN LI_PolYear = TRUNCATE(LI_PolYear / 12, 0).
+         END.
+      END.
+   END.
+END.
+
+IF POLCOM.Agt_Type = "M" AND               /* Marketing Sales Force */
+   LI_AgtLevel > 1       THEN DO:          /* and Not a UNIT-HEAD   */
+   FIND PYRAMID WHERE PYRAMID.Pyr_ID = PRODSTR.Pyr_ID NO-LOCK NO-ERROR.
+   IF NOT AVAILABLE PYRAMID THEN
+      ASSIGN LD_OvrRates = 100.
+   ELSE DO:
+      IF PYRAMID.Effective > SUBFYL.Issued THEN DO:
+         ASSIGN LD_OvrRates [1] = PYRAMID.Previous_Pct[1] 
+                LD_OvrRates [2] = PYRAMID.Previous_Pct[2] 
+                LD_OvrRates [3] = PYRAMID.Previous_Pct[3] 
+                LD_OvrRates [4] = PYRAMID.Previous_Pct[4].
+      END.
+      ELSE DO:
+         ASSIGN LD_OvrRates [1] = PYRAMID.Override_Pct[1] 
+                LD_OvrRates [2] = PYRAMID.Override_Pct[2] 
+                LD_OvrRates [3] = PYRAMID.Override_Pct[3] 
+                LD_OvrRates [4] = PYRAMID.Override_Pct[4].
+      END.
+   END.
+   ASSIGN LD_AdjComRate = ROUND(SUBFYL.Com_Rate * 
+                                LD_OvrRates[LI_AgtLevel] / 100, LI_RoundTo)
+          LD_OvrComRate = ROUND(SUBFYL.Com_Rate * ((100 - LD_OvrRates[LI_AgtLevel]) / 100) , LI_RoundTo) .
+   IF PRODSTR.Ovrd_Period < LI_PolYear + 1 THEN
+      LD_OvrComRate = 0.
+END.
+ELSE DO:
+   ASSIGN LD_AdjComRate = SUBFYL.Com_Rate
+          LD_OvrComRate = 0.
+END.
+
+ASSIGN LI_ValueDate  = (YEAR(TODAY) * 100) + MONTH(TODAY)
+       LD_AgtComRate = ROUND(LD_AdjComRate  * 
+                            (100 - SUBFYL.IntrodComRate) / 100, LI_RoundTo)
+       LD_AgtComFC   = ROUND(dComBasisAmt  * LD_AgtComRate / 100,LI_RoundTo)
+       LD_AgtComLC   = ROUND((LD_AgtComFC   * LD_PolCurRate), LI_RoundLC)
+       LD_IntComRate = LD_AdjComRate - LD_AgtComRate
+       LD_IntComFC   = ROUND(dComBasisAmt  * LD_IntComRate / 100,LI_RoundTo) 
+       LD_IntComLC   = ROUND((LD_IntComFC   * LD_PolCurRate), LI_RoundLC)
+                       /* Agent pays Maximum his Commission and Co. pays the balance (if any) */
+       LD_TotalCom   = ROUND(dComBasisAmt  * SUBFYL.Com_Rate / 100,LI_RoundTo).
+
+   IF LD_Discount <> 0 THEN 
+      ASSIGN LD_Discount = (IF LD_Discount > 0
+                            THEN MINIMUM(LD_Discount, LD_TotalCom)
+                            ELSE MAXIMUM(LD_Discount, LD_TotalCom)).
+
+   IF LD_AgtComFC <> 0 THEN DO:   /* Main Agent Record */
+      ASSIGN LD_DiscShare = - Round(LD_Discount * (LD_AgtComRate / SUBFYL.Com_Rate), LI_RoundTo).
+      ASSIGN PCOMAMT = LD_AgtComFC + LD_DiscShare.
+   END.
+
+RETURN "".
+  

@@ -1,0 +1,249 @@
+/*---------------------------------------------------------------------
+         File: insur\re\RIStruct.p
+       AUTHOR: DATA QUEST - Nabil J. Salloum
+         DATE: July 27, 1996
+      Purpose: Check a R/I Path Structure and make sure that it is READY
+               to start receiving Cessions.
+               If Structure is OK force Path_Status to "2" TENTATIVE.
+         Note: 
+----------------------------------------------------------------------*/
+{incl\sysvar.i}
+
+DEF INPUT PARAMETER   RIPATH-REC AS RECID NO-UNDO.
+
+DEF VAR LC_WORK       AS CHAR             NO-UNDO.
+DEF VAR LL_WORK       AS LOG              NO-UNDO.
+DEF VAR LC_Treaty     AS CHAR             NO-UNDO.
+DEF VAR LI_NTreaties  AS INT              NO-UNDO.
+DEF VAR LI_NRisks     AS INT              NO-UNDO.
+DEF VAR LC_TtyList    AS CHAR             NO-UNDO.
+DEF VAR LC_FileName   AS CHAR             NO-UNDO.
+DEF VAR i             AS INT              NO-UNDO.
+DEF VAR j             AS INT              NO-UNDO.
+DEF VAR k             AS INT              NO-UNDO.
+DEF VAR LI_Errors     AS INT              NO-UNDO.
+DEF VAR LC_Errors     AS CHAR             NO-UNDO.
+DEF VAR LD_TotShares  AS DEC              NO-UNDO.
+DEF VAR LD_WXoLimit   AS DEC              NO-UNDO.
+DEF VAR LD_MaxQSLimit AS DEC              NO-UNDO.
+DEF VAR LL_WXoLoss    AS LOG              NO-UNDO.
+DEF VAR LC_Status     AS CHAR             NO-UNDO.
+DEF VAR LC_Type       AS CHAR             NO-UNDO.
+DEF VAR LC_Header     AS CHAR             NO-UNDO.
+
+DEF STREAM RI-ERRORS.
+DEF BUFFER B-RIPATH FOR RIPATH.
+
+FIND RIPATH WHERE RECID(RIPATH) = RIPATH-REC NO-LOCK NO-ERROR.
+IF NOT AVAILABLE RIPATH THEN
+     {incl\MsgErr.i "RI0205"}
+
+ASSIGN LC_Status = ENTRY(INTEGER(RIPATH.Path_Status) + 1,
+                         "Pending,Revised,Tentative,Locked,Controlled,,,,,Closed")
+       LC_FileName = SESSION:TEMP-DIR + "RILOCK.PRN"
+       LC_Type     = ENTRY(INTEGER(RIPATH.PathType), "Standalone,Header,Child")
+       LC_Header   = (IF RIPATH.PathType = "3" 
+                         THEN (RIPATH.LinkClass + "-" + STRING(RIPATH.LinkSeq,"999") + " - ")
+                         ELSE "") + RIPATH.HeaderName.
+
+OUTPUT STREAM RI-ERRORS TO VALUE(LC_FileName) NO-ECHO PAGED PAGE-SIZE 60.
+DISPLAY STREAM RI-ERRORS
+        GC_CoName  FORMAT "X(50)" AT 5
+          "Date:" TO 63
+          STRING(TODAY,"99/99/9999") FORMAT "X(10)" SKIP(1)
+        "Locking R/I Path:" AT 30
+           RIPATH.Class_Code + "-" + STRING(RIPATH.Path_Seq,"999")
+          "By:" TO 63
+           GC_UserID     FORMAT "X(15)" SKIP(1)
+        "  Name:" AT 5
+           RIPATH.RIPathName 
+        "  Type:" AT 5
+           LC_Type       FORMAT "X(15)"
+        "Header:" AT 5
+           LC_Header     FORMAT "X(60)" SKIP(1)
+        "    Err# Treaty Description" SKIP
+        "    ---- ------ -------------------------------"
+   WITH FRAME ERRHDR-FRAME DOWN WIDTH 80 NO-BOX NO-LABELS USE-TEXT STREAM-IO.
+DOWN STREAM RI-ERRORS 1 WITH FRAME ERRHDR-FRAME.
+   DO:
+      ASSIGN LI_NRisks     = 0
+             LI_Errors     = 0
+             LC_Errors     = ""
+             LC_TtyList    = (IF RIPATH.Quota_Share THEN "QS" ELSE "")
+             LD_WXoLimit   = RIPATH.WXoLPriority
+             LD_MaxQSLimit = 0
+             LL_WXoLoss    = no.
+
+      /* Construct Treaties List */
+      DO i = 1 TO 3:
+         ASSIGN LC_Work = STRING(i,"9").
+         IF RIPATH.Surplus[i] > 0 THEN 
+            ASSIGN LC_TtyList = LC_TtyList + "," + "S" + LC_Work.
+         IF RIPATH.Facob_Mode[i]  THEN 
+            ASSIGN LC_TtyList = LC_TtyList + "," + "F" + LC_Work.
+         IF RIPATH.WXoLimit[i] > 0 THEN 
+            ASSIGN LC_TtyList  = LC_TtyList + "," + "W" + LC_Work
+                   LL_WXoLoss  = yes
+                   LD_WXoLimit = LD_WXoLimit + RIPATH.WXoLimit[i].
+         IF RIPATH.CXoLimit[i] > 0 THEN 
+            ASSIGN LC_TtyList = LC_TtyList + "," + "C" + LC_Work.
+         IF RIPATH.SLMaxLR[i] > 0 THEN
+            ASSIGN LC_TtyList = LC_TtyList + "," + "L" + LC_Work.
+      END.
+
+      ASSIGN LC_TtyList   = (IF SUBSTR(LC_TtyList,1,1) = "," 
+                                THEN SUBSTR(LC_TtyList,2)
+                                ELSE LC_TtyList)
+             LI_NTreaties = NUM-ENTRIES(LC_TtyList).
+      /* Check Each Treaty Accounts & Securities */
+      DO i = 1 TO LI_NTreaties:
+         ASSIGN LC_Treaty = ENTRY(i,LC_TtyList).
+         /* Treaty Accounts */
+         DO j = 1 TO RIPATH.Nbr_Acc:
+            FIND TREATY WHERE TREATY.Class_Code = RIPATH.Class_Code
+                          AND TREATY.Path_Seq   = RIPATH.Path_Seq
+                          AND TREATY.Type       = LC_Treaty
+                          AND TREATY.Acc_Seq    = j NO-LOCK NO-ERROR.
+            IF NOT AVAILABLE TREATY THEN DO:
+               RUN AddError ("Treaty a/c: " + String(j,"9") 
+                                + " Not Found!").
+            END.
+         END.
+         /* Treaty Securities ONLY IF NOT a CHILD PATH */
+         IF RIPATH.PathType = "3" THEN NEXT.
+         
+         ASSIGN LD_TotShares = 0
+                k            = 0.
+         FOR EACH TTYSECUR WHERE TTYSECUR.Class_Code = RIPATH.Class_Code
+                             AND TTYSECUR.Path_Seq   = RIPATH.Path_Seq
+                             AND TTYSECUR.Type       = LC_Treaty NO-LOCK:
+             ASSIGN k = k + 1
+                    LD_TotShares = LD_TotShares + TTYSECUR.Sec_Share.
+         END.
+         IF k = 0 THEN DO:
+            RUN AddError ("Treaty has No Defined Securities!").
+         END.
+         ELSE DO:
+            IF LD_TotShares <> 100 THEN DO:
+               RUN AddError ("Treaty have " + TRIM(String(k,">>,>>9")) +
+                                    " Securities with Total Shares = " + 
+                                String(LD_TotShares,">>9.99 %")).
+            END.
+         END.
+      END.
+      
+      /* Compute Maximum Q/Share Limit */
+      FOR EACH RIPTHRSK WHERE RIPTHRSK.Class_Code = RIPATH.Class_Code
+                          AND RIPTHRSK.Path_Seq   = RIPATH.Path_Seq NO-LOCK:
+          ASSIGN LI_NRisks     = LI_NRisks + 1
+                 LD_MaxQSLimit = MAX(LD_MaxQSLimit, RIPTHRSK.QS_Limit).
+      END.
+      /* Check Working Excess of Loss with Max. Q/S Limit */
+      IF LL_WXoLoss THEN DO:
+         IF WXoLType = "Q" THEN DO:     /* Securing Q/Share */
+            IF LD_WXoLimit <> LD_MaxQSLimit THEN DO:
+               ASSIGN LC_Treaty = "WXoL".
+               RUN AddError ("Q/S Max.Limit: " + Trim(String(LD_MaxQSLimit,">>>,>>>,>>>,>>9")) +
+                             " # Total W/X(Loss): " + Trim(String(LD_WXoLimit,">>>,>>>,>>>,>>9"))).
+            END.
+         END.
+         ELSE DO:                       /* Securing O/Retention */
+
+         END.
+      END.
+
+      ASSIGN LC_Treaty = "RIP".
+      IF LI_NRisks = 0 THEN DO:
+         RUN AddError ("R/I Path has No Defined Risk Category!").
+      END.      
+      IF CAN-FIND (FIRST COBRISK WHERE COBRISK.Class_Code = RIPATH.Class_Code) THEN DO:
+         IF NOT CAN-FIND (FIRST RICOBRSK WHERE RICOBRSK.Class_Code = RIPATH.Class_Code 
+                                           AND RICOBRSK.Path_Seq   = RIPATH.Path_Seq) THEN DO:
+            RUN AddError ("No Risk Relations were Found between Path & Co. Risks").
+         END.      
+      END.
+      ELSE DO:
+         RUN AddError ("Class of Business: " + RIPATH.Class_Code + " has No Defined Risks!").
+      END.
+      
+      IF RIPATH.PathType = "3" THEN DO:
+         LC_Treaty = "".
+         FIND B-RIPATH WHERE B-RIPATH.Class_Code = RIPATH.LinkClass 
+                         AND B-RIPATH.Path_Seq   = RIPATH.LinkSeq
+                          NO-LOCK NO-ERROR.
+         IF NOT AVAILABLE B-RIPATH THEN DO:
+            RUN AddError ("Could Not Find Parent R/I Path: " + RIPATH.LinkClass + "-" +
+                          STRING(RIPATH.LinkSeq,"999")).
+         END.
+         ELSE DO:
+            IF B-RIPATH.Path_Date <> RIPATH.Path_Date OR
+               B-RIPATH.Und_Year  <> RIPATH.Und_Year  OR
+               B-RIPATH.UY_Based  <>  RIPATH.UY_Based THEN DO:
+               RUN AddError ("Discrepancy between Child and Parent R/I Paths.").
+            END.
+            IF NOT B-RIPATH.ActivePath THEN DO:
+               RUN AddError ("Header R/I Path: " + RIPATH.LinkClass + "-" +
+                          STRING(RIPATH.LinkSeq,"999") + " is NOT ACTIVE!").
+            END.
+         END.
+      END.
+
+      
+      /* End of Checking */
+      IF LI_Errors > 0 THEN DO:
+         DISPLAY STREAM RI-ERRORS
+                 ""                     SKIP(1)
+                 "Legend:"              AT 5 SKIP
+                 "------"               AT 5 SKIP
+                 "QS     Quota-Share"   AT 5 SKIP
+                 "Sn     Surplus #n"    AT 5 SKIP
+                 "Fn     FACOB #n"      AT 5 SKIP
+                 "Wn     Working Excess of Loss #n" AT 5 SKIP
+                 "Cn     Catastorphy (Accumulation) Excess of Loss" AT 5 SKIP
+                 "Ln     Stop Loss #n"  AT 5 SKIP
+                 "WXoL   Working Excess of Loss" AT 5 SKIP
+                 "RIP    R/I Path"      AT 5 SKIP(1)
+                 "Notes:"               AT 5 SKIP
+                 "-----"                AT 5 SKIP                 
+                 "1) R/I Path Current Status:"  AT 5
+                     LC_Status  FORMAT "X(20)" SKIP
+                 "2) R/I Path will not be Locked before correcting above Listed Errors." AT 5
+            WITH FRAME NOTES-FRAME 
+                  DOWN WIDTH 80 NO-BOX NO-LABELS USE-TEXT STREAM-IO.
+         OUTPUT STREAM RI-ERRORS CLOSE.
+         ASSIGN LL_Work     = no
+                LC_Work     = "ERROR".
+         MESSAGE "R/I Path" RIPATH.Class_Code + "-" + STRING(RIPATH.Path_Seq,"999") +
+                    " Cannot be Locked, since" SKIP
+                 LI_Errors " Errors were Found and written to File" LC_FileName SKIP(1)
+                 "Would you like to see Errors now?" SKIP(1)
+            VIEW-AS ALERT-BOX QUESTION BUTTONS YES-NO
+           UPDATE LL_Work.
+      END.
+      ELSE DO:
+         OUTPUT STREAM RI-ERRORS CLOSE.
+         ASSIGN LL_Work = no
+                LC_Work = "".
+      END.
+   END.
+   IF LL_Work THEN DO:
+      RUN util\ViewFile.w (LC_FileName).
+   END.
+RETURN LC_WORK.
+
+/* INTERNAL PROCEDURES */
+
+PROCEDURE AddError:
+DEF INPUT PARAMETER PC_Msg AS CHAR NO-UNDO.
+   ASSIGN LI_Errors = LI_Errors + 1
+          LC_Errors = "- " + PC_Msg.
+   DISPLAY STREAM RI-ERRORS
+           LI_Errors FORMAT ">>>9"  AT 5
+           LC_Treaty AT 10 FORMAT "X(5)"
+           LC_Errors FORMAT "X(60)" AT 17 COLUMN-LABEL "Description"
+      WITH FRAME ERRORS-FRAME 
+            DOWN WIDTH 80 NO-BOX NO-LABELS USE-TEXT STREAM-IO.
+/*   DOWN STREAM RI-ERRORS 1 WITH FRAME ERRORS-FRAME. */
+RETURN "".
+END PROCEDURE.
+/* EOF insur\re\RIStruct.p */

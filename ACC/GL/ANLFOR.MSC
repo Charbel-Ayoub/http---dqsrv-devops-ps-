@@ -1,0 +1,89 @@
+/*---------------------------------------------------------------------
+     TEMPLATE: TBLMAINT.W
+       AUTHOR: DATA QUEST - Nabil J. Salloum
+         DATE: October 11, 1995.
+         File: acc\gl\Anlfor.msc
+----------------------------------------------------------------------*/
+
+/*  BEFORE the MAIN ----------------------------------*/
+PROCEDURE MAIN-START-CODE:
+
+END PROCEDURE.
+
+/*  BEFORE Running Enable_UI in the MAIN-BLOCK -------*/
+PROCEDURE BEFORE-ENABLE_UI:
+
+END PROCEDURE.
+
+/*  AFTER Running Enable_UI in the MAIN-BLOCK --------*/
+PROCEDURE AFTER-ENABLE_UI:
+
+END PROCEDURE.
+
+/*  BEFORE DISPLAYING &LIST-1 IN MAIN-FRAME ----------*/
+PROCEDURE PRE-MAIN-DISPLAY:
+DEF VAR i AS INT NO-UNDO.
+DEF VAR j AS INT NO-UNDO.
+   
+DO WITH FRAME MAIN-UPDATE-FRAME:
+   Assign Sel_Selected:LIST-ITEMS = "".
+   A-Loop:
+   DO i = 1 TO 50:
+      IF ANLFOR.Units_Array[i] = "" THEN LEAVE A-Loop.
+      FIND UNITS WHERE UNITS.Unit_ID = ANLFOR.Units_Array[i] 
+                    NO-LOCK NO-ERROR.
+      Assign LL_WORK = Sel_Selected:ADD-FIRST(
+                          string(ANLFOR.Rates_Array[i], ">>9%") + " " +
+                                 UNITS.Unit_ID + " " + UNITS.Unit_Name).
+   END.
+   Assign SEL-Units:LIST-ITEMS    = List-AllUnits.
+   DO i = 1 TO SEL_Selected:NUM-ITEMS:
+      ASSIGN j = SEL-Units:LOOKUP(substr(Sel_Selected:ENTRY(i),6))
+             LL_WORK = SEL-UNITS:DELETE(j).
+   END.
+END.
+
+END PROCEDURE.
+
+/*  AFTER MOVE IN MAIN-UPDATE-FRAME ------------------*/
+PROCEDURE MAIN-AFTER-MOVE:
+   RUN PRE-MAIN-DISPLAY.
+END PROCEDURE.
+
+/*  BEFORE ADDING a MAIN -----------------------------*/
+PROCEDURE MAIN-PRE-ADD:
+
+END PROCEDURE.
+
+/*  AFTER  ADDING a MAIN -----------------------------*/
+PROCEDURE MAIN-AFTER-ADD:
+
+END PROCEDURE.
+
+/*  BEFORE EDITING a MAIN ----------------------------*/
+PROCEDURE MAIN-PRE-EDIT:
+
+END PROCEDURE.
+
+/*  AFTER  EDITING a MAIN ----------------------------*/
+PROCEDURE MAIN-AFTER-EDIT:
+   
+END PROCEDURE.
+
+/*  BEFORE DELETING a MAIN ---------------------------*/
+PROCEDURE MAIN-PRE-DELETE:
+
+END PROCEDURE.
+
+/*  AFTER  DELETING a MAIN----------------------------*/
+PROCEDURE MAIN-AFTER-DELETE:
+
+END PROCEDURE.
+
+
+/*  BEFORE CLOSING THIS-PROCEDURE --------------------*/
+PROCEDURE MAIN-CLOSE-CODE:
+
+END PROCEDURE.
+
+/* EOF */

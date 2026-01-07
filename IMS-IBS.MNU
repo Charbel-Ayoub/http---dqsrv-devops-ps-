@@ -1,0 +1,107 @@
+Menu_Name=IMS.2 Insurance Business Setup (IBS)
+Structure                   |  | 
+-&System Parameters         |H |SYSINI
+-Business &Units            |H |Units
+-Access &Administration     |H |Security
+-&Events Viewer             |H |EViewer
+-                           |R |
+-Signature &Limits          |H |
+-&Partners...               |  |
+--Test                      |H | Test               
+--&Persons                  |H |Persons
+--&Insurance Companies      |H |InsurCo
+--&Agents                   |H |Agents
+--E&xperts                  |H |Expert
+--&Hospitals                |H |Hospital
+-&Control Tables...         |  |
+--System &Status            |H |SysEnv
+--&System Tables            |H |Tables
+--                          |R |
+--&Professions              |H |Profession
+--&Locations                |H |Location
+--&Mechanic Schedule        |H |Mechanic
+--&Printing Constants       |H |PrinText
+-&Accounting...             |  |
+--&Currencies               |H |Currency
+--Subscription &Journals    |H |Journal
+--&Accounting Destinations  |H |AccDest
+--&Chart of Accounts        |H |Chart
+--&Frequency Charges        |H |FrqChg
+--&Tax/Stamps Regulations   |H |TaxRules
+--&Control Accounts         |H |GL-ACC
+--&Unpaid References        |H |UnpRefer
+-                           |R |
+-&View Text/Print Files     |H |ViewText
+-&Open...                   |H |OpenFile
+-                           |R |
+-E&xit                      |  |
+Products                    |  |
+-&Branches                  |H |Branch 
+-C&lasses of Business       |H |ClofBus
+-&Coverages                 |H |Coverage
+-Defined &Products          |H |Product
+-&General Conditions        |H |GenCond
+-Policy &Nos Generators     |H |PolGen
+-&Short Period Policies     |H |ShortPrem
+-                           |R |
+-Insurance &Portfolio       |H |InsPortf
+-Unpaid by Insurance Product|H |UnpProd
+-                           |R |
+-Insurance &Data Elements   |H |smafield
+-U/W Strategy Structures    |H |StrTmpl
+-Advanced Life Parameters   |H |AlParams
+Underwriting                |R |
+-Products &Underwriters     |H |ProdUWrs
+-Claim Settlement &Limits   |H |ClaimStl
+-U/W &Requirements          |H |UWReq
+-Re&quirements/SI           |H |UWRGrill
+-Medical Tables...          |  |
+--Medical &illnesses        |H |Illness
+--Medical &Cases            |H |MedCase
+--Medical E&xclusions       |H |MedExcl
+--Medical &General Exclusions|H |GenExcl
+--                          |R |
+--Medical IBNR Database     |H |MedIBNR
+-&Tarification...           |  |
+--&Age Related Rates        |H |QXRates
+-&Special Reports...        |  |
+--Premium &Reserves         |H |Reserves
+Funds Management            |R |
+-&Financial Instruments     |H |Funds
+-&Orders Processing         |H |ORDHDR
+-&Mathematical Reserve      |H |FUNDMR
+-&Dividend Rates            |H |fundintr
+-Letters                    |H |Letters
+-Financial Markets Calendars |H |Holiday
+Reinsurance                 |  |
+-&Insurance Companies       |H |InsurCo
+-&Treaty Management         |H |RiPath
+-&R/I Bordereaux            |H |RIBord
+-&ALP R/I Bordereaux        |H |ALPRIBord
+Sales Force                 |  |
+-C&ommission Categories     |H |ComCateg
+-&Marketing Pyramid         |H |Pyramid
+-Mailing System             |H |MergeMail
+-                           |R |
+-&Agents                    |H |Agents
+Patch                       |  |
+-P&rocess Patch             |H |propatch
+Help                        |  |
+-&Contents                  |N |IMS2HLP
+-&Search for Help on...     |N |
+-                           |R |
+-&Menu Commands             |N |
+-&How to Use Help           |N |HowToHlp
+-                           |R |
+-About IMS.2                |H |Liscence
+Deployment                  |  |
+-&Control Tables...         |  |
+--System &Status            |H |SysEnv
+--&System Tables            |H |Tables
+--System &Modules           |H |Modules
+-&Group Module...           |  |
+--&Group Treaty             |H |GrpTty
+--Group &Benefits           |H |GBenefit
+-&Medical Insurance Setup...|  |
+--Medical &Benefits Items   |H |MedLimits
+--Medical &Claim Items      |H |MedClaims

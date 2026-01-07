@@ -1,0 +1,77 @@
+/*
+         File:  \dqprog\lib\BtnSecur.p
+  Description:  1) Load-Mouse-Pointer for Buttons in Passed Handle, AND,
+                2) If P_MODULE <> "" (Module Name was Passed) then 
+                      Run Security for the passed Handle Buttons, 
+                      excluding those that are included in the Local 
+                      List LC_NOSECURITY
+   Parameters:  INPUT       Frame:Handle
+                INPUT       Module Name for Security
+       Author:  N. Salloum
+      Created:  09/15/95 -  7:39 pm
+-------------------------------------------------------------*/
+{\dqprog\incl\sysvar.i}
+
+DEF INPUT PARAMETER P_HANDLE   AS WIDGET-HANDLE NO-UNDO.
+DEF INPUT PARAMETER P_MODULE   AS CHAR          NO-UNDO.
+
+DEF VAR LC_NOSECURITY          AS CHAR
+                                  INIT "Help,Exit,Ok,Cancel,Switch,Done" 
+                                                NO-UNDO.
+DEF VAR LC_HANDLE              AS WIDGET-HANDLE NO-UNDO.
+DEF VAR LC_LAST_CHILD          AS WIDGET-HANDLE NO-UNDO.
+DEF VAR LL_FLAG                AS LOG           NO-UNDO.
+  
+{\dqprog\lib\SecurDef.i}       /* Variables used in Security Check */
+
+LC_MODULE = P_MODULE.
+
+IF P_HANDLE:TYPE = "BUTTON" THEN
+     /*** BUTTON Processing *********************************************/
+   BUTTON-PROCESS:
+   DO:
+      ASSIGN LC_BUTTON   = REPLACE(TRIM(P_HANDLE:LABEL), "&", "")
+             LC_BTNDESC  = P_HANDLE:HELP
+             LC_RESULT   = "0,"
+             LL_FLAG = P_HANDLE:LOAD-MOUSE-POINTER("Glove").
+        
+      /******* Set Button Security using MODULES/ACCESS Tables *******/
+      IF LC_MODULE = "" OR 
+         LOOKUP(LC_BUTTON, LC_NOSECURITY) > 0 THEN DO:
+         IF LC_BUTTON <> "Help"
+            THEN P_HANDLE:PRIVATE-DATA = "1,,1,".
+         LEAVE BUTTON-PROCESS.
+      END.
+
+      {\dqprog\lib\SecurChk.i LC_RESULT}           /* Check Security */
+        
+      IF P_HANDLE:PRIVATE-DATA = ?
+         THEN P_HANDLE:PRIVATE-DATA = LC_RESULT.
+         ELSE P_HANDLE:PRIVATE-DATA = P_HANDLE:PRIVATE-DATA + "," + 
+                                      LC_RESULT.
+           
+      /******* End of Security Setting *******************************/
+     
+   END.
+     
+   /*** END of BUTTON Processing **************************************/
+
+ELSE
+    
+   IF P_HANDLE:TYPE = "FRAME" OR
+      P_HANDLE:TYPE = "WINDOW" OR
+      P_HANDLE:TYPE = "FIELD-GROUP" THEN DO:
+      ASSIGN LC_HANDLE     = P_HANDLE:FIRST-CHILD
+             LC_LAST_CHILD = P_HANDLE:LAST-CHILD
+             LC_MODULE     = P_MODULE.
+      IF VALID-HANDLE(LC_HANDLE) THEN
+         REPEAT:
+            RUN lib\BtnSecur.p(LC_HANDLE, LC_MODULE).
+            IF LC_HANDLE = LC_LAST_CHILD THEN LEAVE.
+            LC_HANDLE = LC_HANDLE:NEXT-SIBLING.
+         END.
+   END.
+
+RETURN "".
+
+/* END of \dqprog\lib\BtnSecur.p */

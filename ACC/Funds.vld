@@ -1,0 +1,100 @@
+/* File: acc\Fund.vld */
+IF FUNDS.FUNDCODE = "" THEN DO:
+   RUN ErrorMsg ("Invalid Fund Code!").
+   APPLY "ENTRY" TO FUNDS.FUNDCODE.
+   RETURN "ERROR".
+END.
+IF FUNDS.FUNDDesc = "" THEN DO:
+   RUN ErrorMsg ("Invalid Fund Description!").
+   APPLY "ENTRY" TO FUNDS.FUNDDesc.
+   RETURN "ERROR".
+END.
+
+IF FUNDS.Cur_Code = "" THEN DO:
+   RUN ErrorMsg ("Invalid Currency Code!").
+   APPLY "ENTRY" TO FUNDS.Cur_Code.
+   RETURN "ERROR".
+END.
+
+IF FUNDS.FundType = "2" THEN DO:
+   
+/*
+   IF FUNDS.LegalForm = "" THEN DO:
+      RUN ErrorMsg ("Invalid Fund Legal Form!").
+      APPLY "ENTRY" TO FUNDS.LegalForm.
+      RETURN "ERROR".
+   END.
+   IF FUNDS.FundClass = "" THEN DO:
+      RUN ErrorMsg ("Invalid Fund Class!").
+      APPLY "ENTRY" TO FUNDS.FundClass.
+      RETURN "ERROR".
+   END.
+   */
+   if FUNDS.FundSrcPINSeq <> 0 then do:
+           FIND ACCOUNTS WHERE ACCOUNTS.PIN    = FUNDS.FundSrcPIN 
+                          AND ACCOUNTS.PIN_Seq = FUNDS.FundSrcPINSeq NO-LOCK NO-ERROR.
+           IF NOT AVAILABLE ACCOUNTS THEN DO:
+              RUN ErrorMsg ("Fund Source A/c Was Not Found!").
+              APPLY "ENTRY" TO FUNDS.FundSrcPINSeq.
+              RETURN "ERROR".
+           END.
+           IF ACCOUNTS.Acc_Status = yes THEN DO:     /* Stopped Account? */
+              RUN ErrorMsg ("Fund Source A/c is STOPPED!").
+              APPLY "ENTRY" TO FUNDS.FundSrcPINSeq.
+              RETURN "ERROR".
+           END.
+           IF ACCOUNTS.Cur_Code <> FUNDS.Cur_Code THEN DO:
+              RUN ErrorMsg ("Fund Source A/c Currency Must be" + chr(10) +
+                            "the Same as the Declared F/I Currency!").
+              APPLY "ENTRY" TO FUNDS.FundSrcPINSeq.
+              RETURN "ERROR".
+           END.
+           IF NOT (ACCOUNTS.GL_NO BEGINS "51") AND
+              NOT (ACCOUNTS.GL_NO BEGINS "41") /* CHECK IT */ THEN DO:
+              RUN ErrorMsg ("Invalid Account No - Must Belong to a G/L starting with [41.] or [51.]").
+              APPLY "ENTRY" TO FUNDS.FundSrcPINSeq.
+              RETURN "ERROR".
+           END.
+   end.
+END.
+
+IF FUNDS.CalCode = ""  THEN DO:
+   RUN ErrorMsg ("Invalid Calendar Code!").
+   APPLY "ENTRY" TO FUNDS.CalCode.
+   RETURN "ERROR".
+END.
+IF FUNDS.FundSrcPin = 0 THEN DO:
+   RUN ErrorMsg ("Invalid Source Pin Code!").
+   APPLY "ENTRY" TO FUNDS.FundSrcPin.
+   RETURN "ERROR".
+END.
+IF FUNDS.SwitchApplyAskFees AND
+   FUNDS.SwitchingFees = "" THEN DO:
+   RUN ErrorMsg ("Missing Switching Fees!").
+   APPLY "ENTRY" TO FUNDS.SwitchApplyAskFees.
+   RETURN "ERROR".
+END.
+IF FUNDS.FirstOffering = ? /*OR
+   FUNDS.FirstOffering < FUNDS.CreatedOn*/ THEN DO:
+   RUN ErrorMsg ("Invalid First Offering Date!").
+   APPLY "ENTRY" TO FUNDS.FirstOffering.
+   RETURN "ERROR".   
+END.
+
+IF FUNDS.DescFileName <> "" THEN DO:
+   IF SEARCH(FUNDS.DescFileName) = ? THEN DO:
+      RUN ErrorMsg ("File: " + FUNDS.DescFileName + chr(10) + "Was Not Found!").
+      APPLY "ENTRY" TO FUNDS.DescFileName.
+      RETURN "ERROR".   
+   END.
+END.
+
+IF FUNDS.FUNDType = "1" AND  FUNDS.BaseOnDividend THEN FUNDS.PreAnnounced = TRUE.
+
+IF FUNDS.FundType <> "3" AND
+   FUNDS.DescFileName = "" THEN DO:
+   MESSAGE "Missing Financial Instrument Description File Name!" SKIP(1)
+           "            THIS IS JUST A WARNING" SKIP(1)
+      VIEW-AS ALERT-BOX WARNING
+     TITLE "Missing Information...".
+END.

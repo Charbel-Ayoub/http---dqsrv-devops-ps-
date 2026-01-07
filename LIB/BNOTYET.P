@@ -1,0 +1,22 @@
+/*-------------------------------------------------------------
+         File:  lib\BNotYet.p
+  Description:  Displays the Message "Not Yet Implemented" when
+                a Button is not yet implemented.
+-------------------------------------------------------------*/
+DEF SHARED VAR GC_APPLANG       AS CHAR FORMAT "9"       NO-UNDO.
+DEF SHARED VAR GL_UseLang       AS LOG  INIT yes         NO-UNDO.
+DEF SHARED VAR GC_Language      AS CHAR                  NO-UNDO.
+DEF SHARED VAR GL_DEVELOP       AS LOG                   NO-UNDO.
+DEF SHARED VAR GI_RUNNING       AS INT                   NO-UNDO.
+DEF SHARED VAR GH_MENU-ITEM     AS HANDLE                NO-UNDO.
+
+DEF VAR LC_Message AS CHAR                               NO-UNDO.
+
+RUN lib\AppMsg.p("GN9999", OUTPUT LC_Message).
+
+MESSAGE LC_Message
+   VIEW-AS ALERT-BOX INFORMATION.
+
+RETURN "".
+
+/* EOF lib\BNotYet.p */

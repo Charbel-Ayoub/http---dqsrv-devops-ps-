@@ -1,0 +1,30 @@
+/* File: acc\GetAcBal.p */
+
+DEF INPUT  PARAMETER P_Fiscal  LIKE TPACCTF.Fiscal_Year NO-UNDO.
+DEF INPUT  PARAMETER P_PIN     LIKE TPACCTF.PIN         NO-UNDO.
+DEF INPUT  PARAMETER P_PIN_Seq LIKE TPACCTF.PIN_Seq     NO-UNDO.
+DEF INPUT  PARAMETER P_CY      AS CHAR                  NO-UNDO.
+DEF OUTPUT PARAMETER P_Balance AS DEC                   NO-UNDO.
+
+FIND TPACCTF WHERE TPACCTF.Fiscal_Year = P_Fiscal
+               AND TPACCTF.PIN         = P_PIN 
+               AND TPACCTF.PIN_Seq     = P_PIN_Seq NO-LOCK NO-ERROR.
+IF NOT AVAILABLE TPACCTF THEN DO:
+   ASSIGN P_Balance = 0.
+   RETURN "ERROR".
+END.
+CASE P_CY:
+     WHEN "FC" THEN
+          ASSIGN P_Balance = (TPACCTF.FC_Credit[14] - TPACCTF.FC_Debit[14]).
+     WHEN "LC" THEN
+          ASSIGN P_Balance = (TPACCTF.LC_Credit[14] - TPACCTF.LC_Debit[14]).
+     WHEN "CC" THEN
+          ASSIGN P_Balance = (TPACCTF.CC_Credit[14] - TPACCTF.CC_Debit[14]).
+     OTHERWISE DO:
+          ASSIGN P_Balance = 0.
+          RETURN "PARAM-ERROR".
+      END.
+END CASE.
+RETURN "".
+              
+/* EOF acc\GetACBal.p */

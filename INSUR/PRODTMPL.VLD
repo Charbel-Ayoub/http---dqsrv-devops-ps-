@@ -1,0 +1,55 @@
+/* File: insur\ProdTmpl.vld */
+ASSIGN LC_Errors = "Err#  M e s s a g e" + CRLF
+       LI_Errors = 0.
+
+IF PRODTMPL.MaxSI_Amt > 0 AND
+   PRODTMPL.MaxSI_Amt < PRODTMPL.MinSI_Amt THEN
+      {insur\ValidErr.vli "Invalid Min. and 1st U/w Max.Sum Insureds"}
+IF PRODTMPL.MaxSI_Amt2 > 0 AND
+   (PRODTMPL.MaxSI_Amt2 < PRODTMPL.MaxSI_Amt OR
+    PRODTMPL.MaxSI_Amt = 0) THEN
+      {insur\ValidErr.vli "Invalid 1st and 2nd U/w Max.Sum Insureds"}
+
+IF PRODTMPL.Prem_Type = "1" THEN DO:  /* Rate */
+   IF PRODTMPL.MaxRate > 0 AND
+      PRODTMPL.MaxRate < PRODTMPL.MinRate THEN
+      {insur\ValidErr.vli "Invalid Min. and 1st U/w Max Rates /1000"}
+   IF PRODTMPL.MaxRate2 > 0 AND
+      (PRODTMPL.MaxRate2 < PRODTMPL.MaxRate OR
+       PRODTMPL.MaxRate = 0) THEN
+      {insur\ValidErr.vli "Invalid 1st U/w and 2nd U/w Max Rates /1000"}
+END.
+
+IF PRODTMPL.Prem_Type = "2" THEN DO:  /* Flat */
+   IF PRODTMPL.FlatPremMax > 0 AND
+      PRODTMPL.FlatPremMax < PRODTMPL.FlatPrem THEN
+      {insur\ValidErr.vli "Invalid 1st U/w Flat Max. Premium Limits."}
+   IF PRODTMPL.FlatPremMax2 > 0 AND
+      (PRODTMPL.FlatPremMax2 < PRODTMPL.FlatPremMax OR
+       PRODTMPL.FlatPremMax = 0) THEN
+      {insur\ValidErr.vli "Invalid 1st and 2nd U/w Flat Max. Premium Limits."}
+END.
+
+IF PRODTMPL.SI_Related THEN DO:  /* SI Is Related */
+   IF PRODTMPL.SI_List = "" THEN
+      {insur\ValidErr.vli "Coverages List is Mandatory."}
+   IF PRODTMPL.MaxSI_Pct < PRODTMPL.MinSI_Pct THEN
+      {insur\ValidErr.vli "Invalid 1st U/w SI % of (A) List."}
+   IF PRODTMPL.MaxSI_Pct2 > 0 AND
+      (PRODTMPL.MaxSI_Pct2 < PRODTMPL.MaxSI_Pct OR
+       PRODTMPL.MaxSI_Pct = 0) THEN
+      {insur\ValidErr.vli "Invalid 2nd U/w Max. SI % of (A) List."}
+END.
+
+IF (PRODTMPL.AsPerCode = "1" AND
+    (PRODTMPL.AsPerEng = ""  OR
+     PRODTMPL.AsPerFrn = ""  OR
+     PRODTMPL.AsPerArb = "")) OR
+    (PRODTMPL.AsPerCode = "2" AND
+     PRODTMPL.AsPerEng = "") THEN
+    {insur\ValidErr.vli "Mandatory Fields are Missing!"}
+
+IF LI_Errors > 0 THEN DO:
+   MESSAGE LC_Errors.
+   RETURN "ERROR".
+END.

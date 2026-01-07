@@ -1,0 +1,24 @@
+/* =======================================================================
+      FILE: lib\GetJornl.p
+   PURPOSE: Get Subscription Journal Description given the Code
+    AUTHOR: N. Salloum
+==========================================================================*/
+DEF INPUT  PARAMETER P_Journal_Code LIKE JOURNAL.Sub_Journal NO-UNDO.
+DEF INPUT  PARAMETER P_Message      AS LOG  NO-UNDO.
+DEF OUTPUT PARAMETER P_Journal_Desc AS CHAR NO-UNDO.
+
+DEF SHARED VAR DQ-LIB1 AS HANDLE NO-UNDO.
+DEF        VAR LC_WORK AS CHAR   NO-UNDO.
+
+FIND JOURNAL WHERE JOURNAL.Sub_Journal = P_Journal_Code NO-LOCK NO-ERROR.
+IF NOT AVAILABLE JOURNAL THEN DO:
+   P_Journal_Desc = "*** ERROR ***".
+   IF P_Message THEN
+      {incl\Message.i "RS0115"}         /* Sub. Journal not found */
+   RETURN "ERROR".
+END.
+P_Journal_Desc = JOURNAL.Descr.
+   
+RETURN "".
+
+/* EOF lib\GetJornl.p */

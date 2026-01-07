@@ -1,0 +1,27 @@
+/*   File: insur\prod\MVCopy.p
+  Purpose: Copy Motor Vehicule SMA Record
+*/
+
+DEF INPUT PARAMETER PI_FromSerNo AS INT  NO-UNDO.
+DEF INPUT PARAMETER PI_ToSerNo   AS INT  NO-UNDO.
+DEF INPUT PARAMETER PL_Policy    AS LOG  NO-UNDO.
+
+DEF BUFFER B-SMAMVI FOR SMAMVI.
+
+DO TRANSACTION
+   ON ERROR UNDO, RETURN "ERROR"
+   ON QUIT  UNDO, RETURN "ERROR"
+   ON STOP  UNDO, RETURN "ERROR":
+   FIND SMAMVI WHERE SMAMVI.Pol_SerNo = PI_FromSerNo NO-LOCK NO-ERROR.
+   IF NOT AVAILABLE SMAMVI THEN RETURN "NOT-FOUND".
+   CREATE B-SMAMVI.
+   BUFFER-COPY   SMAMVI
+            TO B-SMAMVI
+        ASSIGN B-SMAMVI.Pol_SerNo = PI_ToSerNo.
+   /* If we're creating a New Bus. Proposal then we set DOB to Unknown */
+   IF NOT PL_Policy THEN
+      ASSIGN B-SMAMVI.BirthYear = 0.
+END.
+RETURN "".
+
+/* eof insur\prod\MVCopy.p */

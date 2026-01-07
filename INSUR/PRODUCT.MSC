@@ -1,0 +1,242 @@
+/*---------------------------------------------------------------------
+     TEMPLATE: TBLMAINT.W
+       AUTHOR: DATA QUEST - Nabil J. Salloum
+         DATE: October 11, 1995.
+
+         File: insur\product.msc
+      Purpose: insur\product.w MAIN Special Code
+                 
+----------------------------------------------------------------------*/
+
+/*  BEFORE the MAIN ----------------------------------*/
+PROCEDURE MAIN-START-CODE:
+
+END PROCEDURE.
+
+/*  BEFORE Running Enable_UI in the MAIN-BLOCK -------*/
+PROCEDURE BEFORE-ENABLE_UI:
+
+END PROCEDURE.
+
+/*  AFTER Running Enable_UI in the MAIN-BLOCK --------*/
+PROCEDURE AFTER-ENABLE_UI:
+DO WITH FRAME MAIN-FRAME:
+   IF Lic_PaySchedule THEN
+      DISPLAY B_PaySchedule.
+   ELSE
+      HIDE B_PaySchedule IN FRAME MAIN-FRAME.
+END.
+RETURN "".
+END PROCEDURE.
+
+/*  BEFORE DISPLAYING &LIST-1 IN MAIN-FRAME ----------*/
+PROCEDURE PRE-MAIN-DISPLAY:
+DO WITH FRAME MAIN-UPDATE-FRAME:
+   RUN lib\GetBrnch.p(PRODUCT.Br_Code, no, OUTPUT LC_Branch).
+   RUN lib\GetADest.p(PRODUCT.Acc_Dest, no, OUTPUT LC_AcDest).
+   RUN lib\GetUnit.p(PRODUCT.Issue_Unit, no, OUTPUT LC_Issued).
+   RUN lib\GetUnit.p(PRODUCT.Claim_Unit, no, OUTPUT LC_Claim).
+   RUN lib\GetPolGn.p(PRODUCT.PolGenerator, no, OUTPUT LC_Generator).
+   RUN lib\GetCYDes.p(PRODUCT.Cur_Code, no, OUTPUT LC_Work).   
+   ASSIGN LC_CurDes = ENTRY(1, LC_Work)
+          LC_CurStr = "in " + ENTRY(2, LC_Work)
+          CB_Evaluation = CB_Evaluation:ENTRY(PRODUCT.Eval_Limit).
+   IF PRODUCT.Package THEN
+      ASSIGN SEL-PackList:LIST-ITEMS = PRODUCT.PackageList
+             SEL-PackList = ENTRY(1,PRODUCT.PackageList).
+   ELSE
+      ASSIGN SEL-PackList:LIST-ITEMS = ""
+             SEL-PackList = "".
+END.
+DO WITH FRAME MAIN-FRAME:
+   ASSIGN B_DUPLICATE:VISIBLE = GL_DEVELOP .
+END.
+RETURN "".
+END PROCEDURE.
+
+/*  AFTER MOVE IN MAIN-UPDATE-FRAME ------------------*/
+PROCEDURE MAIN-AFTER-MOVE:
+   RUN PRE-MAIN-DISPLAY.
+RETURN "".
+END PROCEDURE.
+
+/*  BEFORE ADDING a MAIN -----------------------------*/
+PROCEDURE MAIN-PRE-ADD:
+
+END PROCEDURE.
+
+/*  AFTER  ADDING a MAIN -----------------------------*/
+PROCEDURE MAIN-AFTER-ADD:
+   RUN MAIN-AFTER-EDIT.
+   IF NOT CAN-FIND(ACCESS WHERE ACCESS.Module = "UWREQ-1ST-GROUP"
+                            AND ACCESS.Button = PRODUCT.Product NO-LOCK) THEN DO:                                  
+      CREATE ACCESS.
+      ASSIGN ACCESS.Module = "UWREQ-1ST-GROUP"
+          ACCESS.Button = PRODUCT.Product
+          Access.Units  = "*"
+          ACCESS.Users  = "".
+   END.
+   
+   IF NOT CAN-FIND(ACCESS WHERE ACCESS.Module = "UWREQ-2ND-GROUP"
+                            AND ACCESS.Button = PRODUCT.Product NO-LOCK) THEN DO:
+      CREATE ACCESS.
+      ASSIGN ACCESS.Module = "UWREQ-2ND-GROUP"
+          ACCESS.Button = PRODUCT.Product
+          Access.Units  = "*"
+          ACCESS.Users  = "".
+   END.
+   
+   IF NOT CAN-FIND(ACCESS WHERE ACCESS.Module = "UWREQ-3RD-GROUP"
+                            AND ACCESS.Button = PRODUCT.Product NO-LOCK) THEN DO:
+      CREATE ACCESS.
+      ASSIGN ACCESS.Module = "UWREQ-3RD-GROUP"
+          ACCESS.Button = PRODUCT.Product
+          Access.Units  = "*"
+          ACCESS.Users  = "".
+   END.
+RETURN "".
+END PROCEDURE.
+
+
+/*  BEFORE EDITING a MAIN ----------------------------*/
+PROCEDURE MAIN-PRE-EDIT:
+DO WITH FRAME MAIN-UPDATE-FRAME:
+   ASSIGN PRODUCT.Eval_Limit = CB_Evaluation:LOOKUP(CB_Evaluation).
+END.
+RETURN "".
+END PROCEDURE.
+
+/*  AFTER  EDITING a MAIN ----------------------------*/
+PROCEDURE MAIN-AFTER-EDIT:
+DO WITH FRAME MAIN-UPDATE-FRAME:
+   IF PRODUCT.Package THEN DO:
+      PRODUCT.PackageList = SEL-PackList:LIST-ITEMS.
+   END.
+   ELSE DO:
+      PRODUCT.PackageList = "".
+   END.
+   IF NOT Lic_ALP THEN DO:
+      ASSIGN PRODUCT.ALProduct = no
+             PRODUCT.ULProduct = no.
+   END.
+   IF NOT Lic_ULP THEN DO:
+      ASSIGN PRODUCT.ULProduct = no.
+   END.
+   IF Lic_BAS AND
+      LOOKUP("BAS", PRODUCT.ProductScope) > 0 AND
+      PRODUCT.FleetPolicy = no THEN DO:
+      PRODUCT.FleetPolicy = yes.
+   END.
+   IF NOT Lic_BAS AND
+      NOT Lic_Fleet THEN DO:
+      PRODUCT.FleetPolicy = no.
+   END.
+END.
+RETURN "".
+END PROCEDURE.
+
+/*  BEFORE DELETING a MAIN ---------------------------*/
+PROCEDURE MAIN-PRE-DELETE:
+DEF VAR LC_StrKey AS CHAR NO-UNDO.
+FIND FIRST POLCOM WHERE POLCOM.PRODUCT = PRODUCT.Product NO-LOCK NO-ERROR.
+IF AVAILABLE POLCOM THEN DO:
+   MESSAGE "At least one Proposal/Policy was created under this product (" + PRODUCT.Product + ")"
+           VIEW-AS ALERT-BOX ERROR .
+   RETURN "ERROR".
+END.
+
+DO ON ERROR  UNDO, RETURN "ERROR"
+   ON ENDKEY UNDO, RETURN "ERROR"
+   ON STOP   UNDO, RETURN "ERROR":
+   FOR EACH PRODSTR WHERE PRODSTR.Product = PRODUCT.Product:
+       DELETE PRODSTR.
+   END.
+   FOR EACH PRODTMPL WHERE PRODTMPL.Product = PRODUCT.Product:
+       DELETE PRODTMPL.
+   END.
+   FOR EACH PRODRI WHERE PRODRI.Product = PRODUCT.Product:
+       DELETE PRODRI.
+   END.
+   FOR EACH PRODCOND WHERE PRODCOND.Product = PRODUCT.Product:
+       DELETE PRODCOND.
+   END.
+   FOR EACH PRODSPCL WHERE PRODSPCL.Product = PRODUCT.Product:
+       DELETE PRODSPCL.
+   END.
+   FOR EACH PRODRATE WHERE PRODRATE.Product = PRODUCT.Product:
+       DELETE PRODRATE.
+   END.
+   
+   FOR EACH PRODCLMRQ WHERE PRODCLMRQ.Product = PRODUCT.Product:
+       DELETE PRODCLMRQ.
+   END.
+  
+   /*
+   FOR EACH PRODSTAT WHERE PRODSTAT.Product = PRODUCT.Product:
+       DELETE PRODSTAT.
+   END.
+   */
+   FOR EACH ACCESS WHERE ACCESS.Module = "UWREQ-1ST-GROUP"
+                     AND ACCESS.Button = PRODUCT.Product:
+       DELETE ACCESS.
+   END.
+   FOR EACH ACCESS WHERE ACCESS.Module = "UWREQ-2ND-GROUP"
+                     AND ACCESS.Button = PRODUCT.Product:
+       DELETE ACCESS.
+   END.
+   FOR EACH ACCESS WHERE ACCESS.Module = "UWREQ-3RD-GROUP"
+                     AND ACCESS.Button = PRODUCT.Product:
+       DELETE ACCESS.
+   END.
+   
+   FOR EACH CODES WHERE CODES.Tbl_Name = "_PROD-DEF-PSCHD"
+                    AND CODES.Code     = PRODUCT.Product:
+       DELETE CODES.
+   END.
+   FOR EACH CODES WHERE CODES.Tbl_Name = "_SHORT-PERIODS" 
+                    AND CODES.Code     = PRODUCT.Product:
+       DELETE CODES.
+   END.
+   FOR EACH PRODTRF WHERE PRODTRF.Product = PRODUCT.Product:
+       DELETE PRODTRF.
+   END.
+   IF PRODUCT.TemplateCode = "" THEN DO:
+      IF PRODUCT.ALProduct THEN do:
+         FOR EACH ALPSTR WHERE ALPSTR.Product = PRODUCT.Product:
+             DELETE ALPSTR.
+         END.
+         FOR EACH PRODFUND WHERE PRODFUND.PRODUCT = PRODUCT.Product:
+             DELETE PRODFUND.
+         END.
+         FOR EACH PRFIPROF WHERE PRFIPROF.Product = PRODUCT.Product:
+             DELETE PRFIPROF.
+         END.
+      END.
+      ELSE DO:
+         FOR EACH Prodsma WHERE Prodsma.Product = Product.Product:
+             DELETE Prodsma.
+         END.
+      END.
+   END.
+   ELSE DO:
+       LC_StrKey = "_(" + "_$" + PRODUCT.TemplateCode + ")" + Product.Product + "-".
+       FOR EACH CODES WHERE CODES.TBL_NAME BEGINS LC_StrKey:
+           DELETE CODES.
+       END.
+   END.
+
+END.   
+END PROCEDURE.
+
+/*  AFTER  DELETING a MAIN----------------------------*/
+PROCEDURE MAIN-AFTER-DELETE:
+
+END PROCEDURE.
+
+
+/*  BEFORE CLOSING THIS-PROCEDURE --------------------*/
+PROCEDURE MAIN-CLOSE-CODE:
+
+END PROCEDURE.
+
+/* EOF */

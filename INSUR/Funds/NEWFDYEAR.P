@@ -1,0 +1,85 @@
+{incl\sysvar.i}   
+
+DEF BUFFER B-FUNDBAL FOR FUNDBAL.
+DEF VAR LC_NEXTYEAR AS CHAR NO-UNDO.
+DEF VAR LD_WORK AS DEC NO-UNDO.
+DEF VAR LC_FISCAL AS CHAR NO-UNDO.
+
+ASSIGN LC_Fiscal = GC_Fiscal     /*CASE PREVIOUS YEAR: STRING(INTEGER(GC_Fiscal) - 1, "9999")*/
+       LC_NextYear = STRING(INTEGER(LC_Fiscal) + 1, "9999").
+
+FOR EACH fundbal WHERE fundbal.Fiscal_Year = LC_Fiscal NO-LOCK:
+    ONE-FUND:
+    DO TRANSACTION:
+       RUN insur\funds\creat_fundbal.p (LC_NextYear,FUNDBAL.PIN,FUNDBAL.ACC_KEY,FUNDBAL.FUNDCODE).
+       IF RETURN-VALUE <> "" THEN NEXT.
+       /*
+        FIND B-FUNDBAL WHERE B-FUNDBAL.Fiscal_Year  = LC_NextYear
+                         AND B-FUNDBAL.PIN          = FUNDBAL.PIN      
+                         AND B-FUNDBAL.ACC_KEY      = FUNDBAL.ACC_KEY  
+                         AND B-FUNDBAL.FUNDCODE     = FUNDBAL.FUNDCODE  EXCLUSIVE NO-WAIT NO-ERROR.
+        IF NOT AVAILABLE B-FUNDBAL THEN DO:
+           IF LOCKED B-FUNDBAL THEN UNDO ONE-FUND, RETRY.
+           CREATE B-FUNDBAL.
+           BUFFER-COPY   FUNDBAL
+                    TO B-FUNDBAL
+                ASSIGN B-FUNDBAL.Fiscal_Year    = LC_NextYear.
+           ASSIGN B-FUNDBAL.FD_SALUNIT     = 0
+                  B-FUNDBAL.FD_PURUNIT     = 0
+                  B-FUNDBAL.FD_SALVALUE    = 0
+                  B-FUNDBAL.FD_PURVALUE    = 0
+                  B-FUNDBAL.FD_BR_SALVALUE = 0
+                  B-FUNDBAL.FD_BR_PURVALUE = 0
+                  B-FUNDBAL.FD_HOLDUNIT    = 0
+                  B-FUNDBAL.FD_SALFEES     = 0
+                  B-FUNDBAL.FD_PURFEES     = 0
+                  B-FUNDBAL.FD_MGTFEES     = 0
+                  B-FUNDBAL.FD_RISKPRM     = 0
+                  .
+        END.
+           /*****************************/
+           ASSIGN LD_WORK = FUNDBAL.FD_PURUNIT[14] - FUNDBAL.FD_SALUNIT[14].
+           IF LD_WORK < 0  THEN ASSIGN B-FUNDBAL.FD_SALUNIT[14] = B-FUNDBAL.FD_SALUNIT[14] - B-FUNDBAL.FD_SALUNIT[13] + ABS(LD_WORK)
+                                       B-FUNDBAL.FD_PURUNIT[14] = B-FUNDBAL.FD_PURUNIT[14] - B-FUNDBAL.FD_PURUNIT[13]
+                                       B-FUNDBAL.FD_SALUNIT[13] = ABS(LD_WORK)
+                                       B-FUNDBAL.FD_PURUNIT[13] = 0.
+                           ELSE ASSIGN B-FUNDBAL.FD_PURUNIT[14] = B-FUNDBAL.FD_PURUNIT[14] - B-FUNDBAL.FD_PURUNIT[13] + LD_WORK
+                                       B-FUNDBAL.FD_SALUNIT[14] = B-FUNDBAL.FD_SALUNIT[14] - B-FUNDBAL.FD_SALUNIT[13]
+                                       B-FUNDBAL.FD_PURUNIT[13] = LD_WORK
+                                       B-FUNDBAL.FD_SALUNIT[13] = 0.
+           /*****************************/
+           ASSIGN LD_WORK = FUNDBAL.FD_PURVALUE[14] - FUNDBAL.FD_SALVALUE[14].
+           IF LD_WORK < 0  THEN ASSIGN B-FUNDBAL.FD_SALVALUE[14] = B-FUNDBAL.FD_SALVALUE[14] - B-FUNDBAL.FD_SALVALUE[13] + ABS(LD_WORK)
+                                       B-FUNDBAL.FD_PURVALUE[14] = B-FUNDBAL.FD_PURVALUE[14] - B-FUNDBAL.FD_PURVALUE[13]
+                                       B-FUNDBAL.FD_SALVALUE[13] = ABS(LD_WORK)
+                                       B-FUNDBAL.FD_PURVALUE[13] = 0.
+                           ELSE ASSIGN B-FUNDBAL.FD_PURVALUE[14] = B-FUNDBAL.FD_PURVALUE[14] - B-FUNDBAL.FD_PURVALUE[13] + LD_WORK
+                                       B-FUNDBAL.FD_SALVALUE[14] = B-FUNDBAL.FD_SALVALUE[14] - B-FUNDBAL.FD_SALVALUE[13]
+                                       B-FUNDBAL.FD_PURVALUE[13] = LD_WORK
+                                       B-FUNDBAL.FD_SALVALUE[13] = 0.
+           /*****************************/
+           ASSIGN LD_WORK = FUNDBAL.FD_BR_PURVALUE[14] - FUNDBAL.FD_BR_SALVALUE[14].
+           IF LD_WORK < 0  THEN ASSIGN B-FUNDBAL.FD_BR_SALVALUE[14] = B-FUNDBAL.FD_BR_SALVALUE[14] - B-FUNDBAL.FD_BR_SALVALUE[13] + ABS(LD_WORK)
+                                       B-FUNDBAL.FD_BR_PURVALUE[14] = B-FUNDBAL.FD_BR_PURVALUE[14] - B-FUNDBAL.FD_BR_PURVALUE[13]
+                                       B-FUNDBAL.FD_BR_SALVALUE[13] = ABS(LD_WORK)
+                                       B-FUNDBAL.FD_BR_PURVALUE[13] = 0.
+                           ELSE ASSIGN B-FUNDBAL.FD_BR_PURVALUE[14] = B-FUNDBAL.FD_BR_PURVALUE[14] - B-FUNDBAL.FD_BR_PURVALUE[13] + LD_WORK
+                                       B-FUNDBAL.FD_BR_SALVALUE[14] = B-FUNDBAL.FD_BR_SALVALUE[14] - B-FUNDBAL.FD_BR_SALVALUE[13]
+                                       B-FUNDBAL.FD_BR_PURVALUE[13] = LD_WORK
+                                       B-FUNDBAL.FD_BR_SALVALUE[13] = 0.
+           /*****************************/
+           ASSIGN  B-FUNDBAL.FD_HOLDUNIT[14]    = B-FUNDBAL.FD_HOLDUNIT[14] - B-FUNDBAL.FD_HOLDUNIT[13] + FUNDBAL.FD_HOLDUNIT[14]
+                   B-FUNDBAL.FD_HOLDUNIT[13]    = FUNDBAL.FD_HOLDUNIT[14]
+                   B-FUNDBAL.FD_SALFEES[14]     = B-FUNDBAL.FD_SALFEES[14]  - B-FUNDBAL.FD_SALFEES[13]  + FUNDBAL.FD_SALFEES[14]
+                   B-FUNDBAL.FD_SALFEES[13]     = FUNDBAL.FD_SALFEES[14]
+                   B-FUNDBAL.FD_PURFEES[14]     = B-FUNDBAL.FD_PURFEES[14]  - B-FUNDBAL.FD_PURFEES[13]  + FUNDBAL.FD_PURFEES[14]
+                   B-FUNDBAL.FD_PURFEES[13]     = FUNDBAL.FD_PURFEES[14]
+                   B-FUNDBAL.FD_MGTFEES[14]     = B-FUNDBAL.FD_MGTFEES[14]  - B-FUNDBAL.FD_MGTFEES[13]  + FUNDBAL.FD_MGTFEES[14]
+                   B-FUNDBAL.FD_MGTFEES[13]     = FUNDBAL.FD_MGTFEES[14]
+                   B-FUNDBAL.FD_RISKPRM[14]     = B-FUNDBAL.FD_RISKPRM[14]  - B-FUNDBAL.FD_RISKPRM[13]  + FUNDBAL.FD_RISKPRM[14]
+                   B-FUNDBAL.FD_RISKPRM[13]     = FUNDBAL.FD_RISKPRM[14]
+                   .
+    */
+    END.
+END.
+RETURN "".

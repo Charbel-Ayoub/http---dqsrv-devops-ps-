@@ -1,0 +1,80 @@
+/*------------------------------------------------------------------------------
+  Purpose: GET OUTSTANDING CLAIMS FOR A CERTAIN POLICY AT A CERTAIN DATE    
+------------------------------------------------------------------------------*/
+DEF PARAM BUFFER POLCOM FOR POLCOM.
+
+DEF INPUT  PARAMETER PD_ToDate   AS DATE  NO-UNDO.
+DEF INPUT  PARAMETER PD_FromDate AS DATE  NO-UNDO. /*USED FOR PAID*/
+DEF INPUT  PARAMETER PC_Type     AS CHAR  NO-UNDO. /*"O" FOR OUTSTANDING AND "P" FOR PAID*/
+DEF INPUT  PARAMETER PL_Current  AS LOG   NO-UNDO.
+DEF OUTPUT PARAMETER PD_Outstand AS DEC   NO-UNDO.
+
+DEF VAR LD_ClmEval      AS DEC NO-UNDO.
+DEF VAR LD_FeeEval      AS DEC NO-UNDO.
+DEF VAR LD_RcvEval      AS DEC NO-UNDO.
+DEF VAR LD-ClaimPaid    AS DEC INIT 0 NO-UNDO.
+DEF VAR LL_FoundClaimDet AS LOG NO-UNDO.
+
+DEF BUFFER BPOLCOM FOR POLCOM.
+
+FOR EACH CLAIMS WHERE CLAIMS.PRODUCT     = POLCOM.PRODUCT AND
+                      CLAIMS.POLICY_NO   = POLCOM.POLICY_NO AND
+                      CLAIMS.DATEDECLARED <= PD_ToDate AND 
+                      NOT ((pc_Type = "O" AND CLAIMS.ClaimStatus = "3" AND CLAIMS.StatusDate < PD_ToDate) OR
+                           (pc_Type = "P" AND CLAIMS.ClaimStatus = "3" AND CLAIMS.StatusDate < PD_FromDate)) NO-LOCK,
+    EACH PRODUCT WHERE PRODUCT.PRODUCT   = CLAIMS.PRODUCT NO-LOCK,
+    EACH BPOLCOM WHERE BPOLCOM.POL_SERNO = CLAIMS.POL_SERNO AND 
+                      (NOT PL_Current OR PRODUCT.OPEN_COVER OR
+                      (PL_Current AND 
+                       SUBSTR(STRING(BPOLCOM.POLICY_SEQ,"9999"),1,2) =
+                       SUBSTR(STRING(POLCOM.POLICY_SEQ,"9999"),1,2))) NO-LOCK:
+
+    IF PL_CURRENT AND POLCOM.OLDSYSTEM AND CLAIMS.DateOccured < POLCOM.INCEPTION THEN NEXT.
+
+    IF PL_CURRENT AND PC_Type = "P" AND PD_FromDate = ? THEN PD_FromDate = BPOLCOM.INCEPTION.
+    IF PC_Type = "P" THEN 
+        LD-ClaimPaid = LD-ClaimPaid + CLAIMS.ClaimPaid[1] + CLAIMS.XFeesPaid[1] + CLAIMS.LFeesPaid[1].
+
+    ASSIGN LD_ClmEval = 0  LD_FeeEval = 0  LD_RcvEval = 0.
+    IF PC_TYPE = "O" THEN DO:
+        FIND FIRST CLAIMDET WHERE CLAIMDET.ClaimSerNo = CLAIMS.ClaimSerNo
+                              AND CLAIMDET.RecType    = "1"
+                              AND CLAIMDET.RecDate   <= PD_ToDate NO-LOCK NO-ERROR.
+        IF  AVAIL CLAIMDET THEN
+            ASSIGN LD_ClmEval  = CLAIMDET.FC_Amount  
+                   LD_FeeEval  = CLAIMDET.FeesEval 
+                   LD_RcvEval  = /*CLAIMDET.RecoveryEval*/ 0.
+        ELSE
+            ASSIGN LD_ClmEval  = CLAIMS.ClaimEval[1]  
+                   LD_FeeEval  = CLAIMS.FeesEval[1] 
+                   LD_RcvEval  = /*CLAIMDET.RecoveryEval*/ 0.
+    END.
+    LL_FoundClaimDet = FALSE.
+    FOR EACH CLAIMDET WHERE CLAIMDET.ClaimSerNo = CLAIMS.ClaimSerNo
+                        AND CLAIMDET.RecDate   <= PD_ToDate 
+                        AND (PC_TYPE = "O" OR
+                            (PC_TYPE = "P" AND CLAIMDET.RecDate >= PD_FromDate))
+                        AND CLAIMDET.RecType    > "1" NO-LOCK:
+
+        IF PC_TYPE = "O" THEN        
+            CASE CLAIMDET.RecType:
+                 WHEN "2" OR WHEN "3" THEN ASSIGN LD_FeeEval = LD_FeeEval - CLAIMDET.FC_Amount.
+                 WHEN "4" THEN             ASSIGN LD_ClmEval = LD_ClmEval - CLAIMDET.FC_Amount.
+/*                  WHEN "5" THEN             ASSIGN LD_RcvEval = LD_RcvEval - CLAIMDET.FC_Amount. */
+            END CASE.
+        ELSE DO:
+            LL_FoundClaimDet = TRUE.
+            CASE CLAIMDET.RecType:
+                 WHEN "2" OR WHEN "3" THEN ASSIGN LD_FeeEval = LD_FeeEval + CLAIMDET.FC_Amount.  
+                 WHEN "4" THEN             ASSIGN LD_ClmEval = LD_ClmEval + CLAIMDET.FC_Amount.
+                 WHEN "5" THEN             ASSIGN LD_RcvEval = LD_RcvEval + CLAIMDET.FC_Amount.  
+            END CASE.
+        END.
+    END.
+ /*   IF (PC_Type = "P" AND  CLAIMS.DateDeclared >= PD_FromDate) OR PC_TYPE <> "P" THEN*/
+        ASSIGN PD_Outstand = PD_Outstand + LD_FeeEval + LD_ClmEval - LD_RcvEval.
+        /*IF PC_Type = "P" AND NOT LL_FoundClaimDet THEN PD_Outstand = LD-ClaimPaid.*/  /* To include only the payments done between 2 dates */
+END.
+RETURN "".
+
+

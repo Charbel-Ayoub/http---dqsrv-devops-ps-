@@ -1,0 +1,43 @@
+/**************************************************************** 
+   File: lib\GetPPStr.p
+   Purpose: Windows API "GetPrivateProfileString" for ini files
+ ****************************************************************/
+
+/* Parameters Definitions ---                                           */
+DEFINE INPUT  PARAMETER P_INIFile AS CHARACTER       NO-UNDO.
+DEFINE INPUT  PARAMETER P_Section AS CHARACTER       NO-UNDO.
+DEFINE INPUT  PARAMETER P_Entry   AS CHARACTER       NO-UNDO.
+DEFINE INPUT  PARAMETER P_Default AS CHARACTER       NO-UNDO.
+DEFINE OUTPUT PARAMETER P_Value   AS CHARACTER       NO-UNDO.
+
+/* Local Variable Definitions ---                                       */
+
+DEFINE VARIABLE v-pointer  AS MEMPTR  NO-UNDO.
+DEFINE VARIABLE v-return   AS INTEGER NO-UNDO.
+
+ASSIGN set-size(v-pointer)      = 128
+       put-string(v-pointer, 1) = fill(chr(0),127).
+
+RUN GetPrivateProfileStringA (P_Section,
+                             P_Entry,
+                             P_Default,
+                             INPUT-OUTPUT v-pointer,
+                             128,
+                             P_INIFile,
+                             OUTPUT v-return).
+    
+P_Value = Get-String(v-pointer, 1).  /* Returned string */
+
+RETURN.
+
+PROCEDURE GetPrivateProfileStringA external "kernel32.dll":
+    define input parameter p-section   as character.   /* [SectionName] */
+    define input parameter p-entry     as character.   /* entry=        */
+    define input parameter p-default   as character.   /* default value */
+    define input-output parameter p-pointer as memptr. /* pointer       */
+    define input parameter p-size      as short.       /* size(ret.char)*/
+    define input parameter p-inifile   as character.   /* INI filename  */
+    define return parameter p-return   as short.
+END.
+
+/* eof lib\GetPPStr.p */

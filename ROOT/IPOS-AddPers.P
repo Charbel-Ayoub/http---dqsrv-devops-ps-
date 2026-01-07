@@ -1,0 +1,72 @@
+/*---------------------------------------------------------------------
+   File: root\IPOS-AddPers.p
+----------------------------------------------------------------------*/
+DEF INPUT  PARAMETER WIN-HANDLE AS WIDGET-HANDLE  NO-UNDO.
+DEF OUTPUT PARAMETER PI_PIN     AS INT            NO-UNDO.
+
+DEF SHARED VAR GI_UserNo        AS INT            NO-UNDO.
+DEF SHARED VAR GL_DEVELOP       AS LOG            NO-UNDO.
+DEF SHARED VAR DQ-LIB1          AS HANDLE         NO-UNDO.
+{incl\GetProg.i}
+
+DEF SHARED VAR LL_CanEdit       AS LOG            NO-UNDO.
+DEF SHARED VAR L_Holder         AS LOG            NO-UNDO.
+DEF SHARED VAR L_Insured        AS LOG            NO-UNDO.
+DEF SHARED VAR L_Account        AS LOG            NO-UNDO.
+DEF SHARED VAR L_Relation       AS LOG            NO-UNDO.
+DEF SHARED VAR L_BlackList      AS LOG            NO-UNDO.
+
+DEF VAR LL_Done                 AS LOG   INIT no  NO-UNDO.
+DEF VAR LL_Cancel               AS LOG   INIT no  NO-UNDO.
+DEF VAR LC_Program              AS CHAR           NO-UNDO.
+
+DO TRANSACTION
+   ON ERROR UNDO, LEAVE
+   ON QUIT  UNDO, LEAVE
+   ON STOP  UNDO, LEAVE:
+
+   FIND PERSONS WHERE PERSONS.PIN = - GI_UserNo NO-LOCK NO-ERROR.
+   IF AVAILABLE PERSONS THEN DO:
+      FIND CURRENT PERSONS EXCLUSIVE-LOCK NO-WAIT NO-ERROR.
+      IF AVAILABLE PERSONS THEN DO:
+         DELETE PERSONS.
+         FIND PERDATA WHERE PERDATA.PIN = - GI_UserNo
+                            EXCLUSIVE-LOCK NO-WAIT NO-ERROR.
+         IF AVAILABLE PERDATA THEN DELETE PERDATA.
+         FOR EACH ADDRESS WHERE ADDRESS.PIN = - GI_UserNo:
+             DELETE ADDRESS.
+         END.
+      END.   
+      ELSE DO:
+         MESSAGE "Already you are in the process of Creating" SKIP
+                 "a New Person. You may not Create another one"
+            VIEW-AS ALERT-BOX WARNING.
+         ASSIGN PI_PIN = 0.
+         UNDO, LEAVE.
+      END.
+   END.
+   ASSIGN LC_Program = GetProgram("root\PersonDE.w", GL_Develop).
+
+   CREATE PERSONS.
+   ASSIGN PI_PIN              = 0
+          PERSONS.PIN         = - GI_UserNo
+          PERSONS.Gender      = "M"
+          PERSONS.Per_Title   = "Mr."
+          PERSONS.In_Date     = TODAY
+          PERSONS.Status_Code = "0"
+          PERSONS.Status_Date = ?
+          PERSONS.Morality    = "0"
+          PERSONS.Cor_Lang    = "0"
+          PERSONS.Marital     = "9"
+          PERSONS.EducLevel   = "".
+   RUN VALUE(LC_Program) (BUFFER PERSONS, "Add,MF", 
+                         WIN-HANDLE,
+                         OUTPUT LL_Cancel).
+   LL_Done = NOT LL_Cancel.
+   IF LL_Cancel THEN UNDO, LEAVE.
+END.
+IF NOT LL_Done THEN RETURN "ERROR".
+ASSIGN PI_PIN = PERSONS.PIN.
+RETURN "".
+
+/* eof root\AddPers.p */

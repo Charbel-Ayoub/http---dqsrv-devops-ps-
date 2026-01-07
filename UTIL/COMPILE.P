@@ -1,0 +1,123 @@
+DEF VAR PROG-NAME             AS CHAR FORMAT "X(40)" NO-UNDO.
+DEF VAR EXTENSION             AS CHAR NO-UNDO.
+DEF VAR LIST-FILE             AS CHAR FORMAT "X(40)" LABEL "Listing File" INIT "" 
+                                 VIEW-AS FILL-IN NO-UNDO.
+DEF VAR PPO-FILE              AS CHAR FORMAT "X(40)" LABEL "PPO File" INIT ""
+                                 VIEW-AS FILL-IN NO-UNDO.
+DEF VAR DEBUG-FILE            AS CHAR FORMAT "X(40)" LABEL "Debug File" INIT ""
+                                 VIEW-AS FILL-IN NO-UNDO.
+DEF VAR LC_WORK     AS CHAR FORMAT "x(40)" NO-UNDO.
+DEF VAR LL_WORK     AS LOG  NO-UNDO.
+DEF VAR LL_SAVE     AS LOG  LABEL "Save .r"        VIEW-AS TOGGLE-BOX.
+DEF VAR LL_LISTING  AS LOG  LABEL "Listing"        VIEW-AS TOGGLE-BOX.
+DEF VAR LL_APPEND   AS LOG  LABEL "Append" INIT No VIEW-AS TOGGLE-BOX.
+DEF VAR LL_PPO      AS LOG  LABEL "Preprocessor"   VIEW-AS TOGGLE-BOX.
+DEF VAR LL_DEBUG    AS LOG  LABEL "Debug-Listing"  VIEW-AS TOGGLE-BOX.
+DEF VAR LI_SIZE     AS INT  LABEL "Page Size/Lines"    INIT 55  NO-UNDO.
+DEF VAR LI_WIDTH    AS INT  LABEL "Page Width/Columns" INIT 132 NO-UNDO.
+
+DEF FRAME COMPILE-FRAME
+          "Compilation Settings:" AT 1
+          LL_SAVE    COLON 20
+          LL_LISTING COLON 20 
+          LL_PPO     COLON 20 
+          LL_DEBUG   COLON 20 
+          SKIP(1)
+          " Compiling: "  TO 20
+          PROG-NAME   NO-LABEL SKIP
+          "   Listing: "  TO 20
+          LIST-FILE   NO-LABEL SKIP
+          "  PPO-FILE: "  TO 20
+          PPO-FILE    NO-LABEL SKIP
+          "DEBUG-FILE: "  TO 20
+          DEBUG-FILE  NO-LABEL SKIP(1)
+          LC_WORK AT 5 NO-LABEL SKIP(1).
+      
+PAUSE 0 BEFORE-HIDE.
+
+COMPILE-LOOP:
+REPEAT ON ENDKEY    UNDO, LEAVE
+       ON ERROR UNDO, LEAVE:
+
+   LC_WORK = "Press [F2] to Select file".
+   DISPLAY LC_WORK
+       WITH FRAME COMPILE-FRAME SIDE-LABELS 1 DOWN ROW 2 CENTERED
+            TITLE "Compilation Process" + PROG-NAME
+         IN WINDOW ACTIVE-WINDOW.
+
+   PROMPT-FOR LL_SAVE    
+              LL_LISTING 
+              LL_PPO     
+              LL_DEBUG   
+       WITH FRAME COMPILE-FRAME SIDE-LABELS 1 DOWN ROW 2 CENTERED
+            TITLE "Compilation Process" + PROG-NAME
+         IN WINDOW ACTIVE-WINDOW.
+               
+   ASSIGN LL_SAVE
+          LL_LISTING
+          LL_PPO
+          LL_DEBUG.
+
+   SYSTEM-DIALOG GET-FILE PROG-NAME
+                 TITLE "Select Program to Compile"
+                 FILTERS "Procedures   (*.p)"  "*.p",
+                         "UIB Programs (*.w)"  "*.w"
+                 INITIAL-FILTER 2
+                 DEFAULT-EXTENSION "*.w"
+                 MUST-EXIST
+                 USE-FILENAME
+                 UPDATE LL_WORK
+              IN WINDOW ACTIVE-WINDOW.
+
+   IF NOT LL_WORK THEN LEAVE COMPILE-LOOP.
+
+   ASSIGN EXTENSION  = SUBSTR(PROG-NAME,LENGTH(PROG-NAME) - 1)
+          LIST-FILE  = REPLACE(PROG-NAME, EXTENSION, "") + ".LST"
+          PPO-FILE   = REPLACE(PROG-NAME, EXTENSION, "") + ".PPO"
+          DEBUG-FILE = REPLACE(PROG-NAME, EXTENSION, "") + ".DBL".
+          
+   IF LOOKUP(EXTENSION, ".p,.w") = 0 THEN
+      DO:
+         MESSAGE "Compiling: " + PROG-NAME SKIP(1)
+                 "Invalid Extension" SKIP(1)
+            VIEW-AS ALERT-BOX ERROR IN WINDOW ACTIVE-WINDOW.
+         NEXT COMPILE-LOOP.
+      END.
+   
+   IF NOT LL_LISTING THEN LIST-FILE  = ?.
+   IF NOT LL_PPO     THEN PPO-FILE   = ?.
+   IF NOT LL_DEBUG   THEN DEBUG-FILE = ?.
+   
+   LC_WORK = "Compilation in Progress, please wait...".
+   
+   DISPLAY PROG-NAME
+           LIST-FILE 
+           PPO-FILE  
+           DEBUG-FILE
+           LC_WORK
+     WITH FRAME COMPILE-FRAME SIDE-LABELS 1 DOWN ROW 2 CENTERED
+           TITLE "Compiling: " + PROG-NAME
+           IN WINDOW ACTIVE-WINDOW.   
+   LL_WORK = SESSION:SET-WAIT-STATE("COMPILER").
+   COMPILE VALUE(PROG-NAME)
+           SAVE = LL_SAVE
+           LISTING VALUE(LIST-FILE)
+           APPEND = LL_APPEND
+           PAGE-SIZE  LI_SIZE
+           PAGE-WIDTH LI_WIDTH
+           PREPROCESS VALUE(PPO-FILE)
+           DEBUG-LIST VALUE(DEBUG-FILE).
+   LL_WORK = SESSION:SET-WAIT-STATE("").          
+   LC_WORK = "Compilation terminated.".
+   DISPLAY LC_WORK
+     WITH FRAME COMPILE-FRAME SIDE-LABELS 1 DOWN ROW 2 CENTERED
+           TITLE "Compiling: " + PROG-NAME
+           IN WINDOW ACTIVE-WINDOW.      
+   MESSAGE "Compiled With" +
+           (IF ERROR-STATUS:ERROR THEN "" ELSE "out ") + "ERRORS." SKIP(1)
+           VIEW-AS ALERT-BOX
+           TITLE "Compilation Result".
+   LEAVE.
+END.
+
+

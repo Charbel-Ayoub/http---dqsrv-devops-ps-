@@ -1,0 +1,1 @@
+&GLOBAL-DEFINE TheCompanyName SNF

@@ -1,0 +1,107 @@
+/* Program: insur\tech\BuildStr.p
+   Purpose: Create TEMP-TABLE with Product Strategy
+            to be used at RUNTIME
+     Given: INPUT PC_ProdKey    Strategy Structure in CODES
+            INPUT PC_ProdStr    Product+ Strategy No Key
+*/
+
+DEF INPUT PARAMETER PC_ProdKey AS CHAR NO-UNDO.
+DEF INPUT PARAMETER PC_ProdStr AS CHAR NO-UNDO.
+
+/****** DEBUGING Routine 
+DEF VAR PC_ProdKey AS CHAR INIT "_MVI-UW"  NO-UNDO.
+DEF VAR PC_ProdStr AS CHAR INIT "_MV-0001" NO-UNDO.
+*******/
+
+DEF BUFFER S-CODES FOR CODES.
+DEF SHARED VAR GL_Develop AS LOG NO-UNDO.
+{insur\tech\tempstr.i}
+
+DEF VAR LC_Work    AS CHAR NO-UNDO.
+DEF VAR LI_Work    AS INT  NO-UNDO.
+DEF VAR LC_Value   AS CHAR NO-UNDO.
+DEF VAR LC_List    AS CHAR NO-UNDO.
+DEF VAR LC_Key     AS CHAR NO-UNDO.
+DEF VAR i          AS INT  NO-UNDO.
+DEF VAR j          AS INT  NO-UNDO.
+DEF VAR LC_Section AS CHAR NO-UNDO.
+DEF VAR LC_ValList AS CHAR NO-UNDO.
+DEF VAR LC_LblList AS CHAR NO-UNDO.
+DEF VAR LC_CodList AS CHAR NO-UNDO.
+
+FOR EACH S-CODES WHERE S-CODES.Tbl_Name = PC_ProdStr NO-LOCK:
+    FIND   CODES WHERE   CODES.Tbl_Name = PC_ProdKey
+                   AND   CODES.Code     = S-CODES.Code
+                   AND   CODES.Code_Status NO-LOCK NO-ERROR.
+    IF NOT AVAILABLE CODES THEN RETURN "ERROR".
+    
+    ASSIGN LC_Section = S-CODES.Code + "-"
+           LC_List    = S-CODES.Eng_Full
+           LI_Work    = NUM-ENTRIES(LC_List).
+    IF CODES.Repl_With = "Parameters" THEN DO:
+       FOR EACH CODES WHERE CODES.Tbl_Name = PC_ProdKey
+                        AND CODES.Code BEGINS LC_Section
+                        AND NOT CODES.Code_Status NO-LOCK:
+           ASSIGN LC_Key = "\" + SUBSTR(CODES.Code,5)
+                  j = LOOKUP(LC_Key, LC_List)
+                  LC_Value = (IF j = 0 THEN "" ELSE ENTRY(j + 1, LC_List)).
+          CREATE TEMPSTR.
+          ASSIGN T-Section = " " + SUBSTR(CODES.Code,5)
+                 T-SecName = CODES.Eng_Full
+                 T-List    = CODES.Eng_Short
+                 T-Value   = LC_Value
+                 T-Type    = CODES.Repl_With
+                 T-Premium = (IF T-Type = "D" THEN DECIMAL(T-Value) ELSE 0)
+                 T-Loading = 0
+                 T-SumInsured = 0
+                 T-Cover = ""
+                 T-CodList = ""
+                 T-LblList = ""
+                 T-ValList = "".
+       END.
+       NEXT. 
+    END.
+    CREATE TEMPSTR.
+       ASSIGN T-Section = S-CODES.Code
+              T-SecName =   CODES.Eng_Full
+              T-List    = LC_List
+              T-Value   = ""
+              T-Type    =   CODES.Repl_With
+              T-Premium = 0
+              T-Loading = 0
+              T-SumInsured = 0
+              T-Cover   = S-CODES.Repl_With
+              T-CodList = ""
+              T-LblList = ""
+              T-ValList = ""
+              LC_CodList = ""
+              LC_LblList = ""
+              LC_ValList = "".
+       IF T-Type <> "Parameters" THEN DO:
+           
+          FOR EACH CODES WHERE CODES.Tbl_Name = PC_ProdKey
+                           AND CODES.Code BEGINS LC_Section
+                           AND NOT CODES.Code_Status NO-LOCK:
+
+              ASSIGN LC_Key = "\" + SUBSTR(CODES.Code,5)
+                     LC_CodList = LC_CodList + "," + SUBSTR(CODES.Code,5)
+                     LC_LblList = LC_LblList + "|" + CODES.Eng_Full
+                     j = LOOKUP(LC_Key, LC_List)
+                     LC_ValList = LC_ValList + "," + 
+                                   (IF j = 0 THEN "0"
+                                             ELSE ENTRY(j + 1, LC_List)).
+          END.
+          ASSIGN T-CodList = SUBSTR(LC_CodList,2)
+                 T-LblList = SUBSTR(LC_LblList,2)
+                 T-ValList = SUBSTR(LC_ValList,2).
+       END.
+
+END.
+
+IF GL_Develop THEN DO:
+   RUN insur\tech\PrintStr.p.
+END.
+
+RETURN "".
+
+/* eof insur\tech\BuildStr.p */

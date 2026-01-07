@@ -1,0 +1,20 @@
+/*
+         File:  lib\Printxt.p
+  Description:  Print a Text File using Windows DLL
+   Parameters:  INPUT       FileName
+       Author:  N. Salloum
+      Created:  06/10/1995
+-------------------------------------------------------------*/
+DEF INPUT PARAMETER FileName AS CHAR.
+
+DEF VAR L_OK AS LOG NO-UNDO.
+
+RUN util\_osprint.p (ACTIVE-WINDOW, FileName, 
+                        0, 1, 60, 999999, OUTPUT L_OK).
+IF NOT L_OK THEN
+   MESSAGE "Printing was Cancelled!"
+      VIEW-AS ALERT-BOX INFORMATION
+        IN WINDOW ACTIVE-WINDOW.
+RETURN.
+
+/* EOF lib\PrinTxt.p */

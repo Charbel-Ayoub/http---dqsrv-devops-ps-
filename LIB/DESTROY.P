@@ -1,0 +1,15 @@
+/* =======================================================================
+      FILE: lib\Destroy.p
+   PURPOSE: Enable the Process Menu Item using the Local Variables
+            defined in {incl\Process.i}.
+    AUTHOR: N. Salloum
+==========================================================================*/
+DEF SHARED VAR GI_RUNNING       AS INT INIT 0 NO-UNDO.
+DEF INPUT PARAMETER H_MENU-ITEM AS HANDLE     NO-UNDO.
+
+IF VALID-HANDLE(H_MENU-ITEM) THEN H_MENU-ITEM:SENSITIVE = yes.
+GI_RUNNING  = MAXIMUM(0, GI_RUNNING - 1).
+
+RETURN "".
+
+/* EOF lib\Destroy.p */

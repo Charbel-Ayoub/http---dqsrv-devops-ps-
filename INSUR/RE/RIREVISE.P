@@ -1,0 +1,202 @@
+/*---------------------------------------------------------------------
+         File: insur\re\RIRevise.p
+       AUTHOR: DATA QUEST - Nabil J. Salloum
+         DATE: July 27, 1996
+      Purpose: Revise a R/I Path that was Revised (Status 1) to check
+               already ceded business once it was Tentative (Status 2)
+               and find out those cessions that would require additional
+               Facultative cessions to be done.
+               If everything is fine the set Status to "4" CONTROLLED.
+         Note: Will be called if Path_Status = "1" (Revised).
+
+    ATTENTION: ACCUMULATION IS NOT TAKEN INTO ACCOUNT!!!  IT SHOULD.
+----------------------------------------------------------------------*/
+{incl\sysvar.i}
+{incl\GetProg.i}
+
+DEF INPUT PARAMETER RIPATH-REC AS RECID  NO-UNDO.
+
+DEF VAR LC_WORK      AS CHAR             NO-UNDO.
+DEF VAR LL_WORK      AS LOG              NO-UNDO.
+DEF VAR LC_FoStatus  AS CHAR             NO-UNDO.
+DEF VAR LC_RiskID    AS CHAR             NO-UNDO.
+DEF VAR LC_DistList  AS CHAR             NO-UNDO.
+DEF VAR LC_RetValue  AS CHAR             NO-UNDO.
+DEF VAR LC_FileName  AS CHAR             NO-UNDO.
+DEF VAR LI_Errors    AS INT              NO-UNDO.
+DEF VAR i            AS INT              NO-UNDO.
+DEF VAR j            AS INT              NO-UNDO.
+DEF VAR k            AS INT              NO-UNDO.
+DEF VAR LD_OldFacSAR AS DEC              NO-UNDO.
+DEF VAR LD_FacSAR    AS DEC              NO-UNDO.
+DEF VAR LD_QSSAR     AS DEC              NO-UNDO.
+DEF VAR LD_SnSAR     AS DEC  EXTENT 3    NO-UNDO.
+DEF VAR LD_FoSAR     AS DEC  EXTENT 3    NO-UNDO.
+DEF VAR LC_Message   AS CHAR             NO-UNDO.
+DEF VAR LC_Program   AS CHAR             NO-UNDO.
+
+DEF STREAM RI-ERRORS.
+
+FIND RIPATH WHERE RECID(RIPATH) = RIPATH-REC NO-LOCK NO-ERROR.
+IF NOT AVAILABLE RIPATH THEN
+     {incl\MsgErr.i "RI0205"}
+
+ASSIGN LC_FileName = SESSION:TEMP-DIR + "RIREVIS.PRN"
+       LI_Errors   = 0
+       LC_Program  = "lib\RIDistr.p"
+       LC_Program  = GetProgram(LC_Program, GL_Develop).
+OUTPUT STREAM RI-ERRORS TO VALUE(LC_FileName) NO-ECHO PAGED PAGE-SIZE 60.
+DISPLAY STREAM RI-ERRORS
+        "Revising All Cessions of R/I Path:" 
+           RIPATH.Class_Code + "-" + STRING(RIPATH.Path_Seq,"999") SKIP(1)
+        "  Policy No. Serial no Ret%     Sum at Risk C/y  Err" 
+           "    Facultative     Quota-Share"
+           "      Surplus-1       Surplus-2       Surplus-3"
+           "        Facob-1         Facob-2         Facob-3" SKIP
+        "------------ --------- ---- --------------- ---- ---"
+           " -------------- ---------------"
+           " -------------- --------------- ---------------"
+           " -------------- --------------- ---------------"
+   WITH FRAME ERRHDR-FRAME DOWN WIDTH 200 NO-BOX NO-LABELS USE-TEXT STREAM-IO.
+DOWN STREAM RI-ERRORS 1 WITH FRAME ERRHDR-FRAME.
+DO:
+   FOR EACH CESSION WHERE CESSION.Rec_Type   = "1"   /* Policy */
+                      AND CESSION.Class_Code = RIPATH.Class_Code
+                      AND CESSION.Path_Seq   = RIPATH.Path_Seq NO-LOCK,
+       EACH POLCOM  WHERE POLCOM.Pol_SerNo   = CESSION.Pol_SerNo NO-LOCK,
+       EACH CURRENCY OF CESSION NO-LOCK:
+       ASSIGN LC_FoStatus  = CESSION.FoStatus[1] + CESSION.FoStatus[2] + CESSION.FoStatus[3]
+              LD_OldFacSAR = CESSION.FacSAR
+              LD_FacSAR    = 0
+              LD_QSSAR     = 0
+              LD_SnSAR     = 0
+              LD_FoSAR     = 0
+              LC_RiskID    = "". /* Viviane: Request# 3141 26-Avril-2006 */ 
+       RUN VALUE(LC_Program) (POLCOM.Issued,
+                              POLCOM.Pol_SerNo,
+                              CESSION.Class_Code,
+                              CESSION.Path_Seq,
+                              CESSION.Sum_at_Risk,
+                              CESSION.Cur_Code,
+                              CESSION.Risk_No,
+                              POLCOM.Src_of_Bus,
+                              CESSION.RI_Ret,
+                              CESSION.FacSAR,
+                              INPUT-OUTPUT LC_FoStatus,
+                              INPUT-OUTPUT LC_RiskID,
+                              OUTPUT LC_DistList).       
+       /* RETURN-VALUE: ARGUMENT    - Invalid Passed Argument
+                        RIPATH      - RIPATH Not Found
+                        RIPTHRSK    - R/I Path Risk Not Found
+                        RISK-C/Y    - Risk C/Y Rate not Found
+                        PATH-C/Y    - R/I Path C/Y Rate not Found
+                        MORE-FAC    - Needs More Facultative. */
+       ASSIGN LC_RetValue = RETURN-VALUE.
+       IF LC_RetValue = "ARGUMENT" OR
+          LC_RetValue = "RIPATH"   OR
+          LC_RetValue = "RISK-C/Y" OR
+          LC_RetValue = "PATH-C/Y" THEN DO:
+          RUN PrintCession.
+          ASSIGN LI_Errors = LI_Errors + 1.
+          DISPLAY STREAM RI-ERRORS
+                  "*** ERROR - "  AT 50
+                  LC_RetValue
+                  "***"
+             WITH FRAME ERRORS-FRAME 
+                   DOWN WIDTH 200 NO-BOX NO-LABELS USE-TEXT STREAM-IO.
+          DOWN STREAM RI-ERRORS 1 WITH FRAME ERRORS-FRAME.
+          NEXT. /* Viviane: Request# 3141 26-Avril-2006 */ 
+       END.
+       ASSIGN LD_FacSAR   = DECIMAL(ENTRY(1,LC_DistList))
+              LD_QsSAR    = DECIMAL(ENTRY(2,LC_DistList))
+              LD_SnSAR[1] = DECIMAL(ENTRY(3,LC_DistList))
+              LD_SnSAR[2] = DECIMAL(ENTRY(4,LC_DistList))
+              LD_SnSAR[3] = DECIMAL(ENTRY(5,LC_DistList))
+              LD_FoSAR[1] = DECIMAL(ENTRY(6,LC_DistList))
+              LD_FoSAR[2] = DECIMAL(ENTRY(7,LC_DistList))
+              LD_FoSAR[3] = DECIMAL(ENTRY(8,LC_DistList)).
+       IF CESSION.FacSAR   <> LD_FacSAR   OR
+          CESSION.QSSAR    <> LD_QSSAR    OR
+          CESSION.SnSAR[1] <> LD_SnSAR[1] OR
+          CESSION.SnSAR[2] <> LD_SnSAR[2] OR
+          CESSION.SnSAR[3] <> LD_SnSAR[3] OR
+          CESSION.FoSAR[1] <> LD_FoSAR[1] OR
+          CESSION.FoSAR[2] <> LD_FoSAR[2] OR
+          CESSION.FoSAR[3] <> LD_FoSAR[3] THEN DO:
+          /*** OLD Code - Oct. 3, 2000 
+          ASSIGN LC_Work   = (IF CESSION.FacSAR = LD_FacSAR 
+                                 THEN "" ELSE "***")
+                 LI_Errors = LI_Errors + 1.
+           ***/
+          LC_Work = "".
+          IF CESSION.FacSAR < LD_FacSAR THEN DO:
+             RUN PrintCession.
+             ASSIGN LC_Work = "***"
+                    LI_Errors = LI_Errors + 1.
+             DISPLAY STREAM RI-ERRORS
+                     LC_Work         FORMAT "XXX"       AT 50
+                     LD_FacSAR       FORMAT ">>>,>>>,>>>,>>>"
+                     LD_QsSAR        FORMAT ">>>,>>>,>>>,>>>"
+                     LD_SnSAR[1]     FORMAT ">>>,>>>,>>>,>>>"
+                     LD_SnSAR[2]     FORMAT ">>>,>>>,>>>,>>>"
+                     LD_SnSAR[3]     FORMAT ">>>,>>>,>>>,>>>"
+                     LD_FoSAR[1]     FORMAT ">>>,>>>,>>>,>>>"
+                     LD_FoSAR[2]     FORMAT ">>>,>>>,>>>,>>>"
+                     LD_FoSAR[3]     FORMAT ">>>,>>>,>>>,>>>"
+                WITH FRAME REDIST-FRAME DOWN WIDTH 200 NO-BOX NO-LABELS USE-TEXT STREAM-IO.
+             DOWN STREAM RI-ERRORS 1 WITH FRAME REDIST-FRAME.
+          END.
+       END.
+   END. 
+                      
+   OUTPUT STREAM RI-ERRORS CLOSE.
+   /* End of Checking */
+   ASSIGN LC_Work = (IF LI_Errors > 0 THEN "ERROR" ELSE "")
+          LL_Work     = no.
+END.
+LC_Message = "Revising R/I Path" + TRIM(RIPATH.Class_Code) + "-" + STRING(RIPATH.Path_Seq,"999").
+IF LI_Errors >0 THEN DO:
+   LC_Message = LC_Message + " Resulted in " + TRIM(STRING(LI_Errors,">>>,>>9")) + 
+                " Cessions that need More Facultative or Provoked Errors. These Cessions " +
+                "were written to the file: " + LC_FileName.
+   RUN DBSysLog IN DQ-LIB1 ("R/I","ReviseTTY",70,LC_Message).
+   MESSAGE "R/I Path" RIPATH.Class_Code + "-" + STRING(RIPATH.Path_Seq,"999") +
+           " has " TRIM(STRING(LI_Errors,">>>,>>9")) "Cessions" SKIP 
+           "that have Changed, Need More Facultative or Provoked Errors." SKIP 
+           "These Cessions were written to File" LC_FileName SKIP(1)
+           "Would you like to see Report now?" SKIP(1)
+      VIEW-AS ALERT-BOX QUESTION BUTTONS YES-NO
+     UPDATE LL_Work.
+   IF LL_Work THEN DO:
+      RUN util\ViewFilD.w (LC_FileName).
+   END.
+END.
+ELSE DO:
+   LC_Message = LC_Message + " was Successfully done without any Error.".
+   RUN DBSysLog IN DQ-LIB1 ("R/I","ReviseTTY",20,LC_Message).
+END.
+RETURN LC_WORK.
+
+PROCEDURE PrintCession:
+DO:
+   DISPLAY STREAM RI-ERRORS
+           CESSION.Product      FORMAT "XXX"
+           CESSION.Policy_No    FORMAT ">>>>>>>9"
+           CESSION.Pol_SerNo    FORMAT ">>>>>>>>9"
+           CESSION.RI_Ret       FORMAT ">>9%"
+           CESSION.Sum_at_Risk  FORMAT ">>>,>>>,>>>,>>9"
+           CURRENCY.Cur_Short   FORMAT "X(4)"
+           "   "
+           CESSION.FacSAR       FORMAT ">>>,>>>,>>>,>>>"
+           CESSION.QsSAR        FORMAT ">>>,>>>,>>>,>>>"
+           CESSION.SnSAR[1]     FORMAT ">>>,>>>,>>>,>>>"
+           CESSION.SnSAR[2]     FORMAT ">>>,>>>,>>>,>>>"
+           CESSION.SnSAR[3]     FORMAT ">>>,>>>,>>>,>>>"
+           CESSION.FoSAR[1]     FORMAT ">>>,>>>,>>>,>>>"
+           CESSION.FoSAR[2]     FORMAT ">>>,>>>,>>>,>>>"
+           CESSION.FoSAR[3]     FORMAT ">>>,>>>,>>>,>>>"
+      WITH FRAME CESSION-FRAME DOWN WIDTH 200 NO-BOX NO-LABELS USE-TEXT STREAM-IO.
+END.
+RETURN "".
+END PROCEDURE.
+/* EOF insur\re\RIRevise.p */

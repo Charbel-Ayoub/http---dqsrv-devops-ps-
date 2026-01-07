@@ -1,0 +1,125 @@
+/*
+ *  PROGRESS DATA DICTIONNARY LISTING.
+ *
+ *
+*/
+
+
+DEF VAR I       AS INTEGER INIT 0.
+DEF VAR ok      AS LOG INIT No.
+DEF VAR PRIMARY AS LOGICAL.
+DEF VAR FILE_SPEC AS CHAR FORMAT "X(30)"
+			LABEL "Print Files Starting with" NO-UNDO.
+DEF VAR EXCLUSION AS CHAR FORMAT "X(30)"
+			LABEL "Exclude those containing" NO-UNDO.
+DEF VAR Output-to AS CHAR FORMAT "X(30)"
+			LABEL "Output to" INIT "PRINTER" NO-UNDO.
+
+DEFINE STREAM to-print.
+
+DO WHILE TRUE ON ERROR UNDO, LEAVE 
+              ON ENDKEY UNDO,LEAVE:
+
+   ASSIGN FILE_SPEC = ""
+          EXCLUSION = "".
+
+   DISPLAY FILE_SPEC COLON 35
+           EXCLUSION COLON 35
+           Output-to COLON 35
+      WITH FRAME BOB SIDE-LABELS 
+     TITLE " Parametres " CENTERED WIDTH 80.
+
+   PAUSE 0.
+
+   UPDATE FILE_SPEC
+          EXCLUSION
+          Output-to
+     WITH FRAME BOB.
+
+   IF EXCLUSION = "" THEN ASSIGN EXCLUSION = "John and Mary go to school".
+
+   IF Output-to = "PRINTER" 
+      THEN OUTPUT STREAM To-Print TO PRINTER PAGE-SIZE 63.
+      ELSE OUTPUT STREAM To-Print TO VALUE(Output-to) PAGE-SIZE 63.
+
+   FOR EACH _FILE WHERE _FILE-NAME BEGINS FILE_SPEC:
+
+       IF _FILE-NAME MATCHES EXCLUSION THEN NEXT.
+       FORM HEADER "Date:" AT 1 TODAY FORMAT "99/99/9999"
+                   "DATA QUEST SAL - Data Dictionary Listing"  AT 28
+                   "Page:" TO 78 PAGE-NUMBER(To-Print) FORMAT ">>9" SKIP
+                   FILL("-",83) FORMAT "X(83)" SKIP(2)
+              WITH FRAME ENTETE NO-BOX NO-LABELS WIDTH 120 PAGE-TOP.
+       VIEW STREAM To-Print FRAME ENTETE.
+
+       DISPLAY _FILE-NAME COLUMN-LABEL "File(s)"
+	       PAGE-NUMBER(To-Print) COLUMN-LABEL "Page" FORMAT ">>>9"
+	  WITH FRAME BOBBY 13 DOWN CENTERED OVERLAY ROW 8 STREAM-IO
+	 TITLE " Printing in Progress... ".
+       PAUSE 0.
+                                                 
+       DISPLAY STREAM To-Print
+               _FILE-NAME  LABEL " Table"          FORMAT "X(15)" SKIP
+	       _DESC       LABEL "Description"     FORMAT "X(50)" SKIP
+	       _NUMFLD - 1 LABEL "Fields"                         SKIP
+	       _NUMKEY     LABEL "  Indexes"        SKIP(1)
+	  WITH FRAME ROGER SIDE-LABELS  1 column 1 DOWN NO-BOX.
+
+      FOR EACH _FIELD OF _FILE USE-INDEX _FIELD-POSITION.
+	  DISPLAY STREAM To-Print
+		  "    "
+		  _FIELD-NAME LABEL "Field Name"     FORMAT "X(25)"
+		  _LABEL      LABEL "Label" FORMAT "X(21)" WHEN _LABEL NE ?
+		  _DATA-TYPE  LABEL "Type"       FORMAT "X(3)"
+		  _FORMAT     LABEL "Format"     FORMAT "X(16)"
+		  _MANDATORY  LABEL "Mand"       FORMAT " y/ "
+		  _EXTENT     LABEL "[]"         FORMAT ">>>"
+	 WITH FRAME ROGER2 NO-BOX WIDTH 120 DOWN.
+      END.
+
+      ASSIGN I=0.
+      ASSIGN PRIMARY = YES.
+      FOR EACH _INDEX OF _FILE :
+	 IF _FILE._PRIME-INDEX = RECID(_INDEX) THEN
+	 DO:
+	    I = I + 1.
+	    FOR EACH _INDEX-FIELD OF _INDEX:
+	       FIND _FIELD WHERE RECID(_FIELD)=_INDEX-FIELD._FIELD-REC.
+
+	       DISPLAY STREAM To-Print
+		       " Prim" SPACE(0)
+			I                  LABEL "Idx"         FORMAT "zz9"
+		       _INDEX._INDEX-NAME  LABEL "Index Name" FORMAT "X(30)"
+		       _FIELD._FIELD-NAME  LABEL "Fields"      FORMAT "X(30)"
+		       _INDEX-FIELD._ASCENDING LABEL "Ord"     FORMAT "Asc/Des"
+		       _INDEX._UNIQUE      LABEL "Uni"         FORMAT "Yes/"
+		 WITH FRAME BOB2 NO-LABELS WIDTH 120 DOWN.
+	   END.
+	 END.
+      END.
+      ASSIGN PRIMARY = NO.
+      FOR EACH _INDEX OF _FILE :
+	 IF _FILE._PRIME-INDEX <> RECID(_INDEX) THEN
+	 DO:
+	    I = I + 1.
+	    FOR EACH _INDEX-FIELD OF _INDEX :
+	       FIND _FIELD WHERE RECID(_FIELD)=_INDEX-FIELD._FIELD-REC.
+
+	       DISPLAY  STREAM To-Print
+			" Sec." SPACE(0)
+			I                  FORMAT "zzz9"
+		       _INDEX._INDEX-NAME  FORMAT "X(30)"
+		       _FIELD._FIELD-NAME  FORMAT "X(30)"
+		       _INDEX-FIELD._ASCENDING FORMAT "Asc/Des"
+		       _INDEX._UNIQUE      FORMAT "Yes/"
+		 WITH FRAME BOB3 NO-LABELS WIDTH 120 DOWN.
+	   END.
+	   PUT STREAM To-Print " " SKIP.
+	 END.
+      END.
+      PAGE STREAM To-Print.
+  /* END. */
+END.
+OUTPUT STREAM To-Print CLOSE.
+
+END. /* WHILE TRUE */

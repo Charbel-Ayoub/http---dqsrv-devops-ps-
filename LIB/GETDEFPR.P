@@ -1,0 +1,51 @@
+/*******************************************************************
+      File: lib\GetDefPr.p
+   Purpose: Get Default Printer Name and Printer Port from Windows
+ *******************************************************************/
+
+DEFINE OUTPUT PARAMETER PrintOut AS CHARACTER FORMAT "X(75)" NO-UNDO.
+DEFINE OUTPUT PARAMETER PortOut AS CHARACTER FORMAT "X(10)" NO-UNDO.
+
+/* Local Variable Definitions ---                                       */
+
+DEFINE VARIABLE returnbuf AS CHAR FORMAT "X(75)" NO-UNDO.
+DEFINE VARIABLE i AS INTEGER NO-UNDO.
+DEFINE VARIABLE j AS INTEGER NO-UNDO.
+DEFINE VARIABLE lpsection AS MEMPTR NO-UNDO.
+DEFINE VARIABLE lpentry AS MEMPTR NO-UNDO.
+DEFINE VARIABLE lpstr AS MEMPTR NO-UNDO.
+DEFINE VARIABLE charentry AS CHAR NO-UNDO.
+DEFINE VARIABLE xnum AS INTEGER NO-UNDO.
+DEFINE VARIABLE Pprintinfo AS MEMPTR NO-UNDO.
+
+ASSIGN set-size(lpsection)      = 75
+       set-size(lpentry)        = 75
+       set-size(lpstr)          = 75
+       set-size(Pprintinfo)     = 75
+       put-string(lpsection, 1) = "windows"
+       put-string(lpentry, 1)   = "device"
+       put-string(lpstr, 1)     = "device"
+       xnum                     = 75.
+RUN GetProfileString(INPUT  lpsection, 
+                     INPUT  lpentry, 
+                     INPUT  lpstr,
+                     OUTPUT Pprintinfo, 
+                     INPUT  xnum).
+    
+ASSIGN ReturnBuf = Get-String(Pprintinfo, 1)   /* printername,driver,port */
+       i         = index(returnbuf, ",")
+       j         = index(returnbuf, ",", i + 1)
+       PrintOut  = substring(returnbuf, 1, i - 1)
+       PortOut   = substring(returnbuf, j + 1).
+
+RETURN "".
+
+PROCEDURE GetProfileString external "krnl386.exe":
+    define input parameter lpsection   as memptr.
+    define input parameter lpentry     as memptr.
+    define input parameter lpstr       as memptr.
+    define output parameter Pprintinfo  as memptr.
+    define input parameter xnum        as short.
+END.
+
+/* eof lib\GetDefPr.p */

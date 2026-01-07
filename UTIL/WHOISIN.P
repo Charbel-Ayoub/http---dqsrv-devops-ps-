@@ -1,0 +1,13 @@
+/* =======================================================================
+         FILE: util\WhoIsIn.p
+      PURPOSE: Display Who is Logged in.
+==========================================================================*/
+{\dqprog\incl\sysvar.i}
+
+DEF VAR LC_WORK AS CHAR NO-UNDO.
+
+RUN help\LoggedIn.w (False, INPUT-OUTPUT LC_WORK).
+
+RETURN.
+
+/* End of WhoIsIn.p */

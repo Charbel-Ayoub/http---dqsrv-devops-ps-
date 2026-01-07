@@ -1,0 +1,1 @@
+{\DQPROG\INCL\WordDef.i}

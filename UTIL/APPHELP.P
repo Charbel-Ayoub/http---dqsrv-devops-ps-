@@ -1,0 +1,29 @@
+/* =======================================================================
+         FILE: util\AppHelp.p
+      PURPOSE: Application Help Engine.
+               
+        CALLS: 
+   PARAMETERS: widget:PRIVATE-DATA Structured as:
+   
+      RETURNS: 
+  
+    REVISIONS:
+   -----------------------------------------------------------------------
+   REV# AUTHOR NAME   DATED     BUG#  DESCRIPTION
+   ---- ----------- ----------  ----  ------------------------------------
+   1.0  N. Salloum  15/09/1995        - Creation
+   
+==========================================================================*/
+
+{\dqprog\incl\sysvar.i}
+
+DEF INPUT PARAMETER Help_Structure AS CHAR.
+
+MESSAGE SKIP(1)
+        "Help Engine not yet Implemented"           SKIP(1)
+        "Called for: " + Help_Structure
+   VIEW-AS ALERT-BOX INFORMATION
+           TITLE "HELP Message".
+RETURN.
+
+/* END OF APPHELP.P */

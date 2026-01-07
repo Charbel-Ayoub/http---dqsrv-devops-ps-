@@ -1,0 +1,67 @@
+/*------------------------------------------------------------------------------
+  Purpose:     cancelling previous orders    
+  Parameters:  <none>
+  Notes:       INSUR\FUNDS\ALPCANCELORDER.P
+------------------------------------------------------------------------------*/
+DEF INPUT PARAMETER PC_PRODUCT  AS CHAR     NO-UNDO.
+DEF INPUT PARAMETER PI_POLICY   AS INT      NO-UNDO.
+DEF INPUT PARAMETER PI_PIN      AS INT      NO-UNDO.
+
+DEF VAR LC_KEYACC       AS CHAR     NO-UNDO.
+DEF VAR LL_CHANGE       AS LOG      NO-UNDO.
+DEF VAR LC_ordstat      AS CHAR     NO-UNDO.
+DEF VAR LI              AS INT      NO-UNDO.
+DEF VAR LD_HOLDAMT      AS DEC      NO-UNDO.
+{INCL\SYSVAR.I}
+DEF BUFFER B-ORDHDR FOR ORDHDR.
+DEF BUFFER B-ORDDET FOR ORDDET.
+
+ASSIGN LC_KEYACC = TRIM(PC_PRODUCT) + "/" + TRIM(STRING(PI_POLICY)) + "/"
+       LC_ordstat = "W,U".
+PRV-ORDER:
+DO TRANSACTION 
+    ON ERROR  UNDO PRV-ORDER, RETURN "ERROR"
+    ON ENDKEY UNDO PRV-ORDER, RETURN "ERROR"
+    ON STOP   UNDO PRV-ORDER, RETURN "ERROR"
+    ON QUIT   UNDO PRV-ORDER, RETURN "ERROR":
+    ASSIGN LL_CHANGE = YES.
+    DO LI = 1 TO NUM-ENTRIES(LC_ORDSTAT):
+      FOR EACH ordhdr WHERE ORDHDR.OrdHdr_Status = ENTRY(LI,LC_ORDSTAT)
+                        AND ORDHDR.Acc_Key       BEGINS LC_KEYACC 
+                        AND ORDHDR.PIN           = PI_PIN NO-LOCK:
+        FOR EACH orddet WHERE ORDdet.Fiscal_Year = ORDHDR.Fiscal_Year
+                          AND ORDdet.Station_No  = ORDHDR.Station_No
+                          AND ORDdet.Order_No    = ORDHDR.Order_No NO-LOCK:
+             FIND B-ORDdet WHERE RECID(B-ORDdet) = RECID(ORDdet) EXCLUSIVE NO-WAIT NO-ERROR.
+             IF NOT AVAILABLE B-ORDdet THEN DO:
+                    IF LOCKED B-ORDdet THEN UNDO PRV-order, RETURN "Orderdet is Locked".
+                    UNDO PRV-order, RETURN "Order not Found".
+             END.
+             IF B-ORDDET.OrdDet_Status = "P" THEN ASSIGN LL_CHANGE = NO.
+             ASSIGN B-ORDDET.OrdDet_Status = (IF B-ORDDET.OrdDet_Status <> "P" THEN "C" ELSE B-ORDDET.OrdDet_Status)
+                    B-ORDDET.OrdDet_SDate  = (IF B-ORDDET.OrdDet_Status <> "P" THEN TODAY ELSE B-ORDDET.OrdDet_SDate).
+        END.
+        
+        FIND B-ORDHDR WHERE RECID(B-ORDHDR) = RECID(ORDHDR) EXCLUSIVE NO-WAIT NO-ERROR.
+        IF NOT AVAILABLE B-ORDHDR THEN DO:
+               IF LOCKED B-ORDHDR THEN UNDO PRV-order, RETURN "Orderhdr is Locked".
+               UNDO PRV-order, RETURN "Order not Found".
+        END.
+        ASSIGN B-ORDHDR.OrdHdr_Status = (IF LL_CHANGE THEN "C" ELSE "P")
+               B-ORDHDR.OrdHdr_SDATE  = TODAY.
+      END.
+    END.
+    FOR EACH FUNDBAL WHERE FUNDBAL.FISCAL_YEAR = GC_FISCAL 
+                       AND FUNDBAL.PIN         = PI_PIN
+                       AND FUNDBAL.ACC_KEY     BEGINS LC_KEYACC NO-LOCK:
+        ASSIGN LD_HOLDAMT = FUNDBAL.FD_HoldUNIT[14].
+        IF LD_HOLDAMT <> 0 THEN DO:
+           RUN INSUR\FUNDS\SETFUNDHOLD.P ("R",FUNDBAL.PIN,FUNDBAL.ACC_KEY,FUNDBAL.FUNDCODE,FUNDBAL.ACC_CURCODE,
+                                           TODAY,LD_HOLDAMT).
+           IF RETURN-VALUE <> "" THEN 
+              UNDO PRV-order, RETURN "Could not Release Hold".
+        END.
+    END.
+END.
+
+

@@ -1,0 +1,49 @@
+/*------------------------------------------------------------
+         File:  lib\GetPwd.p
+  Description:  Get Password from User
+   Parameters:  INPUT       pPwd
+                OUTPUT      pResult
+       Author:  N. Salloum
+      Created:  09/15/95 -  7:39 pm
+ -------------------------------------------------------------*/
+
+{incl\sysvar.i}
+
+DEF INPUT  PARAMETER pPwd      AS CHAR.
+DEF OUTPUT PARAMETER pResult   AS LOG.
+  
+DEF VAR LC_PWD AS CHAR FORMAT "x(16)".
+
+DEF FRAME PWD-FRAME
+          SKIP(1)
+          LC_PWD LABEL " Password Required"
+                 HELP "Please Enter Password to Proceed"
+                 VIEW-AS FILL-IN AT ROW 2 COL 5
+          "  " SKIP(1)
+     WITH 1 DOWN ROW 6 OVERLAY SIDE-LABELS THREE-D 
+            CENTERED
+            TITLE "Password Request".
+
+PResult = False.
+
+ON END-ERROR OF FRAME PWD-FRAME DO:
+   HIDE FRAME PWD-FRAME.
+   RETURN.
+END.
+
+UPDATE LC_PWD
+  WITH FRAME PWD-FRAME THREE-D
+          IN WINDOW ACTIVE-WINDOW.
+
+HIDE FRAME PWD-FRAME.
+
+IF LC_PWD <> pPwd THEN
+   MESSAGE "Sorry, Invalid Password!"
+      VIEW-AS ALERT-BOX INFORMATION
+        IN WINDOW ACTIVE-WINDOW.
+ELSE
+   pResult = True.
+
+RETURN "".
+
+/* End of lib\GetPwd.p */

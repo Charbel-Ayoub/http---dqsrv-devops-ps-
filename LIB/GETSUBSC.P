@@ -1,0 +1,145 @@
+/*------------------------------------------------------------------------------
+  Purpose: GET Subscriptions
+------------------------------------------------------------------------------*/
+DEF PARAM BUFFER POLCOM FOR POLCOM.
+
+DEF INPUT  PARAMETER PD_FrDate      AS DATE  NO-UNDO.
+DEF INPUT  PARAMETER PD_ToDate      AS DATE  NO-UNDO.
+DEF INPUT  PARAMETER PL_Current     AS LOG   NO-UNDO.
+DEF INPUT  PARAMETER PC_PremOpt     AS CHAR  NO-UNDO.
+DEF INPUT  PARAMETER PD_PerRate     AS DEC   NO-UNDO.
+DEF OUTPUT PARAMETER PD_Premium     AS DEC   NO-UNDO.
+DEF OUTPUT PARAMETER PD_Net         AS DEC   NO-UNDO.
+DEF OUTPUT PARAMETER PD_Total       AS DEC   NO-UNDO.
+
+DEF VAR LD_BegDate      AS DATE     NO-UNDO.
+DEF VAR LD_EndDate      AS DATE     NO-UNDO. 
+DEF VAR LI-NbDays       AS INT      NO-UNDO.
+DEF VAR LD-Exp          AS DATE     NO-UNDO.
+DEF VAR LC-Suspensions  AS CHAR     NO-UNDO.
+DEF VAR LD-From         AS DATE     NO-UNDO.
+DEF VAR LD-To           AS DATE     NO-UNDO.
+DEF VAR LD-PRPrem       AS DEC      NO-UNDO.
+DEF VAR LD_Prem         AS DEC      NO-UNDO.
+DEF VAR LD_ComRate      AS DEC      NO-UNDO.
+DEF VAR LD_ComAmt       AS DEC      NO-UNDO.
+DEF VAR LD_Total        AS DEC      NO-UNDO.
+DEF VAR i               AS INT      NO-UNDO.
+
+DEFINE TEMP-TABLE T-SUSP
+       FIELD FromDate   AS DATE
+       FIELD ToDate     AS DATE
+       INDEX T-SUSP IS PRIMARY 
+             FromDate   ASCENDING 
+             ToDate     ASCENDING.
+
+DEFINE TEMP-TABLE T-SUBSCR
+       FIELD FromDate   AS DATE
+       FIELD ToDate     AS DATE
+       FIELD PRPrem     AS DEC
+       INDEX T-SUSP IS PRIMARY 
+             FromDate   ASCENDING 
+             ToDate     ASCENDING.
+
+DEFINE BUFFER BPOLCOM FOR POLCOM. 
+
+/* Get suspension records for this specific policy */
+RUN lib\GETSUSP.P (BUFFER BPOLCOM, POLCOM.Product, POLCOM.Policy_No, POLCOM.Policy_Seq, PL_Current, OUTPUT LC-Suspensions).
+DO i = 1 TO NUM-ENTRIES (LC-Suspensions, "|"):
+    CREATE T-SUSP.
+    ASSIGN T-SUSP.FromDate = DATE (ENTRY(1, ENTRY(i, LC-Suspensions, "|")))
+           T-SUSP.ToDate   = (IF ENTRY(2, ENTRY(i, LC-Suspensions, "|")) <> "-" THEN DATE (ENTRY(2, ENTRY(i, LC-Suspensions, "|")))
+                              ELSE ?).
+END.
+
+/*OUTPUT TO "c:\ims\T-SUSP.txt".
+FOR EACH T-SUSP:
+    EXPORT  T-SUSP .
+END.
+OUTPUT CLOSE.*/
+
+FOR EACH SUBFYL WHERE SUBFYL.Product   = POLCOM.Product
+                  AND SUBFYL.Policy_No = POLCOM.Policy_No NO-LOCK,
+    EACH PRODUCT WHERE PRODUCT.Product = SUBFYL.Product NO-LOCK,
+    EACH BPOLCOM WHERE BPOLCOM.POL_SERNO = SUBFYL.POL_SERNO AND 
+                  (NOT PL_Current OR PRODUCT.OPEN_COVER OR
+                  (PL_Current AND 
+                   SUBSTR(STRING(BPOLCOM.POLICY_SEQ,"9999"),1,2) =
+                   SUBSTR(STRING(POLCOM.POLICY_SEQ,"9999"),1,2))) NO-LOCK:
+    ASSIGN LD_Prem  = SUBFYL.FC_Net 
+           LD_Total = SUBFYL.FC_Total
+           PD_Net   = PD_Net + LD_Prem
+           PD_Total = PD_Total + LD_Total.
+    IF ENTRY(1, PC_PremOpt) = "yes" THEN LD_Prem = LD_Prem + SUBFYL.FC_Charges.
+    IF ENTRY(2, PC_PremOpt) = "yes" THEN LD_Prem = LD_Prem + SUBFYL.FC_Cost.
+    IF ENTRY(3, PC_PremOpt) = "yes" THEN DO:
+        LD_ComAmt = 0.
+        RUN lib\ComputeMaxCom.p (BUFFER SUBFYL, OUTPUT LD_ComRate, OUTPUT LD_ComAmt).
+        LD_Prem = LD_Prem - LD_ComAmt.
+    END.
+    IF POLCOM.DiscAmt <> 0 THEN 
+        IF POLCOM.DiscPayer = "C" OR (POLCOM.DiscPayer <> "C" AND POLCOM.Agt_Type = "S") THEN
+            ASSIGN LD_Prem  = LD_Prem - POLCOM.DiscAmt
+                   PD_Net   = PD_Net - POLCOM.DiscAmt
+                   PD_Total = PD_Total - POLCOM.DiscAmt.
+
+    FIND FIRST FLEETPOL WHERE FLEETPOL.Pol_SerNo = POLCOM.Pol_SerNo 
+                          AND FLEETPOL.FleetSeq  = 1 NO-LOCK NO-ERROR.
+    IF NOT AVAIL FLEETPOL AND LD_Prem = 0 THEN NEXT.
+  
+    ASSIGN LI-NbDays = SUBFYL.Expiry - SUBFYL.Inception
+           LD-From   = SUBFYL.Inception
+           LD-Exp    = SUBFYL.Expiry.
+    FOR EACH T-SUSP WHERE T-SUSP.FromDate >= SUBFYL.Inception NO-LOCK:
+        IF T-SUSP.FromDate <> ? AND T-SUSP.FromDate < LD-Exp THEN DO:
+            ASSIGN LD-To     = T-SUSP.FromDate
+                   LD-PRPrem = (IF LI-NbDays <> 0 THEN LD_Prem * (LD-To - LD-From) / LI-NbDays ELSE LD_Prem).
+            CREATE T-SUBSCR.
+            ASSIGN T-SUBSCR.FromDate = LD-From
+                   T-SUBSCR.ToDate   = LD-To
+                   T-SUBSCR.PRPrem   = LD-PRPrem
+                   LD-From           = T-SUSP.ToDate
+                   LD-Exp            = LD-Exp + (T-SUSP.ToDate - T-SUSP.FromDate).
+        END.
+    END.
+    IF LD-From <> ? THEN DO:
+        IF LD-Exp <> ? THEN
+            LD-PRPrem = (IF LI-NbDays <> 0 THEN LD_Prem * (LD-Exp - LD-From) / LI-NbDays ELSE LD_Prem).
+        ELSE 
+            IF LD-From + 365 > PD_ToDate THEN
+                LD-PRPrem = LD_Prem * PD_PerRate / 100.
+            ELSE 
+                LD-PRPrem = LD_Prem.
+
+        CREATE T-SUBSCR.
+        ASSIGN T-SUBSCR.FromDate = LD-From
+               T-SUBSCR.ToDate   = LD-Exp /* because of the suspension */
+               T-SUBSCR.PRPrem   = LD-PRPrem.
+    END.
+END.
+/*OUTPUT TO "c:\ims\T-SUBSCR.txt".
+FOR EACH T-SUBSCR:
+    EXPORT T-SUBSCR.
+END.
+OUTPUT CLOSE.*/
+
+FOR EACH T-SUBSCR WHERE T-SUBSCR.FromDate <= PD_ToDate NO-LOCK:
+    IF T-SUBSCR.ToDate <> ? AND T-SUBSCR.ToDate < PD_FrDate THEN NEXT.
+    ASSIGN LD-From = T-SUBSCR.FromDate
+           LD-To   = T-SUBSCR.ToDate.
+    IF T-SUBSCR.FromDate < PD_FrDate THEN LD-From = PD_FrDate.
+    IF T-SUBSCR.ToDate   > PD_ToDate THEN LD-To   = PD_ToDate.
+
+    IF T-SUBSCR.ToDate <> ? THEN DO:
+        IF T-SUBSCR.ToDate - T-SUBSCR.FromDate = 0 THEN
+            PD_Premium = PD_Premium + T-SUBSCR.PRPrem. 
+        ELSE
+            PD_Premium = PD_Premium + (T-SUBSCR.PRPrem * (LD-To - LD-From) / (T-SUBSCR.ToDate - T-SUBSCR.FromDate)).
+    END.
+    ELSE 
+        IF LD-From > PD_FrDate AND LD-From < PD_ToDate THEN
+           PD_Premium = PD_Premium + T-SUBSCR.PRPrem.
+END.
+RETURN "".
+
+

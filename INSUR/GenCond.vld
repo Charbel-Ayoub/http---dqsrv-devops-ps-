@@ -1,0 +1,16 @@
+/* File: insur\GenCond.vld */
+ASSIGN LI_Error = 0.
+   
+IF GENCOND.RecType = "0" THEN DO:
+   IF TRIM(GENCOND.EngDetails) = "" OR
+      TRIM(GENCOND.FrnDetails) = "" OR 
+      TRIM(GENCOND.ArbDetails) = "" THEN DO:
+      MESSAGE "Particular Conditions Text is Missing!" SKIP(1)
+              "(It must exist for All Languages)" SKIP(1)
+         VIEW-AS ALERT-BOX ERROR.
+      LI_Error = LI_Error + 1.
+   END.
+END.
+IF LI_Error > 0 THEN DO:
+   RETURN "ERROR".
+END.

@@ -1,0 +1,145 @@
+DEF INPUT PARAMETER PI_POLSERNO  AS INT      NO-UNDO.
+DEF INPUT PARAMETER PC_TYPE      AS CHAR     NO-UNDO.
+DEF INPUT PARAMETER PD_DATE      AS DATE     NO-UNDO.
+DEF INPUT-OUTPUT PARAM PC_DETAILS  AS CHAR  NO-UNDO.
+
+{INSUR\prod\alp\transactions\ALPTRN.I "NEW"}
+&SCOPED-DEFINE LETTER-EQUAL-DLM     "="
+&SCOPED-DEFINE LETTER-SEPAR-DLM     "|"
+
+DEF VAR LC_TYPE          AS CHAR    NO-UNDO.
+DEF VAR LC_WORK          AS CHAR    NO-UNDO.
+DEF VAR LC_DELEM         AS CHAR    NO-UNDO.
+DEF VAR LD_SOP           AS DEC     NO-UNDO.
+DEF VAR LI_i             AS INT     NO-UNDO.
+DEF VAR LC_INTRS         AS CHAR    NO-UNDO.
+DEF VAR Ld_Qty           AS DEC     NO-UNDO.
+DEF VAR Ld_Qty1          AS DEC     NO-UNDO.
+DEF VAR LD_WORK          AS DEC     NO-UNDO.
+DEF VAR Ld_MFvalue       AS DEC     NO-UNDO.
+DEF VAR ld_BIDRATE       AS DEC     NO-UNDO.
+DEF VAR ld_ASKRATE       AS DEC     NO-UNDO.
+DEF VAR LC_ACCKEY        AS CHAR    NO-UNDO.
+DEF VAR LC_fund          AS CHAR    NO-UNDO.
+DEF VAR ld_ToDate        AS DATE    NO-UNDO.
+DEF VAR LD_IA-AMNT       AS DEC     NO-UNDO.
+DEF VAR LC_FUNDS         AS CHAR    NO-UNDO.
+DEF VAR LD_CASHVALUE     AS DEC     NO-UNDO.
+DEF VAR LD_AVIALBLE      AS DEC     NO-UNDO.
+DEF VAR ld_loan          AS DEC     NO-UNDO.
+DEF VAR ld_intloan       AS DEC     NO-UNDO.
+DEF VAR ld_amtodayLOAN   AS DEC     NO-UNDO.
+DEF VAR ld_aps           AS DEC     NO-UNDO.
+DEF VAR ld_intaps        AS DEC     NO-UNDO.
+DEF VAR ld_amtodayAPS    AS DEC     NO-UNDO.
+DEF VAR LD_TrnDate       AS DATE    NO-UNDO.
+DEF VAR LI_SerNo         AS INT     NO-UNDO.
+
+{incl\sysvar.i}
+{INCL\DQ-LOOKUP.I}
+{incl\getprog.i}
+
+ASSIGN LC_DELEM     = {&LETTER-EQUAL-DLM} + {&LETTER-SEPAR-DLM}.
+
+FIND polcom WHERE polcom.pol_serno = PI_POLSERNO  NO-LOCK NO-ERROR.
+IF NOT AVAILABLE POLCOM THEN RETURN "Invalid POLICY Record".
+
+FIND SMAALP WHERE SMAALP.pol_serno = PI_POLSERNO  NO-LOCK NO-ERROR.
+IF NOT AVAILABLE SMAALP THEN RETURN "Invalid SMAALP Record".
+
+ASSIGN LC_TYPE     = PC_TYPE
+       LC_ACCKEY   = (TRIM(POLCOM.PRODUCT) + "/" + TRIM(STRING(POLCOM.POLICY_NO)) + "/")
+       ld_ToDate   = PD_DATE.
+
+RUN value(getprogram("insur\Prod\ALp\Transactions\GET_sop.p",gl_develop)) (POLCOM.POL_SERNO,LC_ACCKEY, 0, LD_TODATE, OUTPUT LD_SOP, OUTPUT LD_CASHVALUE,OUTPUT LD_AVIALBLE).
+
+/*FOR req 9089*/
+
+FOR EACH Unpaid WHERE UNPAID.Prm_Status = "P"
+                   AND UNPAID.Product    = Polcom.Product  
+                   AND UNPAID.Policy_No  = Polcom.Policy_no
+                   AND UNPAID.PaidDate   <=  LD_TODATE  NO-LOCK BREAK BY UNPAID.DueDate :
+    IF LAST-OF(UNPAID.DueDate) THEN ASSIGN LD_TrnDate = UNPAID.PaidDate
+                                           LI_SerNo   = UNPAID.Serialno.
+END.
+
+                  
+ASSIGN ld_loan        = 0                
+       ld_intloan     = 0
+       ld_amtodayLOAN = 0
+       ld_aps         = 0
+       ld_intaps      = 0
+       ld_amtodayAPS  = 0.
+
+
+FOR EACH T-ORDTRN NO-LOCK,
+    EACH FUNDS    WHERE FUNDS.FUNDCODE = T-ORDTRN.FUNDCODE NO-LOCK
+    BREAK BY T-ORDTRN.FUNDCODE:
+    
+    IF FIRST-OF(T-ORDTRN.FUNDCODE) THEN DO:
+       ASSIGN LC_fund    = IF (LOOKUP(entry(3,t-ordtrn.acc_key,"/"),"LOAN") > 0 OR 
+                               LOOKUP(entry(3,t-ordtrn.acc_key,"/"),"APS") > 0) THEN "XX" ELSE Funds.FundCode
+              Ld_Qty1    = 0
+              LD_WORK    = 0
+              Ld_MFvalue = 0.
+       IF FUNDS.FUNDTYPE = "2" THEN DO:
+          Run value(getprogram("Insur\Funds\GetFdRate.p",gl_develop)) (buffer funds,ld_todate, output ld_BIDRATE,output ld_ASKRATE).
+          ASSIGN LD_WORK = ld_BIDRATE.
+       END.
+    END.
+
+    /* loan int etc... */
+    IF LOOKUP(entry(3,t-ordtrn.acc_key,"/"),"LOAN") > 0 THEN DO:
+           ASSIGN ld_amtodayLOAN = ld_amtodayLOAN + T-ORDTRN.ORDTRN_AmToday
+                  ld_loan        = ld_loan + T-ORDTRN.OrdTrn_Value.
+    END.
+    IF LOOKUP(entry(3,t-ordtrn.acc_key,"/"),"APS") > 0 THEN DO:
+           ASSIGN ld_amtodayAPS = ld_amtodayAPS + T-ORDTRN.ORDTRN_AmToday
+                  ld_aps        = ld_aps + T-ORDTRN.OrdTrn_Value.
+    END.
+
+    IF FUNDS.FUNDTYPE = "2" THEN 
+        Assign Ld_Qty1  = Ld_Qty1 + T-ORDTRN.OrdTrn_Value.
+    ASSIGN Ld_MFvalue = Ld_MFvalue + T-ORDTRN.OrdTrn_AmToday.
+
+    IF LAST-OF(T-ORDTRN.FUNDCODE) AND Ld_MFvalue <> 0 THEN DO:
+        ASSIGN Ld_MFvalue = ROUND(Ld_MFvalue,2).
+        IF FUNDS.FUNDTYPE = "3" THEN ASSIGN LD_IA-AMNT = Ld_MFvalue.
+        ELSE DO:
+            IF LC_fund <> "XX" THEN
+                ASSIGN LC_FUNDS = LC_FUNDS + (IF LC_FUNDS = "" THEN "" ELSE "/") + 
+                       (LC_FUND + "^" + STRING(Ld_Qty1) + "^" + STRING(LD_WORK) + "^" + STRING(ABS(Ld_MFvalue))).
+        END.
+    END.
+END.
+
+ASSIGN ld_intloan   = ld_amtodayLOAN - ld_loan
+       ld_intaps    = ld_amtodayAPS  - ld_aps.
+
+/* fundintr rates for the last four years (display if not unit linked) */
+IF DQ-LOOKUP("SP-TYPE",PC_DETAILS,"",LC_DELEM) = "NotLinked" THEN DO:
+   ASSIGN li_i = 0.
+   FOR EACH fundintr WHERE FUNDINTR.FundCode = ENTRY(3,SMAALP.PRMFND,"|")
+                       AND FUNDINTR.rateyear < string(YEAR(TODAY))
+                       AND FUNDINTR.Adjusted = YES:
+       ASSIGN LC_Intrs = LC_Intrs + (IF LC_intrs = "" THEN "" ELSE "/") + 
+                  (FUNDINTR.RateYear + "*" + string(FUNDINTR.FinalRate))
+              li_i = li_i + 1.
+       IF li_i >= 4 THEN LEAVE.
+   END. 
+END.
+ELSE
+   ASSIGN LC_Intrs = "".
+
+
+ASSIGN PC_DETAILS = PC_DETAILS      + {&LETTER-SEPAR-DLM} + 
+                       "LIST-FUNDS" + {&LETTER-EQUAL-DLM} + LC_FUNDS                         + {&LETTER-SEPAR-DLM} +
+                       "LIST-INTRS" + {&LETTER-EQUAL-DLM} + LC_Intrs                         + {&LETTER-SEPAR-DLM} +
+                       "IA-AMOUNT"  + {&LETTER-EQUAL-DLM} + STRING(LD_IA-AMNT,"->>>,>>>,>>>,>>9.99<") + {&LETTER-SEPAR-DLM} +
+                       "loan"       + {&LETTER-EQUAL-DLM} + STRING(ABS(ld_loan))             + {&LETTER-SEPAR-DLM} +
+                       "LoanInt"    + {&LETTER-EQUAL-DLM} + STRING(ABS(ld_intloan))          + {&LETTER-SEPAR-DLM} +
+                       "APS"        + {&LETTER-EQUAL-DLM} + STRING(ABS(ld_aps))              + {&LETTER-SEPAR-DLM} +
+                       /*"trndate"    + {&LETTER-EQUAL-DLM} + STRING(LD_TrnDate,"99/99/9999")  + {&LETTER-SEPAR-DLM} + /*FOR req 9089*/*/
+                       "SerialNo"   + {&LETTER-EQUAL-DLM} + STRING(LI_SerNo)                 + {&LETTER-SEPAR-DLM} +   /*FOR req 9089*/
+                       "APSInt"     + {&LETTER-EQUAL-DLM} + STRING(ABS(ld_intaps)).
+RETURN "".

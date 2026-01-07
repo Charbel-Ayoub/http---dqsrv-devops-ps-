@@ -1,0 +1,22 @@
+/* =======================================================================
+      FILE: lib\LastDay.p
+   PURPOSE: Date Input as date,  
+                 Month last day Output as Integer.
+    AUTHOR: M. Chammas
+==========================================================================*/
+DEF INPUT  PARAMETER In_Date        AS DATE NO-UNDO.
+DEF OUTPUT PARAMETER Month_Last_Day AS INT  NO-UNDO.
+
+DEF VAR Month_Nb    AS INT  NO-UNDO.
+DEF VAR Month_List  AS CHAR 
+        INITIAL "31,28,31,30,31,30,31,31,30,31,30,31" NO-UNDO.
+DEF VAR LD_Date     AS DATE NO-UNDO.
+
+ASSIGN Month_Nb       = MONTH(In_Date)
+       Month_Last_Day = INTEGER(ENTRY(Month_Nb, Month_List)).
+IF Month_Nb = 2 THEN DO:
+   ASSIGN LD_Date = DATE(03,01,YEAR(In_Date)) - 1
+          Month_Last_Day = DAY(LD_Date).
+END.
+   
+/* eof lib\LastDay.p */

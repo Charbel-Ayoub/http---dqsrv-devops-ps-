@@ -1,0 +1,27 @@
+/* =======================================================================
+      FILE: lib\GetParam.p
+   PURPOSE: Get Parameter from CODES Table
+            Used for Hidden Tables the same way as .INI Files
+    AUTHOR: N. Salloum
+==========================================================================*/
+DEF INPUT  PARAMETER P_Table LIKE CODES.Tbl_Name NO-UNDO.
+DEF INPUT  PARAMETER P_Code  LIKE CODES.Code     NO-UNDO.
+DEF OUTPUT PARAMETER P_RetVal  AS CHAR           NO-UNDO.
+
+DEF SHARED VAR DQ-LIB1 AS HANDLE NO-UNDO.
+DEF        VAR LC_WORK AS CHAR   NO-UNDO.
+
+FIND CODES WHERE CODES.Tbl_Name = P_Table
+             AND CODES.Code = P_Code NO-LOCK NO-ERROR.
+IF NOT AVAILABLE CODES THEN DO:
+   MESSAGE "Parameter: " + P_Code  SKIP
+           " of Table: " + P_Table SKIP
+           "          was Not Found!".
+   RETURN "ERROR".
+END.
+   
+ASSIGN P_RetVal = TRIM(ENTRY(2,CODES.Eng_Full, "=")).
+
+RETURN "".
+
+/* eof lib\GetParam.p */

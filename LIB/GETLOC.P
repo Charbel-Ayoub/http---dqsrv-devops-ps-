@@ -1,0 +1,23 @@
+/* =======================================================================
+      FILE: lib\GetLoc.p
+   PURPOSE: Get Location Code
+    AUTHOR: N. Salloum
+==========================================================================*/
+DEF INPUT  PARAMETER P_Loc_Code AS CHAR NO-UNDO.
+DEF INPUT  PARAMETER P_Message     AS LOG  NO-UNDO.
+DEF OUTPUT PARAMETER P_Loc_Desc AS CHAR NO-UNDO.
+
+DEF SHARED VAR DQ-LIB1 AS HANDLE NO-UNDO.
+DEF        VAR LC_WORK AS CHAR   NO-UNDO.
+FIND LOCATION WHERE LOCATION.Loc_Code = P_Loc_Code NO-LOCK NO-ERROR.
+IF NOT AVAILABLE LOCATION THEN DO:
+   P_Loc_Desc = "*** ERROR ***".
+   IF P_Message THEN 
+      {incl\MsgErr.i "RS0119"}  /* Location Not Found */
+   RETURN "ERROR".
+END.
+P_Loc_Desc = LOCATION.Latin_Name.
+  
+RETURN "".
+
+/* EOF lib\GetLoc.p */

@@ -1,0 +1,65 @@
+/************************************************************************************
+	PROCEDURE: soundex.p
+	PURPOSE:   Converts a character string to a code to better
+                   search on character strings
+	SYNTAX:    RUN samples/soundex.p (INPUT in, OUTPUT out).
+	REMARKS:   This code converts a character string so that phonetic
+		   searches can be done.
+	PARAMETERS:
+            INPUT:  character string
+            OUTPUT: phonetic code
+ ************************************************************************************/
+
+/*
+The soundex code is a useful function for finding names phonetically.
+The best use of this would be to have a file with an non-unique indexed
+field called Soundex, and to place into this field the soundex code for
+the name.  Then, when the user inputs a name, convert that input to a
+soundex code, and do the find on that.  This will narrow down the
+choices considerably, and the user can then choose from the resulting
+list.
+Note that better algorithms exist for phonetic matching then soundex,
+(for example, 'PH' and 'F' should be equivalent, 'KN' at the beginning
+of words should match 'N', etc.) but soundex is popular both for its
+speed and simplicity, and also the fact that it works well most of the
+time.
+*/
+
+DEFINE INPUT  PARAMETER name AS CHARACTER NO-UNDO.
+DEFINE OUTPUT PARAMETER code AS CHARACTER NO-UNDO.
+
+DEFINE VAR i      AS INT  NO-UNDO.
+DEFINE VAR j      AS INT  NO-UNDO.
+DEFINE VAR LC_LET AS CHAR NO-UNDO.
+DEFINE VAR LC_DIG AS CHAR NO-UNDO.
+DEFINE VAR LC_PRV AS CHAR NO-UNDO.
+DEFINE VAR LC_CHR AS CHAR NO-UNDO.
+
+ASSIGN LC_LET = "BPFVCKQGJSXZDTLMNR0"      /* Disregard "AEHIOUWY" */
+       LC_LET = LC_LET + "…»Â·„‰ÃÕŒ›ﬁﬂœ–—“Ÿ”‘’ À÷ÿ⁄€"
+       LC_DIG = "1122333445556678890"
+       LC_DIG = LC_DIG + "21280033389944554666224277"
+       name   = CAPS(name).
+IF SUBSTR(name, 1, 3) = "OUA" THEN          /* OUADI becomes WADI */
+   name = "WA" + SUBSTR(name,4).
+ASSIGN
+       name   = REPLACE(name, "CH", "0")    /* Care for CH... & SH... */
+       name   = REPLACE(name, "SH", "0")
+       name   = (IF SUBSTRING(name,1,3) = "ÕÌ " THEN SUBSTRING(name,4) ELSE name)
+       name   = (IF SUBSTRING(name,1,2) = "«·" THEN SUBSTRING(name,3) ELSE name)
+       code = SUBSTRING(name,1,1)
+       LC_PRV = Code.
+IF      Code = "K" THEN Code = "Q".              /* K    becomes    Q */
+ELSE IF Code = "I" THEN Code = "Y".              /* I    becomes    Y */
+
+DO i = 2 TO LENGTH(name):
+  LC_CHR = SUBSTR(name,i,1).
+  IF LC_CHR <> LC_PRV THEN DO:
+     ASSIGN LC_PRV = LC_CHR
+            j = INDEX(LC_LET, LC_CHR).
+     IF j > 0 THEN Code = Code + SUBSTR(LC_DIG,j,1).
+     IF LENGTH(Code) > 3 THEN LEAVE.
+  END.
+END.
+/* code = SUBSTRING(code + "000",1,4).*/
+RETURN.

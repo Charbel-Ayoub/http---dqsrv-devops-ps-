@@ -1,0 +1,24 @@
+/* =======================================================================
+      FILE: lib\GetUGril.p
+   PURPOSE: Get U/W Requirement Grill given the Code
+    AUTHOR: N. Salloum
+==========================================================================*/
+DEF INPUT  PARAMETER P_Grill_Code AS CHAR NO-UNDO.
+DEF INPUT  PARAMETER P_Message    AS LOG  NO-UNDO.
+DEF OUTPUT PARAMETER P_Grill_Desc AS CHAR NO-UNDO.
+
+DEF SHARED VAR DQ-LIB1 AS HANDLE NO-UNDO.
+DEF        VAR LC_WORK AS CHAR   NO-UNDO.
+FIND CODES WHERE CODES.Tbl_Name = "_UWREQ-GRILLS"
+             AND CODES.Code     = P_Grill_Code NO-LOCK NO-ERROR.
+IF NOT AVAILABLE CODES THEN DO:
+   P_Grill_Desc = "*** ERROR ***".
+   IF P_Message THEN 
+      {incl\MsgErr.i "RS0022"}  /* U/W Req. Grill Not Found */
+   RETURN "ERROR".
+END.
+P_Grill_Desc = CODES.Eng_Full.
+  
+RETURN "".
+
+/* EOF lib\GetUGril.p */

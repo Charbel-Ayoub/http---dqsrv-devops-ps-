@@ -1,0 +1,69 @@
+/*
+     File: lib\CanDoIt.p
+  Purpose: Check if User Can Do a Certain Function
+   Author: Nabil J. Salloum
+*/
+DEF INPUT  PARAMETER P_Module LIKE MODULES.Module NO-UNDO.
+DEF INPUT  PARAMETER P_Button LIKE ACCESS.Button  NO-UNDO.
+DEF OUTPUT PARAMETER P_Can    AS LOG              NO-UNDO.
+
+{\dqprog\incl\sysvar.i}
+
+DEF VAR LC_SEC_i             AS INT                   NO-UNDO.
+DEF VAR LC_Dept              AS CHAR                  NO-UNDO.
+  
+ASSIGN P_Can = yes.
+FIND ACCESS WHERE ACCESS.Module = P_Module
+              AND ACCESS.Button = P_Button NO-LOCK NO-ERROR.
+IF AVAILABLE ACCESS THEN DO:
+   IF GL_DEVELOP  THEN RETURN "".
+   IF GI_UserLevel < ACCESS.Level OR
+      NOT CAN-DO(ACCESS.Users, GC_UserID) THEN DO:
+      P_Can = no.
+      RETURN "".
+   END.
+           
+   IF NOT CAN-DO(ACCESS.Units, GC_UserDept) THEN DO:
+      /*** Does user have access Thru his UnitsList? ***/
+      P_Can = no.
+      IF GC_UserUnits = "*" THEN P_Can = yes.
+      ELSE 
+         IF GC_UserUnits <> "" THEN DO:
+            CHECK-DEPTS:
+            DO LC_SEC_i = 1 TO NUM-ENTRIES(GC_UserUnits):
+               LC_Dept = ENTRY(LC_SEC_i, GC_UserUnits).
+               IF CAN-DO(ACCESS.Units, LC_Dept) THEN DO:
+                  P_Can = yes.
+                  LEAVE CHECK-DEPTS.
+               END.
+            END.
+         END.
+   END.
+   ELSE 
+      P_Can = yes.
+END.
+ELSE DO:
+   IF Yes OR     /* Allow Automatic Creation Always */
+      GL_Admin OR
+      GL_Develop THEN DO:
+      CREATE ACCESS.
+      ASSIGN ACCESS.Module = P_Module
+             ACCESS.Button = P_Button
+             ACCESS.Button_Desc = P_Button
+             ACCESS.HideSecurity = no
+             ACCESS.Level  = 1
+             ACCESS.Log_Event = no
+             ACCESS.Users = ""
+             ACCESS.Units = ""
+             P_Can = GL_Develop.
+      IF LOOKUP(P_Module,"UWREQ-1ST-GROUP,UWREQ-2ND-GROUP,UWREQ-3RD-GROUP") > 0 THEN do:
+         ASSIGN ACCESS.Units = "*".
+      END.
+   END.
+   ELSE DO: 
+      P_Can = no.
+   END.
+END.
+RETURN "".
+              
+/* EOF lib\CanDoIt.p */

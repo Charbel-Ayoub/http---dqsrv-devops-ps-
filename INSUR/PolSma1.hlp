@@ -1,0 +1,40 @@
+A - Setting Coverage Rate vous permet de:
+
+A1- Fixer un Taux par defaut (ou Prime) qui
+      s'appliquera à chaque fois vous utiliser
+      cette couverture pour n'importe quel
+      élément de donnée. Ceci implique que
+      vous introduisez seulement un Taux/mille
+      (ou une Prime) sans Somme Assurée.
+
+A2- Définir une Somme Assurée ainsi qu'un
+      Taux/mille (ou une Prime), pour une
+      couverture indiquera au système que
+      cette couverture est Globale pour le
+      risque et par suite, elle ne sera pas
+      définit pour chaque élément de donnée.
+
+A3- Pesez sur [Enter] ou Double-Click pour 
+      utiliser une des options ci-dessus.
+
+B - Chargement et Sauvegarde de Taux:
+
+B1- Si le responsable technique a déjà 
+      fixer des taux (ou Primes) pour la
+      catégorie de risque en question, alors
+      vous pouvez Charger ces taux qui seront
+      utiliser par défault. 
+      Pesez sur [Load Rates] et suivez les
+      instructions.
+
+B2- Tout responsable technique, peut
+      Sauvegarder les taux (et/ou Primes)
+      pour une certaine categorie de risques
+      afin que vos techniciens puissent les
+      utiliser comme normes de tarification.
+      Pesez sur [Save Rates] et suivez les
+      instructions.
+      
+      - Cette fonctionnalité est disponible
+         juste au responsables technique.
+

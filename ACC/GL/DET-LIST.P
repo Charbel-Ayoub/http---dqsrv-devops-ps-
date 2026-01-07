@@ -1,0 +1,30 @@
+for each gldocdet no-lock,
+    each gldochdr of gldocdet no-lock,
+    each chart of gldocdet no-lock
+    break by gldocdet.fiscal_year
+          by gldocdet.station_no
+          by gldocdet.doc_no:
+   display 
+           string(gldocdet.station_no,"99") + "-" +
+           string(gldocdet.doc_no,"9999999")
+                    format "x(10)" column-label "Document no"
+                    when first-of(gldocdet.doc_no)
+           gldochdr.balanced FORMAT " X/" column-label "Bal?"
+                        when first-of(gldocdet.doc_no)
+           gldochdr.Posted FORMAT " X/" column-label "Post?"
+                        when first-of(gldocdet.doc_no)
+           gldochdr.doc_date column-label "Date"
+                        when first-of(gldocdet.doc_no)
+           gldocdet.gl_no    
+           string(pin,">>>>>>>9") + "-" + string(pin_seq,"99")
+                    format "x(11)" column-label "PIN A/c" when pin > 0
+           (- lc_amount) FORMAT ">>>,>>>,>>9.99<" 
+                       column-label "D E B I T" WHEN lc_amount < 0
+             lc_amount FORMAT ">>>,>>>,>>9.99<" 
+                       column-label "C R E D I T" WHEN lc_amount > 0 SKIP
+           space(36)
+           chart.GL_Desc NO-LABEL skip
+           space(36)           
+           doc_libelle NO-LABEL
+      with frame xx down width 130 stream-io.
+      if last-of(gldocdet.doc_no) then down 1 with frame xx.

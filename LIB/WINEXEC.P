@@ -1,0 +1,15 @@
+DEF VAR ReturnCode AS INTEGER.
+
+PROCEDURE WinExec EXTERNAL "KRNL386.EXE":
+          DEFINE INPUT  PARAMETER ProgramName AS CHARACTER.
+          DEFINE INPUT  PARAMETER VisualStyle AS SHORT.
+          DEFINE OUTPUT PARAMETER StatusCode  AS SHORT.
+END.
+
+RUN WinExec (INPUT  "C:\V73\FV",
+             INPUT  1,
+             OUTPUT ReturnCode).
+IF ReturnCode >=32 
+   THEN MESSAGE "Application was Started" VIEW-AS ALERT-BOX.
+   ELSE MESSAGE "Application Failed: " + 
+                 string(ReturnCode, "99") VIEW-AS ALERT-BOX.

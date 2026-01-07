@@ -1,0 +1,255 @@
+
+{INCL\SYSVAR.I}
+{INSUR\PROD\ALPSTR.I "NEW" "SHARED"}
+{INSUR\PROD\ALP\KYNCVRS.I}
+{INSUR\PROD\ALP\ALPTCH.I}
+{incl\GetProg.i}
+
+DEFINE SHARED TEMP-TABLE T-ALPDPND   LIKE ALPDPND.
+DEFINE SHARED TEMP-TABLE T-ALPINS    LIKE ALPINS.
+DEFINE SHARED TEMP-TABLE T-alpinscvr LIKE alpinscvr.
+DEFINE SHARED TEMP-TABLE T-POLCOM    LIKE POLCOM.
+DEFINE SHARED TEMP-TABLE T-SMAALP    LIKE SMAALP.
+DEFINE SHARED TEMP-TABLE T-POLATM    LIKE POLATM.
+DEFINE SHARED TEMP-TABLE T-ALPTRM    LIKE ALPTRM.
+
+DEF VAR LI_Age                  AS INT              NO-UNDO.
+DEF VAR i                       AS INT              NO-UNDO.
+DEF VAR LI_I                    AS INT              NO-UNDO.
+DEF VAR LD_ANNIV                AS DATE             NO-UNDO.
+DEF VAR LI_PolSerNo             AS INT              NO-UNDO.
+DEF VAR LI_NEWSerNo             AS INT              NO-UNDO.
+DEF VAR LI_NEWSerNo1            AS INT              NO-UNDO.
+DEF VAR LI_NEWSerNo2            AS INT              NO-UNDO.
+DEF VAR LI_NEWSerNo3            AS INT              NO-UNDO.
+DEF VAR LC_PARAM                AS CHAR             NO-UNDO.
+DEF VAR LI_Increase             AS INT              NO-UNDO.
+DEF VAR LI_DEDUCT               AS INT              NO-UNDO.
+DEF VAR Lrndup                  AS DEC INIT 0.40    NO-UNDO.
+DEF VAR LL_UPDAT                AS LOG              NO-UNDO.
+DEF VAR LC_OPTION               AS CHAR             NO-UNDO.
+DEF VAR LC_METHOD               AS CHAR             NO-UNDO.
+DEF VAR LC_WORK                 AS CHAR             NO-UNDO.
+DEF VAR LC_prdalp               AS CHAR             NO-UNDO.
+DEF VAR li_fltseq               AS INT              NO-UNDO.
+
+DEF VAR LC_MSG                  AS CHAR             NO-UNDO.
+DEF VAR MAIN-WIN                AS WIDGET-HANDLE    NO-UNDO.
+DEF VAR LH_PMSG                 AS WIDGET-HANDLE    NO-UNDO.
+DEF VAR LD_MaxSAR               AS DEC              NO-UNDO.
+DEF VAR LD_CurRate              AS DEC              NO-UNDO.
+DEF VAR LD_DIFFERENCE           AS DEC              NO-UNDO.
+
+&SCOPED-DEFINE MIN-POL-YEAR     2
+&SCOPED-DEFINE MAX-VAR-RATE     5
+&SCOPED-DEFINE MAX-INS-AGE      50
+&SCOPED-DEFINE MAX-DTH-SUBS     25
+&SCOPED-DEFINE PROD-LIST        "KYN,KEX"
+&SCOPED-DEFINE ANN-INCR-PCT     5
+&SCOPED-DEFINE MAX-INCR-PCT     25
+&SCOPED-DEFINE MAX-SAR-INCR     50000 /*USD*/
+
+&SCOPED-DEFINE MSG-FONT         23 
+&SCOPED-DEFINE MSG-COLOR        14
+
+DEFINE BUFFER ST-POLCOM    FOR T-POLCOM.
+DEFINE BUFFER BT-POLCOM    FOR T-POLCOM.
+DEFINE BUFFER TT-POLCOM    FOR T-POLCOM.
+DEFINE BUFFER BT-ALPDPND   FOR T-ALPDPND.  
+DEFINE BUFFER BT-ALPINS    FOR T-ALPINS.   
+DEFINE BUFFER BT-alpinscvr FOR T-alpinscvr.
+DEFINE BUFFER BT-SMAALP    FOR T-SMAALP.   
+DEFINE BUFFER TT-SMAALP    FOR T-SMAALP.   
+DEFINE BUFFER BT-POLATM    FOR T-POLATM.   
+DEFINE BUFFER BT-ALPTRM    FOR T-ALPTRM.   
+                           
+
+DEF  SHARED VAR          GI_OrgSerno    AS INT NO-UNDO.
+
+/*MESSAGE "in CvrIncr-Prc.p ".*/
+                                                                                     
+ASSIGN LC_MSG   = "Processing Contracts... Please Wait!"
+       MAIN-WIN = CURRENT-WINDOW:HANDLE.
+RUN lib\MESSAGE.p (MAIN-WIN, LC_MSG, {&MSG-FONT}, {&MSG-COLOR}, YES, yes, INPUT-OUTPUT LH_PMSG).
+
+FOR EACH T-POLCOM NO-LOCK,
+    EACH T-SMAALP WHERE T-SMAALP.POL_SERNO = T-POLCOM.POL_SERNO NO-LOCK:
+    i = i + 1.
+    ASSIGN GI_OrgSerno = T-POLCOM.POL_SERNO.
+
+    /* CREATE NEW IMAGE - SEQ = 1 */
+    LC_PARAM = "SEQ=1|".
+
+    RUN INSUR\PROD\ALP\IncreaseSml\IncrPolCopy.p(T-POLCOM.POL_SERNO, LC_PARAM, OUTPUT LI_NEWSerNo).
+    IF RETURN-VALUE <> "" THEN DO:
+        IF GL_DEVELOP THEN MESSAGE T-POLCOM.PRODUCT T-POLCOM.POLICY_NO SKIP
+                                   "1st Image Returned Error: " + RETURN-VALUE .
+        NEXT.
+    END.
+
+    RUN DUPL-POLCOM(LI_NEWSERNO,2).
+    IF RETURN-VALUE <> "" THEN DO:
+        IF GL_DEVELOP THEN MESSAGE T-POLCOM.PRODUCT T-POLCOM.POLICY_NO SKIP
+                                   "2ND Increased Image Returned Error: " + RETURN-VALUE .
+        NEXT.
+    END.
+
+    IF T-SMAALP.CvrB_amt = 0 AND T-SMAALP.CvrC_amt = 0 THEN NEXT.
+    RUN DUPL-POLCOM(LI_NEWSERNO,3).
+    IF RETURN-VALUE <> "" THEN DO:
+        IF GL_DEVELOP THEN MESSAGE T-POLCOM.PRODUCT T-POLCOM.POLICY_NO SKIP
+                                   "3RD Increased Image Returned Error: " + RETURN-VALUE .
+        NEXT.
+    END.
+
+    /*IF i = 5 THEN LEAVE.*/
+END.
+
+RETURN "".
+
+PROCEDURE DUPL-POLCOM:
+
+DEF INPUT PARAM PI_SERNO AS INT NO-UNDO.
+DEF INPUT PARAM PI_SEQ   AS INT NO-UNDO.
+
+DEF VAR LI_NCHLD        AS INT NO-UNDO.
+DEF VAR LI_N            AS INT NO-UNDO.
+DEF VAR LI_TOTPCT       AS INT NO-UNDO.
+
+ASSIGN LI_DEDUCT = 0.
+
+FIND TT-POLCOM WHERE TT-POLCOM.POL_SERNO = PI_SERNO NO-LOCK NO-ERROR.
+IF NOT AVAIL TT-POLCOM THEN RETURN "1ST Increased Image was not found".
+
+FIND TT-SMAALP OF TT-POLCOM NO-LOCK NO-ERROR.
+IF NOT AVAIL TT-SMAALP THEN RETURN "1ST Increased Image was not found".
+
+/* CREATE ALL TABLES RELATED TO POLCOM*/
+GET-POLSERNO:
+REPEAT:
+  FIND LAST ST-POLCOM USE-INDEX POLSERNO NO-LOCK NO-ERROR.
+  IF AVAILABLE ST-POLCOM THEN DO:
+     ASSIGN LI_PolSerNo  = ST-POLCOM.Pol_SerNo + 1.
+     IF LI_PolSerNo > 0 THEN LEAVE GET-POLSERNO.
+  END.
+END.
+
+
+CREATE BT-POLCOM.
+BUFFER-COPY TT-POLCOM TO BT-POLCOM
+    ASSIGN BT-POLCOM.POL_SERNO  = LI_PolSerNo
+           BT-POLCOM.POLICY_SEQ = INT(SUBSTR(STRING(BT-POLCOM.POLICY_SEQ),1,2)) * 100 + PI_SEQ.
+
+CREATE BT-SMAALP.
+BUFFER-COPY TT-SMAALP TO BT-SMAALP
+    ASSIGN BT-SMAALP.POL_SERNO = LI_PolSerNo.
+
+
+FOR EACH T-ALPINS WHERE T-ALPINS.Pol_SerNo = PI_SERNO NO-LOCK:
+    CREATE BT-ALPINS.
+    BUFFER-COPY T-ALPINS TO BT-ALPINS
+        ASSIGN BT-ALPINS.POL_SERNO = LI_PolSerNo.
+END.
+
+ASSIGN LI_NCHLD = 0.
+FOR EACH T-ALPDPND WHERE T-ALPDPND.Pol_SerNo = PI_SERNO NO-LOCK:
+    CREATE BT-ALPDPND.
+    BUFFER-COPY T-ALPDPND TO BT-ALPDPND
+        ASSIGN BT-ALPDPND.POL_SERNO = LI_PolSerNo.
+    ASSIGN LI_NCHLD = LI_NCHLD + 1.
+END.
+
+FOR EACH T-ALPINSCVR WHERE T-ALPINSCVR.Pol_SerNo = PI_SERNO NO-LOCK:
+    CREATE BT-ALPINSCVR.
+    BUFFER-COPY T-ALPINSCVR TO BT-ALPINSCVR
+        ASSIGN BT-ALPINSCVR.POL_SERNO = LI_PolSerNo.
+END.
+
+FOR EACH T-POLATM WHERE T-POLATM.Pol_SerNo = PI_SERNO NO-LOCK:
+    CREATE BT-POLATM.
+    BUFFER-COPY T-POLATM TO BT-POLATM
+        ASSIGN BT-POLATM.POL_SERNO = LI_PolSerNo.
+END.
+
+/* MAX SAR */
+IF BT-POLCOM.Cur_Code <> "01" THEN DO:
+    RUN lib\GetCYRat.p (TODAY , BT-POLCOM.Cur_Code, OUTPUT LD_CurRate).
+    IF RETURN-VALUE <> "" THEN RETURN "Could not find Currency rate !".
+END.
+IF BT-POLCOM.Cur_Code = "02" THEN ASSIGN LD_MaxSAR = {&MAX-SAR-INCR}.
+                             ELSE ASSIGN LD_MaxSAR = ROUND(({&MAX-SAR-INCR} * LD_CurRate), 0).
+    
+
+REPEAT:
+    /* APPLY INCREASE */
+    ASSIGN LI_Increase = BT-SMAALP.Pol_year * {&ANN-INCR-PCT} . /* 5 % */
+    IF LI_Increase > {&MAX-INCR-PCT} THEN ASSIGN LI_Increase = {&MAX-INCR-PCT} . /* max 25 % */
+    
+    /* increase cover A only */
+    ASSIGN BT-SMAALP.Income   = ROUND(TT-SMAALP.Income   * (1 + ( LI_Increase  / 100)),0)
+           BT-SMAALP.CvrA_AMT = ROUND(TT-SMAALP.CvrA_AMT * (1 + ((LI_Increase - LI_DEDUCT) / 100)),0).
+    
+    IF PI_Seq = 3 THEN DO: /* increase cover A , B , C */
+        ASSIGN BT-SMAALP.CvrB_AMT = ROUND(TT-SMAALP.CvrB_AMT * (1 + ((LI_Increase - LI_DEDUCT)  / 100)),0)
+               BT-SMAALP.CvrC_AMT = ROUND(TT-SMAALP.CvrC_AMT * (1 + ((LI_Increase - LI_DEDUCT)  / 100)),0).
+    END.
+
+    /* ADJUST FIELDS THAT ARE AFFECTED BY INCREASE */
+    IF BT-SMAALP.Income > 0  AND BT-SMAALP.PrmPct > 0 
+        THEN ASSIGN BT-POLCOM.Anl_Premium = ROUND( (BT-SMAALP.PrmPct * BT-SMAALP.Income / 100) + Lrndup,0).
+        ELSE ASSIGN BT-POLCOM.Anl_Premium = ROUND( (TT-POLCOM.Anl_Premium * (1 + ( LI_Increase  / 100)))  + Lrndup ,0).
+
+    ASSIGN BT-SMAALP.CvrA_PCT = INTEGER(BT-SMAALP.CvrA_AMT * 100 / BT-SMAALP.INCOME)
+           BT-SMAALP.CVRA_AMT = ROUND(BT-SMAALP.INCOME * BT-SMAALP.CvrA_PCT / 100 , 0).
+    
+    IF PI_Seq = 3 THEN DO:
+        ASSIGN BT-SMAALP.CvrB_PCT = INTEGER(BT-SMAALP.CvrB_AMT * 100 / BT-SMAALP.INCOME)
+               BT-SMAALP.CVRB_AMT = ROUND(BT-SMAALP.INCOME * BT-SMAALP.CvrB_PCT / 100 , 0)
+               BT-SMAALP.CvrC_PCT = INTEGER(BT-SMAALP.CvrC_AMT * 100 / BT-SMAALP.INCOME)
+               BT-SMAALP.CVRC_AMT = ROUND(BT-SMAALP.INCOME * BT-SMAALP.CvrC_PCT / 100 , 0).
+        ASSIGN  LI_N      = 1
+                LI_TOTPCT = 0.
+        FOR EACH t-alpdpnd WHERE t-alpdpnd.pol_Serno = PI_SERNO no-lock,
+            EACH bt-alpdpnd WHERE bt-alpdpnd.pol_serno = LI_PolSerNo 
+                              AND bt-alpdpnd.dp_seq    = t-alpdpnd.dp_seq :
+            IF LI_N < LI_NCHLD THEN DO:
+               ASSIGN bt-ALPDPND.Dp_CvrC_pct   = INTEGER(t-ALPDPND.Dp_CvrC_pct * BT-SMAALP.CvrC_PCT / T-SMAALP.CvrC_PCT)
+                      LI_TOTPCT                = LI_TOTPCT + bt-ALPDPND.Dp_CvrC_pct.
+            END.
+            ELSE DO:
+               ASSIGN bt-ALPDPND.Dp_CvrC_pct   = BT-SMAALP.CvrC_PCT - LI_TOTPCT.
+            END.
+            ASSIGN BT-ALPDPND.Dp_Schooling  = ROUND(BT-SMAALP.CVRC_AMT * bt-ALPDPND.Dp_CvrC_pct / BT-SMAALP.CvrC_PCT,0)
+                   LI_N = LI_N + 1.
+        END.
+    END.
+
+    ASSIGN BT-SMAALP.Acc_amt  = ROUND(BT-SMAALP.CvrA_amt * BT-SMAALP.Acc_pct / 100,0)
+           BT-SMAALP.War_amt  = ROUND(BT-SMAALP.CvrA_amt * BT-SMAALP.War_pct / 100,0).
+    
+   /* COMPUTE */
+    ASSIGN LL_UPDAT              = TRUE
+           LC_OPTION             = "" /* BECAUSE TYPE = "T" , ELSE LC_OPTION = "ONE"*/
+           LC_METHOD             = "".   
+    RUN VALUE(GetProgram("INSUR\PROD\ALP\IncreaseSml\IncrPRECOMPUT.P",gl_develop))(BT-POLCOM.pol_serno, LL_UPDAT, LC_OPTION, LC_METHOD).
+    IF RETURN-VALUE <> "" THEN RETURN "COMPUTE ERROR : [" + RETURN-VALUE + "]". 
+
+    /* IF INCREASE > 50000 , REPEAT WITH SMALLER % */
+    FIND T-ALPINSCVR WHERE T-ALPINSCVR.POL_SERNO = TT-POLCOM.POL_SERNO
+                       AND T-ALPINSCVR.PIN       = TT-POLCOM.INSPIN
+                       AND T-ALPINSCVR.COVER     = {&DEATH_CVR_CODE} NO-LOCK NO-ERROR.
+    IF NOT AVAIL T-ALPINSCVR THEN RETURN "NO INSURED DEATH COVER-1".
+
+    FIND BT-ALPINSCVR WHERE BT-ALPINSCVR.POL_SERNO = BT-POLCOM.POL_SERNO
+                        AND BT-ALPINSCVR.PIN       = BT-POLCOM.INSPIN
+                        AND BT-ALPINSCVR.COVER     = {&DEATH_CVR_CODE} NO-LOCK NO-ERROR.
+    IF NOT AVAIL BT-ALPINSCVR THEN RETURN "NO INSURED DEATH COVER-2".
+    
+    ASSIGN LD_DIFFERENCE = BT-ALPINSCVR.SUMATRISK - T-ALPINSCVR.SUMATRISK.
+    IF LD_DIFFERENCE <= LD_MaxSAR THEN LEAVE.
+    ASSIGN LI_DEDUCT     = LI_DEDUCT + 1.
+
+END. /*REPEAT*/
+
+RETURN "".
+END PROCEDURE.

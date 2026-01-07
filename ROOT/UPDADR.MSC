@@ -1,0 +1,101 @@
+/*---------------------------------------------------------------------
+     TEMPLATE: TBLMAINT.W
+       AUTHOR: DATA QUEST - Nabil J. Salloum
+         DATE: October 11, 1995.
+
+         File: root\UpdAdr.msc
+      Purpose: UPDATE Addresses.
+----------------------------------------------------------------------*/
+
+/*  BEFORE the MAIN ----------------------------------*/
+PROCEDURE MAIN-START-CODE:
+
+END PROCEDURE.
+
+/*  BEFORE Running Enable_UI in the MAIN-BLOCK -------*/
+PROCEDURE BEFORE-ENABLE_UI:
+
+END PROCEDURE.
+
+/*  AFTER Running Enable_UI in the MAIN-BLOCK --------*/
+PROCEDURE AFTER-ENABLE_UI:
+
+END PROCEDURE.
+
+/*  BEFORE DISPLAYING &LIST-1 IN MAIN-FRAME ----------*/
+PROCEDURE PRE-MAIN-DISPLAY:
+   ASSIGN LI_UPIN = ADDRESS.PIN
+          LC_UNAME = {incl\FullName.i}
+          CRLF = chr(13) + chr(10).
+   IF AVAILABLE ADDRESS THEN DO:
+      RUN lib\GetLoc.p(ADDRESS.Loc_Code, no, OUTPUT LC_LocDesc).
+      Assign lc_Address = 
+                          (PERSONS.FirstName +  " "  + ~
+                           PERSONS.Father +  " "  + ~
+                           PERSONS.Family +  ~
+                           IF (PERSONS.Maiden <> "") ~
+                            THEN (" (" + PERSONS.Maiden + ")") ELSE ("")) + ~
+                            CRLF + CRLF + ~
+                          ADDRESS.Adr_Line1 + CRLF + ~
+                          ADDRESS.Adr_Line2 + CRLF + ~
+                          ADDRESS.Adr_Line3 + "  POBox: " 
+                          + ADDRESS.Adr_Pobox + CRLF + CRLF + ~
+                          "Location: " + ADDRESS.Loc_Code + " - " + ~
+                                TRIM(LC_LocDesc) + CRLF + ~
+                          "Postal Code: " + ADDRESS.Adr_Key + ")" + CRLF + ~
+                          "Telex: " + ADDRESS.Adr_Telex + CRLF + ~
+                          "Phones: " + ADDRESS.Adr_Phone[1] +
+                                 " " + ADDRESS.Adr_Phone[2] +
+                                 " " + ADDRESS.Adr_Phone[3] + CRLF + ~
+                          "Faxes: " + ADDRESS.Adr_Fax[1] +
+                                " " + ADDRESS.Adr_Fax[2] + CRLF + ~
+                          "E-mail: " + ADDRESS.Adr_Fax[3].
+   END. 
+   ELSE
+      Assign lc_Address = CRLF + CRLF + " NO ADDRESS ON FILE YET! ".
+   RETURN "".
+END PROCEDURE.
+
+/*  AFTER MOVE IN MAIN-UPDATE-FRAME ------------------*/
+PROCEDURE MAIN-AFTER-MOVE:
+   RUN lib\GetLoc.p(ADDRESS.Loc_Code, no, OUTPUT LC_LocDesc).
+   RETURN "".
+END PROCEDURE.
+
+/*  BEFORE ADDING a MAIN -----------------------------*/
+PROCEDURE MAIN-PRE-ADD:
+
+END PROCEDURE.
+
+/*  AFTER  ADDING a MAIN -----------------------------*/
+PROCEDURE MAIN-AFTER-ADD:
+
+END PROCEDURE.
+
+/*  BEFORE EDITING a MAIN ----------------------------*/
+PROCEDURE MAIN-PRE-EDIT:
+
+END PROCEDURE.
+
+/*  AFTER  EDITING a MAIN ----------------------------*/
+PROCEDURE MAIN-AFTER-EDIT:
+
+END PROCEDURE.
+
+/*  BEFORE DELETING a MAIN ---------------------------*/
+PROCEDURE MAIN-PRE-DELETE:
+
+END PROCEDURE.
+
+/*  AFTER  DELETING a MAIN----------------------------*/
+PROCEDURE MAIN-AFTER-DELETE:
+
+END PROCEDURE.
+
+
+/*  BEFORE CLOSING THIS-PROCEDURE --------------------*/
+PROCEDURE MAIN-CLOSE-CODE:
+
+END PROCEDURE.
+
+/* EOF */

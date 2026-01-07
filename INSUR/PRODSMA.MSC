@@ -1,0 +1,184 @@
+/*---------------------------------------------------------------------
+     TEMPLATE: TBLMAINT.W
+       AUTHOR: DATA QUEST - Nabil J. Salloum
+         DATE: October 11, 1995.
+
+         File: insur\Prodsma.msc
+      Purpose: insur\Prodsma.w MAIN Special Code
+                 
+----------------------------------------------------------------------*/
+
+/*  BEFORE the MAIN ----------------------------------*/
+PROCEDURE MAIN-START-CODE:
+
+END PROCEDURE.
+
+/*  BEFORE Running Enable_UI in the MAIN-BLOCK -------*/
+PROCEDURE BEFORE-ENABLE_UI:
+
+END PROCEDURE.
+
+/*  AFTER Running Enable_UI in the MAIN-BLOCK --------*/
+PROCEDURE AFTER-ENABLE_UI:
+
+END PROCEDURE.
+
+/*  BEFORE DISPLAYING &LIST-1 IN MAIN-FRAME ----------*/
+PROCEDURE PRE-MAIN-DISPLAY:
+ DO WITH FRAME MAIN-UPDATE-FRAME:
+   IF AVAILABLE PRODSMA THEN DO:
+      FIND SMAFIELD WHERE SMAFIELD.FieldID = PRODSMA.FieldID NO-LOCK NO-ERROR.
+      IF AVAILABLE SMAFIELD THEN DO:
+         ASSIGN LC_EngLabel    = SMAFIELD.EngLabel
+                LC_FieldFormat = SMAFIELD.FieldFormat
+                LC_FieldType   = SMAFIELD.FieldType
+                LC_Tbl_Name    = SMAFIELD.Tbl_Name
+                LI_FieldLength = SMAFIELD.FieldLength
+                LL_GetSI       = SMAFIELD.GetSI
+                LC_FieldAssist = SMAFIELD.FieldAssist.             
+      END.
+      ELSE 
+         ASSIGN LC_EngLabel = "*** ERROR ***"
+                LC_FieldFormat = ""
+                LC_FieldType   = "V"
+                LC_Tbl_Name    = ""
+                LI_FieldLength = 0
+                LL_GetSI       = no
+                LC_FieldAssist = "".
+
+      IF FRAME MAIN-UPDATE-FRAME:VISIBLE AND
+         LC_Action = "View" THEN DO:
+         CLOSE QUERY RATES-BRW.
+         OPEN QUERY CVRATES-BRW
+                FOR EACH SMARATES WHERE SMARATES.FieldID = PRODSMA.FieldID NO-LOCK
+                      BY SMARATES.SMADesc.
+         LL_CloseBrw = yes.
+         DISPLAY LC_Hdr
+                 CVRATES-BRW 
+            WITH FRAME MAIN-UPDATE-FRAME.
+      END.
+   END.
+   RETURN "".   
+ END.
+END PROCEDURE.
+
+/*  AFTER MOVE IN MAIN-UPDATE-FRAME ------------------*/
+PROCEDURE MAIN-AFTER-MOVE:
+ DO WITH FRAME MAIN-UPDATE-FRAME:
+    RUN PRE-MAIN-DISPLAY.
+    IF LC_Action <> "View" THEN DO:
+       CLOSE QUERY RATES-BRW.
+       OPEN QUERY CVRATES-BRW
+              FOR EACH SMARATES WHERE SMARATES.FieldID = PRODSMA.FieldID NO-LOCK
+                    BY SMARATES.SMADesc.
+       LL_CloseBrw = yes.
+       DISPLAY LC_Hdr
+               CVRATES-BRW 
+          WITH FRAME MAIN-UPDATE-FRAME.
+    END.
+    ASSIGN CVRATES-BRW:SENSITIVE = LL_GetSI.
+ END.
+END PROCEDURE.
+
+/*  BEFORE ADDING a MAIN -----------------------------*/
+PROCEDURE MAIN-PRE-ADD:
+ DO WITH FRAME MAIN-UPDATE-FRAME:
+   OPEN QUERY CVRATES-BRW
+          FOR EACH SMARATES WHERE SMARATES.FieldID = ? NO-LOCK.
+   FIND LAST MAIN-BUFFER WHERE MAIN-BUFFER.Product = LC_Product
+                           AND MAIN-BUFFER.Str_No  = LI_StrNo
+                            NO-LOCK NO-ERROR.
+   IF AVAILABLE MAIN-BUFFER THEN
+      ASSIGN PRODSMA.FieldOrder = MAIN-BUFFER.FieldOrder + 1
+             PRODSMA.FieldLevel = MAIN-BUFFER.FieldLevel.
+   ELSE 
+      ASSIGN PRODSMA.FieldOrder = 1
+             PRODSMA.FieldLevel = 0.
+   ASSIGN PRODSMA.Product     = LC_Product  
+          PRODSMA.Str_No      = LI_StrNo
+          PRODSMA.CoversList  = ""
+          PRODSMA.RatesList   = ""
+          PRODSMA.IsMandatory = no
+          SMAFIELD.FieldNo:SCREEN-VALUE = ""
+          LC_EngLabel    = ""
+          LI_FieldLength = 0
+          LC_FieldFormat = ""
+          LC_Tbl_Name    = ""
+          LC_FieldAssist = ""
+          LC_FieldType   = "V"
+          LL_GetSI       = no.
+   DISPLAY PRODSMA.FieldOrder
+           PRODSMA.FieldLevel 
+           PRODSMA.IsMandatory
+           CVRATES-BRW.
+ END.
+END PROCEDURE.
+
+/*  AFTER  ADDING a MAIN -----------------------------*/
+PROCEDURE MAIN-AFTER-ADD:
+   RUN MAIN-AFTER-EDIT.
+END PROCEDURE.
+
+/*  BEFORE EDITING a MAIN ----------------------------*/
+PROCEDURE MAIN-PRE-EDIT:
+
+END PROCEDURE.
+
+/*  AFTER  EDITING a MAIN ----------------------------*/
+PROCEDURE MAIN-AFTER-EDIT:
+  DEF VAR LC_Covers AS CHAR NO-UNDO.
+  DEF VAR LC_Rates  AS CHAR NO-UNDO.
+  DEF VAR LC_Deduct AS CHAR NO-UNDO.
+  DEF VAR LC_DedPct AS CHAR NO-UNDO.
+  DEF VAR LC_DedMin AS CHAR NO-UNDO.
+  DEF VAR LC_DedTyp AS CHAR NO-UNDO.
+  ASSIGN LC_Covers = ""
+         LC_Rates  = ""
+         LC_Deduct = ""
+         LC_DedPct = ""
+         LC_DedMin = ""
+         LC_DedTyp = "".
+  FOR EACH SMARATES WHERE SMARATES.FieldID = PRODSMA.FieldID NO-LOCK:
+      ASSIGN LC_Covers = LC_Covers + "," + SMARATES.Cover
+             LC_Rates  = LC_Rates  + "," + TRIM(STRING(SMARATES.Rate, ">>>>.<<<<"))
+             LC_Deduct = LC_Deduct + "," + (IF SMARATES.AddToSI THEN "1" ELSE "0")
+             LC_DedPct = LC_DedPct + "," + TRIM(STRING(SMARATES.Path_Seq, ">9"))
+             LC_DedMin = LC_DedMin + "," + TRIM(STRING(SMARATES.SumIns,">>>>>>>>9"))
+             LC_DedTyp = LC_DedTyp + "," + SMARATES.Class_Code.
+  END.
+  ASSIGN PRODSMA.CoversList = SUBSTR(LC_Covers,2)
+         PRODSMA.RatesList  = SUBSTR(LC_Rates,2)
+         PRODSMA.DeductList = SUBSTR(LC_Deduct,2)
+         PRODSMA.DedPctList = SUBSTR(LC_DedPct,2)
+         PRODSMA.DedType    = SUBSTR(LC_DedTyp,2)
+         PRODSMA.MinDedList = SUBSTR(LC_DedMin,2).
+RETURN "".
+END PROCEDURE.
+
+/*  BEFORE DELETING a MAIN ---------------------------*/
+PROCEDURE MAIN-PRE-DELETE:
+  IF NOT GL_Develop AND
+     CAN-FIND(FIRST POLCOM WHERE POLCOM.Rec_Type = "1"
+                             AND POLCOM.Product  = LC_Product) THEN DO:
+     MESSAGE "Subject Matter Assured Design is Used" SKIP(1)
+             "         No Deletions are Allowed"
+        VIEW-AS ALERT-BOX ERROR.
+     RETURN "ERROR".
+  END.
+END PROCEDURE.
+
+/*  AFTER  DELETING a MAIN----------------------------*/
+PROCEDURE MAIN-AFTER-DELETE:
+
+END PROCEDURE.
+
+
+/*  BEFORE CLOSING THIS-PROCEDURE --------------------*/
+PROCEDURE MAIN-CLOSE-CODE:
+  /* incl\RsParWin.i */
+&IF DEFINED(UIB_is_Running) EQ 0 &THEN
+ASSIGN WIN-HANDLE:VISIBLE = yes.
+&ENDIF
+END PROCEDURE.
+
+/* EOF */

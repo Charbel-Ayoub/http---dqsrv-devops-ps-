@@ -1,0 +1,102 @@
+/*---------------------------------------------------------------------
+     TEMPLATE: TBLMAINT.W
+       AUTHOR: DATA QUEST - Nabil J. Salloum
+         DATE: October 11, 1995.
+
+         File: root\agency.msc
+      Purpose: root\agency.w MAIN Special Code
+                 
+----------------------------------------------------------------------*/
+
+/*  BEFORE the MAIN ----------------------------------*/
+PROCEDURE MAIN-START-CODE:
+  
+END PROCEDURE.
+
+/*  BEFORE Running Enable_UI in the MAIN-BLOCK -------*/
+PROCEDURE BEFORE-ENABLE_UI:
+DO WITH FRAME MAIN-FRAME:
+END.
+END PROCEDURE.
+
+/*  AFTER Running Enable_UI in the MAIN-BLOCK --------*/
+PROCEDURE AFTER-ENABLE_UI:
+
+END PROCEDURE.
+
+/*  BEFORE DISPLAYING &LIST-1 IN MAIN-FRAME ----------*/
+PROCEDURE PRE-MAIN-DISPLAY:
+   RUN ReadAddress.
+   DO WITH FRAME MAIN-UPDATE-FRAME:
+      ASSIGN SEL-PRODUCTS:LIST-ITEMS = AGENCY.ProductsList
+             SEL-CLAIMS:LIST-ITEMS = AGENCY.ClaimsList
+             SEL-PRODUCTS = ENTRY(1, AGENCY.ProductsList)
+             SEL-CLAIMS = ENTRY(1, AGENCY.ClaimsList).
+   END.
+END PROCEDURE.
+
+/*  AFTER MOVE IN MAIN-UPDATE-FRAME ------------------*/
+PROCEDURE MAIN-AFTER-MOVE:
+   RUN PRE-MAIN-DISPLAY.
+   DISPLAY SEL-PRODUCTS SEL-CLAIMS WITH FRAME MAIN-UPDATE-FRAME.
+END PROCEDURE.
+
+/*  BEFORE ADDING a MAIN -----------------------------*/
+PROCEDURE MAIN-PRE-ADD:
+   ASSIGN cAddress = "".
+END PROCEDURE.
+
+/*  AFTER  ADDING a MAIN -----------------------------*/
+PROCEDURE MAIN-AFTER-ADD:
+  RUN MAIN-AFTER-EDIT.
+END PROCEDURE.
+
+/*  BEFORE EDITING a MAIN ----------------------------*/
+PROCEDURE MAIN-PRE-EDIT:
+
+END PROCEDURE.
+
+/*  AFTER  EDITING a MAIN ----------------------------*/
+PROCEDURE MAIN-AFTER-EDIT:
+   DO WITH FRAME MAIN-UPDATE-FRAME:
+      ASSIGN AGENCY.ProductsList = (IF SEL-PRODUCTS:LIST-ITEMS = ? THEN "" ELSE SEL-PRODUCTS:LIST-ITEMS)
+             AGENCY.ClaimsList = (IF SEL-CLAIMS:LIST-ITEMS = ? THEN "" ELSE SEL-CLAIMS:LIST-ITEMS).
+      IF AGENCY.AgencyAccess > "1" THEN DO:
+         MESSAGE SEL-CLAIMS:LIST-ITEMS SKIP
+                 LENGTH(SEL-CLAIMS:LIST-ITEMS) SKIP
+                 AGENCY.ClaimsList.
+         IF AGENCY.ClaimsList <> "" THEN DO:
+            MESSAGE "Agency Cannot Manage Claims as Defined!" SKIP(1)
+                    "Please Remove Claims Products and Retry." SKIP(1)
+               VIEW-AS ALERT-BOX ERROR.
+            RETURN "ERROR".
+         END.
+      END.
+   END.
+END PROCEDURE.
+
+/*  BEFORE DELETING a MAIN ---------------------------*/
+PROCEDURE MAIN-PRE-DELETE:
+DO:
+  IF CAN-FIND (FIRST STATIONS WHERE STATIONS.AgencyNo = AGENCY.AgencyNo NO-LOCK) THEN DO:
+     MESSAGE "Agency no:" AGENCY.AgencyNo "have Related Stations!" SKIP(1)
+             "Cannot Delete!" SKIP(1)
+        VIEW-AS ALERT-BOX ERROR.
+     RETURN "ERROR".
+  END.
+END.
+RETURN "".
+END PROCEDURE.
+
+/*  AFTER  DELETING a MAIN----------------------------*/
+PROCEDURE MAIN-AFTER-DELETE:
+
+END PROCEDURE.
+
+
+/*  BEFORE CLOSING THIS-PROCEDURE --------------------*/
+PROCEDURE MAIN-CLOSE-CODE:
+
+END PROCEDURE.
+
+/* EOF */

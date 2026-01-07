@@ -1,0 +1,26 @@
+/* File: insur\re\TtySecur.vld */
+
+IF TTYSECUR.PIN = 0 THEN DO:
+   RUN ErrorMsg ("Security PIN is Mandatory!").
+   APPLY "ENTRY" TO TTYSECUR.PIN.
+   RETURN "ERROR".   
+END.
+FIND INSURCO WHERE INSURCO.PIN = TTYSECUR.PIN NO-LOCK NO-ERROR.
+IF NOT AVAILABLE INSURCO THEN DO:
+   RUN ErrorMsg("PIN: " + TRIM(STRING(TTYSECUR.PIN,">>>>>>>9")) + 
+                " is Not Defined in Insurance Cies. Table!").
+   APPLY "ENTRY" TO TTYSECUR.PIN.
+   RETURN "ERROR".   
+END.
+IF TTYSECUR.Sec_Refer = "" THEN DO:
+   RUN ErrorMsg ("Security Reference is Mandatory!").
+   APPLY "ENTRY" TO TTYSECUR.Sec_Refer.
+   RETURN "ERROR".
+END.
+
+IF TTYSECUR.Sec_Share = 0 THEN DO:
+   RUN ErrorMsg ("Invalid Security Share!").
+   APPLY "ENTRY" TO TTYSECUR.Sec_Share.
+   RETURN "ERROR".   
+END.
+/* eof insur\re\TtySecur.vld */

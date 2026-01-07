@@ -1,0 +1,27 @@
+/*   File: insur\prod\TLACopy.p
+  Purpose: Copy Life SMA Record
+*/
+
+DEF INPUT PARAMETER PI_FromSerNo AS INT  NO-UNDO.
+DEF INPUT PARAMETER PI_ToSerNo   AS INT  NO-UNDO.
+DEF INPUT PARAMETER PL_Policy    AS LOG  NO-UNDO.
+
+DEF BUFFER B-SMALIFE FOR SMALIFE.
+
+DO TRANSACTION
+   ON ERROR UNDO, RETURN "ERROR"
+   ON QUIT  UNDO, RETURN "ERROR"
+   ON STOP  UNDO, RETURN "ERROR":
+   FIND SMALIFE WHERE SMALIFE.Pol_SerNo = PI_FromSerNo NO-LOCK NO-ERROR.
+   IF NOT AVAILABLE SMALIFE THEN RETURN "NOT-FOUND".
+   CREATE B-SMALIFE.
+   BUFFER-COPY   SMALIFE
+            TO B-SMALIFE
+        ASSIGN B-SMALIFE.Pol_SerNo = PI_ToSerNo.
+   /* If we're creating a New Bus. Proposal then we set DOB to Unknown */
+   IF NOT PL_Policy THEN
+      ASSIGN B-SMALIFE.InsDOB = ?.
+END.
+RETURN "".
+
+/* eof insur\prod\TLACopy.p */

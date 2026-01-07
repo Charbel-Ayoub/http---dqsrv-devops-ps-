@@ -1,0 +1,91 @@
+/* 
+   PROCEDURE GetBalAt 
+*/
+
+DEFINE INPUT  PARAMETER LL_ACCOUNT AS LOG NO-UNDO.
+DEFINE PARAMETER BUFFER TPACCTF    FOR TPACCTF.
+DEFINE PARAMETER BUFFER LEDGER     FOR LEDGER.
+DEFINE INPUT  PARAMETER LD_RUNDATE AS DATE NO-UNDO.
+DEFINE OUTPUT PARAMETER LD_DBBAL   AS DEC NO-UNDO.
+DEFINE OUTPUT PARAMETER LD_CRBAL   AS DEC NO-UNDO.
+DEFINE OUTPUT PARAMETER LD_BAL     AS DEC NO-UNDO.
+
+DEF VAR LD_STDAT AS DATE NO-UNDO.
+DEF VAR LI_MM    AS INT  INIT 0 NO-UNDO.
+DEF VAR LI_DD    AS INT  INIT 0 NO-UNDO.
+DEF VAR LI       AS INT  INIT 0 NO-UNDO.
+{incl\sysvar.i}
+
+DEF BUFFER GLDOCDET FOR GLDOCDET.
+IF YEAR(LD_RUNDATE) <> (IF LL_ACCOUNT THEN INT(TPACCTF.FISCAL_YEAR) ELSE INT(LEDGER.FISCAL_YEAR)) THEN DO:
+   MESSAGE "Discripancy between running Date and TPACCTF".
+   RETURN "ERROR".
+END.
+
+RUN LIB\LASTDAY.P (LD_RUNDATE, OUTPUT LI_DD).
+ASSIGN LD_STDAT = DATE(MONTH(LD_RUNDATE),1,YEAR(LD_RUNDATE)).
+
+IF LL_ACCOUNT THEN DO: 
+
+   IF LD_RUNDATE >= TODAY    THEN ASSIGN LD_DBBAL = TPACCTF.FC_Debit[14]
+                                        LD_CRBAL = TPACCTF.FC_Credit[14].
+   ELSE DO:
+          ASSIGN LI_MM = MONTH(LD_RUNDATE) - (IF LI_DD = DAY(LD_RUNDATE) THEN 0 ELSE 1)
+                 LD_DBBAL = TPACCTF.FC_Debit[13]
+                 LD_CRBAL = TPACCTF.FC_Credit[13].
+          DO LI = 1 TO LI_MM:
+             ASSIGN LD_DBBAL = LD_DBBAL + TPACCTF.FC_Debit[LI]
+                    LD_CRBAL = LD_CRBAL + TPACCTF.FC_Credit[LI].
+          END.
+          IF LI_DD <> DAY(LD_RUNDATE) THEN DO:
+              FOR EACH GLDOCDET WHERE GLDOCDET.PIN       = TPACCTF.PIN  AND
+                                     /* GLDOCDET.AGC_NO    = TPACCTF.AGC_NO AND*/
+                                      GLDOCDET.PIN_Seq   = TPACCTF.PIN_Seq AND
+                                      GLDOCDET.Doc_Date >= LD_STDAT AND
+                                      GLDOCDET.Doc_Date <= LD_RUNDATE
+                                      NO-LOCK,
+                  EACH GLDOCHDR OF GLDOCDET WHERE GLDOCHDR.Posted NO-LOCK: 
+                    IF GLDOCDET.FC_Amount < 0 THEN 
+                           ASSIGN LD_DBBAL = LD_DBBAL - GLDOCDET.FC_Amount.
+                    ELSE   ASSIGN LD_CRBAL = LD_CRBAL + GLDOCDET.FC_Amount. 
+              END.
+          END.
+   END.
+END.
+
+ELSE DO:
+
+   IF LD_RUNDATE >= TODAY THEN ASSIGN LD_DBBAL = LEDGER.FC_Debit[14]
+                                      LD_CRBAL = LEDGER.FC_Credit[14].
+   ELSE DO:
+          ASSIGN LI_MM = MONTH(LD_RUNDATE) - (IF LI_DD = DAY(LD_RUNDATE) THEN 0 ELSE 1)
+                 LD_DBBAL = LEDGER.FC_Debit[13]
+                 LD_CRBAL = LEDGER.FC_Credit[13].
+
+          DO LI = 1 TO LI_MM:
+             ASSIGN LD_DBBAL = LD_DBBAL + LEDGER.FC_Debit[LI]
+                    LD_CRBAL = LD_CRBAL + LEDGER.FC_Credit[LI].
+          END.
+
+          IF LI_DD <> DAY(LD_RUNDATE) THEN DO:
+             FOR EACH GLDOCDET WHERE GLDOCDET.GL_No     = LEDGER.GL_No  AND 
+                                     /*GLDOCDET.GL_SS     = LEDGER.GL_SS  AND
+                                     GLDOCDET.Cur_Code  = LEDGER.GL_Cur AND
+                                     GLDOCDET.AGC_NO    = LEDGER.AGC_NO AND
+                                     GLDOCDET.GL_Ck     = LEDGER.GL_Ck  AND*/
+                                     GLDOCDET.Doc_Date >= LD_STDAT AND
+                                     GLDOCDET.Doc_Date <= LD_RUNDATE
+                                     NO-LOCK,
+                 EACH GLDOCHDR OF GLDOCDET WHERE GLDOCHDR.Posted NO-LOCK: 
+                    IF GLDOCDET.FC_Amount < 0 THEN 
+                           ASSIGN LD_DBBAL = LD_DBBAL - GLDOCDET.FC_Amount.
+                    ELSE   ASSIGN LD_CRBAL = LD_CRBAL + GLDOCDET.FC_Amount. 
+             END.
+          END.
+   END.
+   
+END.
+
+ASSIGN LD_BAL = LD_CRBAL - LD_DBBAL.
+
+RETURN "".

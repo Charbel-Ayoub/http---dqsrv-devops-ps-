@@ -1,0 +1,31 @@
+/* =======================================================================
+      FILE: lib\GetURef.p
+   PURPOSE: Get Unpaid Refer Code Description From CODES Table
+     NOTES: Returns (Description, Table, Type) as List
+==========================================================================*/
+DEF INPUT  PARAMETER PC_Code     AS CHAR NO-UNDO.
+DEF INPUT  PARAMETER PL_Message  AS LOG  NO-UNDO.
+DEF OUTPUT PARAMETER PC_Return   AS CHAR NO-UNDO.
+
+DEF SHARED VAR DQ-LIB1 AS HANDLE NO-UNDO.
+
+PC_Return = ",,".
+
+FIND CODES WHERE CODES.Tbl_Name = "_UNPAID-REFER-CODE"
+             AND CODES.Code     = PC_Code NO-LOCK NO-ERROR.
+
+IF AVAILABLE CODES THEN DO:
+   ASSIGN PC_Return = REPLACE(CODES.Eng_Full ,","," ")  + "," +
+                      REPLACE(CODES.Eng_Short,","," ") + "," +
+                      REPLACE(CODES.Frn_Short,","," ").
+   RETURN "".
+END.
+ELSE DO:
+   IF PL_Message THEN DO:
+      MESSAGE "Invalid UNPAID Reference Code:" PC_Code SKIP(1)
+         VIEW-AS ALERT-BOX ERROR.
+   END.
+   RETURN "ERROR".
+END.
+
+/* eof lib\GetURef.p */

@@ -1,0 +1,33 @@
+/* =======================================================================
+      FILE: lib\RoundUp.p
+   PURPOSE: Round Up to a Passed Value
+    AUTHOR: N.Salloum
+==========================================================================*/
+DEF INPUT        PARAMETER RoundTo   AS INT     NO-UNDO.
+DEF INPUT-OUTPUT PARAMETER DecValue  AS DEC     NO-UNDO.
+
+DEF VAR  LI_Diff        AS INT NO-UNDO.
+DEF VAR  LD_WORK        AS DEC NO-UNDO.
+DEF VAR  LI_Sign        AS INT NO-UNDO.
+DEF VAR  LI_RoundTo     AS INT NO-UNDO.
+
+ASSIGN LI_RoundTo = RoundTo
+       LI_Sign    = (IF DecValue < 0 THEN -1 ELSE 1).
+
+IF DecValue = 0  OR 
+   LI_RoundTo  = 0  THEN RETURN "".
+IF ABSOLUTE(DecValue) <= LI_RoundTo THEN DO:
+   DecValue = LI_Sign * LI_RoundTo.
+   RETURN "".
+END.
+ASSIGN DecValue = ROUND(DecValue + .49,0)
+       LD_WORK  = TRUNCATE(DecValue / LI_RoundTo,0) * LI_RoundTo
+       LI_Diff  = DecValue - LD_Work
+       DecValue = DecValue + 
+                  (IF LI_Diff > 0 
+                      THEN (LI_RoundTo - LI_Diff) 
+                      ELSE - LI_Diff).
+RETURN "".
+
+/* eof lib\RoundUp.p */
+

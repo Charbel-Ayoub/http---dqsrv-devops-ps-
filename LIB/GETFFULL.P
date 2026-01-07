@@ -1,0 +1,33 @@
+/* =======================================================================
+      FILE: lib\GetFFull.p
+   PURPOSE: Get First Code (if Not Ambiguous) Description From CODES Table
+    AUTHOR: N. Salloum
+==========================================================================*/
+DEF INPUT  PARAMETER PC_Table    AS CHAR NO-UNDO.
+DEF INPUT  PARAMETER PC_Code     AS CHAR NO-UNDO.
+DEF INPUT  PARAMETER PC_Language AS CHAR NO-UNDO.
+DEF INPUT  PARAMETER PL_Message  AS LOG  NO-UNDO.
+DEF OUTPUT PARAMETER PC_Return   AS CHAR NO-UNDO.
+
+{incl\sysvar.i}
+DEF        VAR LC_WORK AS CHAR   NO-UNDO.
+
+PC_Return = "".
+FIND CODES WHERE CODES.Tbl_Name = PC_Table
+             AND CODES.Code BEGINS PC_Code NO-LOCK NO-ERROR.
+IF AVAILABLE CODES AND
+   NOT AMBIGUOUS CODES THEN DO:
+   ASSIGN PC_Return = CODES.Code + "," +
+                      IF PC_Language = "0" THEN CODES.Eng_Full 
+                      ELSE (IF PC_Language = "1" THEN CODES.Frn_Full 
+                                                 ELSE CODES.Arb_Full).
+   RETURN "".
+END.
+ELSE DO:
+   PC_Return = PC_Code + "," + "*Ambiguous*".
+   IF PL_Message THEN
+      {incl\Message.i "GN1101"}   /* Code is Ambiguous */
+   RETURN "ERROR".
+END.
+
+/* eof incl\GetFull.p */

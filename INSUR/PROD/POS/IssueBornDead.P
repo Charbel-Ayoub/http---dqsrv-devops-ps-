@@ -1,0 +1,388 @@
+DEF PARAMETER BUFFER    POLCOM      FOR POLCOM.
+
+DEF VAR LL_Cancelled    AS LOG      NO-UNDO.
+DEF VAR LI_SubSerNo     AS INT      NO-UNDO.
+DEF VAR LC_UnpRef       AS CHAR     NO-UNDO.
+DEF VAR LC_SubType      AS CHAR     NO-UNDO.
+DEF VAR LD_Prem         AS DEC      NO-UNDO.
+DEF VAR LD_KclDate      AS DATE     NO-UNDO.
+DEF VAR LC_Cause        AS CHAR     NO-UNDO.
+DEF VAR LC_UnpaidStatus AS CHAR     NO-UNDO.
+DEF VAR LC_Pol          AS CHAR     NO-UNDO.
+DEF VAR LL_RSP          AS LOG      NO-UNDO.
+DEF VAR i               AS INT      NO-UNDO.
+DEF VAR LL_Work         AS LOG      NO-UNDO.
+DEF VAR LI_Work         AS INT      NO-UNDO.
+DEF VAR LL_Renewal      AS LOG      NO-UNDO.
+DEF VAR LL_Amendment    AS LOG      NO-UNDO.
+DEF VAR LL_OpenCover    AS LOG      NO-UNDO.
+DEF VAR MAIN-REC        AS RECID    NO-UNDO.
+DEF VAR LC_Program      AS CHAR     NO-UNDO.
+DEF VAR LL_COCover      AS LOG      NO-UNDO.
+DEF VAR cProdStr        AS CHAR     NO-UNDO.
+DEF VAR iStrNo          AS INT      NO-UNDO.
+DEF VAR LL_FalseFleet   AS LOG      NO-UNDO.
+DEF VAR LL_FleetPolicy  AS LOG      NO-UNDO.
+DEF VAR LL_MainFleet    AS LOG      NO-UNDO.
+DEF VAR lMainFleet      AS LOG      NO-UNDO.
+DEF VAR lFleetMbr       AS LOG      NO-UNDO.
+DEF VAR cFleetStr       AS CHAR     NO-UNDO.
+DEF VAR cFleetMain      AS CHAR     NO-UNDO.
+DEF VAR iFleetStrNo     AS INT      NO-UNDO.
+DEF VAR LL_PinFleet     AS LOG      NO-UNDO.
+DEF BUFFER B-SUBFYL FOR SUBFYL.
+DEF BUFFER B-POLCOM FOR POLCOM.
+
+{incl\sysvar.i}
+{incl\GetProg.i}
+{incl\dq-lookup.i}
+
+FIND PRODUCT WHERE PRODUCT.Product = POLCOM.Product NO-LOCK NO-ERROR.
+IF NOT AVAIL PRODUCT THEN RETURN "Born Dead : NO-PRODUCT".
+
+IF PRODUCT.FleetPolicy THEN DO :
+  IF (DQ-LOOKUP("MainProd", PRODUCT.ProductScope,"","=,") <> "") OR (DQ-LOOKUP("COCover", PRODUCT.ProductScope,"","=,") <> "") THEN DO:
+       LL_FalseFleet = YES .
+       IF DQ-LOOKUP("MainProd", PRODUCT.ProductScope,"","=,") <> "" THEN LL_COCover = YES.
+       IF LL_FalseFleet THEN do:
+           IF LL_COCOVER THEN  cProdStr = DQ-LOOKUP("MAINPROD",PRODUCT.ProductScope,"","=,").
+                         ELSE  cProdStr = DQ-LOOKUP("COCOVER",PRODUCT.ProductScope,"","=,").
+       END.
+  END.
+  {insur\FleetPolicy.i LL_FleetPolicy}
+  IF LL_FleetPolicy THEN DO:
+      ASSIGN LL_MainFleet = YES 
+             lMainFleet   = YES .
+      FIND FIRST FLEETPOL WHERE FLEETPOL.Pol_SerNo = POLCOM.Pol_SerNo NO-LOCK NO-ERROR.
+      IF NOT AVAILABLE FLEETPOL THEN "NO-MAIN-FLEET".
+      ASSIGN cFleetStr = TRIM(STRING(FLEETPOL.Pol_SerNo))
+             cProdStr = (IF LL_FalseFleet THEN cProdStr ELSE POLCOM.Product) + "-" + cFleetStr
+             iStrNo = FLEETPOL.Str_No.
+  END.
+  /**/
+  ELSE DO:
+     LC_Program = GetProgram("insur\GetFleetData.p", GL_Develop).
+     RUN VALUE(LC_Program) (BUFFER POLCOM, OUTPUT lFleetMbr,
+                            OUTPUT cFleetMain, OUTPUT cFleetStr, OUTPUT iFleetStrNo).
+     IF RETURN-VALUE <> "" THEN RETURN "NO-FLEET-MAIN".
+     ASSIGN LL_FleetPolicy = lFleetMbr.
+     IF LL_FleetPolicy THEN DO:
+        ASSIGN lMainFleet = no
+               cProdStr = (IF LL_FalseFleet THEN cProdStr ELSE POLCOM.Product) + "-" + cFleetStr
+               iStrNo = iFleetStrNo.
+        FIND FLEETPOL WHERE FLEETPOL.POL_SerNo = INTEGER(cFleetStr) 
+                        AND FLEETPOL.FleetSeq  = iFleetStrNo NO-LOCK NO-ERROR.
+        IF NOT AVAILABLE FLEETPOL THEN RETURN "NO-FLEETMAIN".
+        IF FLEETPOL.PIN = 1 THEN
+           ASSIGN LL_PinFleet = yes.               
+     END.
+  END.
+  /**/
+END.  
+ASSIGN LC_Pol   = TRIM(POLCOM.Product) + "/" + TRIM(STRING(POLCOM.Policy_No))
+       MAIN-REC = RECID(POLCOM).
+   
+RUN Lib\CanUpdatePol.p(BUFFER POLCOM, OUTPUT LL_Work).
+IF LL_Work = NO THEN RETURN "Born Dead : UPDATE-POL".
+
+ASSIGN LL_Work       = NO
+       LC_Cause      = ""
+       LI_WORK       = (POLCOM.Policy_Seq MODULO 100)
+       LL_Renewal    = (POLCOM.Policy_Seq > 0) AND (LI_Work = 0)
+       LL_Amendment  = (LI_Work > 0)
+       LL_OpenCover  = (PRODUCT.Category = "M") AND PRODUCT.Open_Cover.
+IF ll_Amendment THEN RETURN "Error Amendment : "  .
+IF ll_Renewal  THEN RETURN "Error : Renewal " .
+IF ll_OpenCover  THEN RETURN "Error : Open Cover " . /*these cases are not applicable */ 
+IF LL_OpenCover THEN DO:
+    ASSIGN LL_Amendment = NO
+           LL_Renewal   = NO.
+END.
+
+IF PRODUCT.Long_Term THEN DO:
+    RUN CheckLongTerm.
+    IF RETURN-VALUE <> "" THEN RETURN "Born Dead : Check Long Term error".
+END.
+
+IF POLCOM.CancelReason <> "" THEN DO: 
+    FIND CODES WHERE CODES.Tbl_Name = "_CANCEL-REASONS"
+                 AND CODES.CODE     = POLCOM.CancelReason NO-LOCK NO-ERROR.
+    IF NOT AVAIL CODES THEN LC_Cause = "".
+    ASSIGN LC_Cause = CODES.Eng_Full.
+END.
+ELSE DO:
+    FIND FIRST CODES WHERE Codes.Tbl_Name = "_CANCEL-REASONS" NO-LOCK NO-ERROR.
+    IF NOT AVAIL CODES THEN LC_Cause = "".
+    ASSIGN LC_Cause = CODES.Eng_Full .
+END.
+
+IF POLCOM.Endors_No = 0 THEN DO:
+    ASSIGN LC_SubType = "0"
+           LC_UnpRef  = "POL#"
+           LD_KclDate = POLCOM.Inception.
+END.
+ELSE DO:
+    LD_Prem = DECIMAL(ENTRY(1,POLCOM.EndPrem)).
+    IF LD_Prem >= 0 THEN
+        ASSIGN LC_SubType = "1" 
+               LC_UnpRef  = "POL#".
+    ELSE 
+        ASSIGN LC_SubType = "7"
+               LC_UnpRef  = "REF#".
+END.
+
+FIND SUBFYL WHERE SUBFYL.Product   = POLCOM.Product
+              AND SUBFYL.Policy_No = POLCOM.Policy_No
+              AND SUBFYL.Endors_No = POLCOM.Endors_No
+              AND SUBFYL.Sub_Type  = LC_SubType NO-LOCK NO-ERROR.
+IF NOT AVAIL SUBFYL THEN DO:
+    IF LD_Prem >= 0 THEN DO:
+        LC_SubType = "3".
+        FIND SUBFYL WHERE SUBFYL.Product   = POLCOM.Product
+                      AND SUBFYL.Policy_No = POLCOM.Policy_No
+                      AND SUBFYL.Endors_No = POLCOM.Endors_No
+                      AND SUBFYL.Sub_Type  = LC_SubType NO-LOCK NO-ERROR.
+        IF NOT AVAIL SUBFYL THEN DO:
+            RETURN "Subfyl-ERROR".
+        END.
+    END.
+    ELSE DO:
+        RETURN "SUBFYL-ERROR".
+    END.
+END.
+
+RUN CheckSubFyl (SUBFYL.Sub_SerNo).
+IF RETURN-VALUE <> "" THEN RETURN "CheckSubFyl-ERROR".
+
+CASE GC_CoDir:
+    WHEN "SNA"   THEN LC_UnpaidStatus = "UPW".
+    WHEN "NISR"  THEN LC_UnpaidStatus = "UPW".
+    WHEN "MDGSA" OR 
+    WHEN "MDGBH" THEN LC_UnpaidStatus = "UW".
+    OTHERWISE         LC_UnpaidStatus = "UPW".
+END.
+
+IF INDEX(LC_UnpaidStatus,SUBFYL.Sub_Status) = 0 THEN RETURN "STATUS-ERROR".
+
+ASSIGN LL_RSP = NO.
+
+FIND UNPAID WHERE UNPAID.ReferCode  = LC_UnpRef
+              AND UNPAID.SerialNo   = SUBFYL.Sub_SerNo 
+              AND UNPAID.Prm_Status = "W"
+              AND UNPAID.LinkSerialNo <> 0 
+              AND UNPAID.PaidFC <> UNPAID.UnclearedFC NO-LOCK NO-ERROR.
+IF AVAIL UNPAID THEN DO:
+    RETURN "UNPAID-ERROR".
+END.
+ELSE DO:
+    FIND UNPAID WHERE UNPAID.ReferCode = LC_UnpRef
+                  AND UNPAID.SerialNo  = SUBFYL.Sub_SerNo NO-LOCK NO-ERROR.
+    IF NOT AVAILABLE UNPAID THEN DO:
+        LL_Work = NO.
+        RETURN "ERROR".
+    END.
+    ELSE DO:
+        /*IF LOOKUP(GC_Codir,"Medgulf") > 0 AND POLCOM.AgencyNo > 100 THEN DO:
+            IF UNPAID.TotalFC <> UNPAID.UnclearedFC AND UNPAID.UnclearedFC <> 0 THEN DO:
+                RETURN "ERROR".
+            END.
+        END. */
+    END.
+    FIND UNPAID WHERE UNPAID.ReferCode  = LC_UnpRef
+                  AND UNPAID.SerialNo   = SUBFYL.Sub_SerNo 
+                  AND UNPAID.Prm_Status = "W"
+                  AND UNPAID.LinkSerialNo <> 0 NO-LOCK NO-ERROR.
+    IF AVAIL UNPAID THEN DO:
+        LL_RSP = YES.
+    END.
+END.
+
+IF NOT LL_RSP THEN DO:
+    ASSIGN LI_SubSerNo = SUBFYL.Sub_SerNo
+           LD_KclDate  = SUBFYL.Inception.
+    FIND UNPAID WHERE UNPAID.ReferCode = LC_UnpRef
+                  AND UNPAID.SerialNo  = LI_SubSerNo NO-LOCK NO-ERROR.
+    IF NOT AVAIL UNPAID THEN DO:
+        LL_Work = NO.
+        RETURN "ERROR".
+    END.
+    IF LC_UnpaidStatus = "UP" THEN DO:
+        IF INDEX("UP", UNPAID.Prm_Status) = 0 OR (UNPAID.Prm_Status = "U" AND UNPAID.PaidFC <> 0) THEN DO:
+            RETURN "ERROR".
+        END.
+        IF LOOKUP(GC_CoDir, "SNA,Nisr") > 0 AND UNPAID.Prm_Status = "P" AND SUBFYL.Pay_Mode <> "A" THEN DO:
+            RETURN "ERROR".
+        END.
+    END.
+    ELSE DO:
+        IF UNPAID.Prm_Status = "W" AND unpaid.sent = "S" THEN DO:
+            RETURN "ERROR".
+        END.
+        IF UNPAID.PaidFC <> 0 AND UNPAID.Prm_Status <> "W"
+                              AND UNPAID.Prm_Status <> "P" THEN DO:
+            RETURN "ERROR".
+        END.
+    END.
+END.
+
+RUN CheckClaims (LD_KclDate).
+IF RETURN-VALUE <> "" THEN RETURN "CLAIMS-ERROR".
+
+FIND POLCOM WHERE RECID(POLCOM) = MAIN-REC EXCLUSIVE-LOCK NO-ERROR.
+IF NOT AVAIL POLCOM THEN DO:
+    RETURN "Policy Record is locked by another user ".
+END.
+
+/* we dont have alproduct 
+IF PRODUCT.ALPRODUCT THEN DO:
+    RUN chk_ProdLimit(OUTPUT ll_PrdLmtError).
+    IF ll_PrdLmtError  THEN DO:
+        RETURN "Error".
+    END.
+END.  */
+
+ASSIGN POLCOM.User_No      = GI_UserNo
+       POLCOM.CancelReason = LC_Cause
+       LC_Program          = GetProgram("insur\BornDead.p", GL_Develop) /*to be fixed*/
+       LL_Cancelled        = NO.
+
+{insur\SeekProdStr.i}
+
+IF LL_COCover THEN DO:
+    FIND PRODSTR WHERE PRODSTR.Product = cProdStr
+                   AND PRODSTR.Str_No  = iStrNo NO-LOCK NO-ERROR.
+END. 
+IF NOT AVAILABLE PRODSTR THEN DO:
+    RETURN  "Product Strategy:" +  cProdStr + "-"  + string(iStrNo) +  "Not Found!" .
+END.
+
+RUN VALUE(LC_Program) (BUFFER POLCOM, BUFFER PRODUCT, BUFFER PRODSTR, BUFFER SUBFYL, BUFFER UNPAID, LD_KclDate, OUTPUT LL_Cancelled).
+IF NOT LL_Cancelled THEN RETURN "BornDead-Error".
+
+/*IF LL_OpenCover AND POLCOM.Policy_Seq > 0 AND POLCOM.Src_of_Bus = "0" AND NOT POLCOM.OldSystem THEN DO:
+    FIND POLSMA WHERE POLSMA.Pol_SerNo = POLCOM.Pol_SerNo
+                  AND POLSMA.SMA_No    = 1 EXCLUSIVE-LOCK NO-WAIT NO-ERROR.
+    IF NOT AVAILABLE POLSMA THEN 
+        UNDO BORN-DEAD-BLOCK, RETURN "NO-CERT-POLSMA".
+    LD_CertSAR = POLSMA.SumAtRisk.
+    FIND POLSMA WHERE POLSMA.Pol_SerNo = POLCOM.Proposal
+                  AND POLSMA.SMA_No    = 1 EXCLUSIVE-LOCK NO-WAIT NO-ERROR.
+    IF NOT AVAILABLE POLSMA THEN 
+        UNDO BORN-DEAD-BLOCK, RETURN "NO-OCVR-POLSMA".
+    IF POLSMA.OpenCover = "2" THEN DO:
+        ASSIGN POLSMA.TotalUsed = POLSMA.TotalUsed - LD_CertSAR.
+    END.
+END.*/
+/* not needed now 
+IF LL_Amendment OR LL_Renewal THEN DO:
+    IF LL_Amendment THEN DO:
+        FIND FIRST B-POLCOM WHERE B-POLCOM.Rec_Type    = "2"
+                              AND B-POLCOM.Product     = POLCOM.Product
+                              AND B-POLCOM.Policy_No   = POLCOM.Policy_No
+                              AND B-POLCOM.Status_Code = "A" EXCLUSIVE-LOCK NO-ERROR NO-WAIT.
+    END.
+    ELSE DO:
+        FIND FIRST B-POLCOM WHERE B-POLCOM.Rec_Type    = "2"
+                              AND B-POLCOM.Product     = POLCOM.Product
+                              AND B-POLCOM.Policy_No   = POLCOM.Policy_No
+                              AND B-POLCOM.Policy_Seq  < POLCOM.Policy_Seq EXCLUSIVE-LOCK NO-ERROR NO-WAIT.
+    END.
+    IF NOT AVAIL B-POLCOM THEN DO:
+        RETURN "Error".
+    END.
+    ASSIGN B-POLCOM.Rec_Type    = "1"
+           B-POLCOM.Status_Code = "I"
+           B-POLCOM.Status_Date = TODAY.
+    FIND CURRENT B-POLCOM NO-LOCK NO-ERROR.
+    IF LL_Amendment THEN DO:
+        ASSIGN POLCOM.Rec_Type = "2" NO-ERROR.
+        IF ERROR-STATUS:ERROR THEN DO:
+            i = 2.
+            REPEAT:
+                i = i + 1.
+                FIND B-POLCOM WHERE B-POLCOM.Rec_Type    = STRING(i)
+                                AND B-POLCOM.Product     = POLCOM.Product
+                                AND B-POLCOM.Policy_No   = POLCOM.Policy_No
+                                AND B-POLCOM.Policy_Seq  = POLCOM.Policy_Seq NO-LOCK NO-ERROR.
+                IF NOT AVAIL B-POLCOM THEN RETURN "Error".
+            END.
+            FIND B-POLCOM WHERE B-POLCOM.Rec_Type    = "2"
+                            AND B-POLCOM.Product     = POLCOM.Product
+                            AND B-POLCOM.Policy_No   = POLCOM.Policy_No
+                            AND B-POLCOM.Policy_Seq  = POLCOM.Policy_Seq EXCLUSIVE-LOCK NO-ERROR.
+            IF AVAIL B-POLCOM THEN B-POLCOM.Rec_Type = STRING(i).
+            POLCOM.Rec_Type = "2".
+        END.
+    END.
+    ELSE POLCOM.Rec_Type = "2".
+
+    IF LL_Renewal THEN DO:
+        FIND FIRST B-POLCOM WHERE B-POLCOM.Rec_Type  = "3"
+                              AND B-POLCOM.Product   = POLCOM.Product
+                              AND B-POLCOM.Policy_No = POLCOM.Policy_No NO-LOCK NO-ERROR.
+        IF NOT AVAIL B-POLCOM THEN DO:
+            ASSIGN POLCOM.Rec_Type = "3".
+        END.
+        ELSE DO:
+            ASSIGN POLCOM.Rec_Type = "3"
+                   POLCOM.Policy_Seq = B-POLCOM.Policy_Seq + 1.
+        END.
+    END.
+END.
+*/
+FIND POLCOM WHERE RECID(POLCOM) = MAIN-REC NO-LOCK NO-ERROR.
+RETURN "".
+
+PROCEDURE CheckLongTerm:
+    IF CAN-FIND (FIRST SUBFYL WHERE SUBFYL.Product   = POLCOM.Product
+                                AND SUBFYL.Policy_No = POLCOM.Policy_No 
+                                AND SUBFYL.Endors_No > 0 NO-LOCK) THEN DO:
+        RETURN "CheckLongTerm-ERROR".
+    END.
+    IF PRODUCT.ALPRODUCT AND PRODUCT.ULPRODUCT AND NO THEN DO:
+        IF CAN-FIND (FIRST UNPAID WHERE UNPAID.Prm_Status = "P" 
+                                    AND UNPAID.Product    = POLCOM.Product
+                                    AND UNPAID.Policy_No  = POLCOM.Policy_No NO-LOCK) THEN DO:
+            RETURN "CheckLongTerm-ERROR".
+        END.
+    END.
+RETURN "".
+END PROCEDURE.
+
+PROCEDURE CheckSubfyl:
+    DEF INPUT PARAM iSubSerNo  AS INT   NO-UNDO.
+    DEF VAR         iNbr       AS INT   NO-UNDO.
+
+    iNbr = 0.
+    FOR EACH B-SUBFYL WHERE B-SUBFYL.Product   = POLCOM.Product
+                        AND B-SUBFYL.Policy_No = POLCOM.Policy_No
+                        AND B-SUBFYL.Pol_SerNo = POLCOM.Pol_SerNo
+                        AND B-SUBFYL.Sub_SerNo <> iSubSerNo NO-LOCK:
+        iNbr = iNbr + 1.
+    END.
+    IF iNbr > 0 THEN DO:
+        RETURN "CheckSubFyl-ERROR".
+    END.
+RETURN "".
+END PROCEDURE.
+
+PROCEDURE CheckClaims:
+    DEF INPUT PARAM PD_Date     AS DATE NO-UNDO.
+    DEF VAR LD_CLAIMDATE        AS DATE NO-UNDO.
+
+    ASSIGN LL_Work = yes.
+    FOR EACH CLAIMS WHERE CLAIMS.Product   = POLCOM.Product
+                      AND CLAIMS.Policy_No = POLCOM.Policy_No 
+                      AND CLAIMS.VoidClaim = NO NO-LOCK:
+        LD_CLAIMDATE = IF CLAIMS.DateOccured = ? THEN CLAIMS.DateDeclared ELSE CLAIMS.DateOccured.
+        IF LD_CLAIMDATE >= PD_Date THEN DO:
+            IF LL_OpenCover AND CLAIMS.Pol_SerNo <> POLCOM.Pol_SerNo THEN NEXT.
+            LL_Work = NO.
+            LEAVE.
+        END.
+    END.
+    IF NOT LL_Work THEN RETURN "CheckClaims-ERROR".
+RETURN "".
+END PROCEDURE.
+
+

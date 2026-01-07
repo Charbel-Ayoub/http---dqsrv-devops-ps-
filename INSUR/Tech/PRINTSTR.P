@@ -1,0 +1,47 @@
+/* Program: insur\tech\PrintStr.p
+   Purpose: Print TEMP-TABLE with Product Strategy
+            to be used at RUNTIME
+*/
+
+DEF BUFFER S-CODES FOR CODES.
+DEF SHARED VAR GC_Dir AS CHAR NO-UNDO.
+
+{insur\tech\tempstr.i}
+
+DEF VAR LC_Value   AS CHAR NO-UNDO.
+
+OUTPUT TO VALUE(GC_Dir + "TEMPSTR.PRN").
+FOR EACH TEMPSTR NO-LOCK:
+    CASE T-Type: /* Loading,Rate %,Rate/mil,Premium,Amount/Nbr,Parameters: (D,CB,C) */
+         WHEN "D"          THEN LC_Value = STRING(T-Premium, T-List).
+         WHEN "Loading"    THEN LC_Value = TRIM(STRING(T-Loading, "->>9.999 %")).
+         WHEN "Rate %"     THEN LC_Value = TRIM(STRING(T-Loading, ">>9.99 %")).
+         WHEN "Rate/mil"   THEN LC_Value = TRIM(STRING(T-Loading, ">>9.999 /mil")).
+         WHEN "Premium"    THEN LC_Value = TRIM(STRING(T-Premium, ">>>>>>,>>>,>>9")).
+         WHEN "Amount/Nbr" THEN LC_Value = TRIM(STRING(T-Premium, ">>>>>>,>>>,>>9")).
+         OTHERWISE           LC_Value = "".
+    END CASE.
+    DISPLAY T-Section FORMAT "X(6)"     COLUMN-LABEL "Sect"
+            T-SecName FORMAT "X(40)"    COLUMN-LABEL "Section Name"
+            T-Type    FORMAT "X(10)"    COLUMN-LABEL "Type"
+            T-Cover   FORMAT "X(5)"     COLUMN-LABEL "Cover"
+            T-SumInsured FORMAT ">>>,>>>,>>>,>>9"  COLUMN-LABEL "Sum Insured"
+            T-Premium FORMAT ">>>,>>>,>>9.99<"  COLUMN-LABEL "Premium"
+            T-RIPremium FORMAT ">>>,>>>,>>9.99<"  COLUMN-LABEL "R/IPremium"
+            T-Value   FORMAT "X(20)"    COLUMN-LABEL "Value"
+            LC_Value  FORMAT "X(14)"    COLUMN-LABEL "Dec.Value"
+            T-CodList FORMAT "X(25)"    COLUMN-LABEL "Codes List"
+            T-LblList FORMAT "X(30)"    COLUMN-LABEL "Labels List"
+            T-ValList FORMAT "X(20)"    COLUMN-LABEL "Values List"
+            T-List    FORMAT "X(10)"    COLUMN-LABEL "(Code,Value) List"
+       WITH FRAME TEMP-FRAME 40 DOWN WIDTH 250 STREAM-IO.
+    PAUSE 0.
+END.
+
+OUTPUT CLOSE.
+
+/*******/
+
+RETURN "".
+
+/* eof insur\tech\PrintStr.p */

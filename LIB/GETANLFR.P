@@ -1,0 +1,24 @@
+/* =======================================================================
+      FILE: lib\GetAnlFr.p
+   PURPOSE: Get G/L Analytical Formula Description given the Code
+    AUTHOR: N. Salloum
+==========================================================================*/
+DEF INPUT  PARAMETER P_Formula      LIKE ANLFOR.Formula_ID   NO-UNDO.
+DEF INPUT  PARAMETER P_Message      AS LOG                   NO-UNDO.
+DEF OUTPUT PARAMETER P_Formula_Desc LIKE ANLFOR.Formula_Desc NO-UNDO.
+
+DEF SHARED VAR DQ-LIB1 AS HANDLE NO-UNDO.
+DEF        VAR LC_WORK AS CHAR   NO-UNDO.
+
+FIND ANLFOR WHERE ANLFOR.Formula_ID = P_Formula NO-LOCK NO-ERROR.
+IF NOT AVAILABLE ANLFOR THEN DO:
+   P_Formula_Desc = "*** ERROR ***".
+   IF P_Message THEN 
+      {\dqprog\incl\Message.i "RS0113"}    /* Analytical Formula Not Found */
+   RETURN "ERROR".
+END.    
+P_Formula_Desc = ANLFOR.Formula_Desc.
+   
+RETURN "".
+
+/* EOF lib\GetAnlFr.p */

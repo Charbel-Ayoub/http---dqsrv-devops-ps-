@@ -1,0 +1,26 @@
+/* =======================================================================
+      FILE: lib\GetTaxRl.p
+   PURPOSE: Get Tax/Stamp Regulation Description given the Code
+    AUTHOR: N. Salloum
+==========================================================================*/
+DEF INPUT  PARAMETER P_Rule_Code AS CHAR NO-UNDO.
+DEF INPUT  PARAMETER P_Rule_No   LIKE TAXRULES.Reg_No NO-UNDO.
+DEF INPUT  PARAMETER P_Message   AS LOG  NO-UNDO.
+DEF OUTPUT PARAMETER P_Rule_Desc AS CHAR NO-UNDO.
+
+DEF SHARED VAR DQ-LIB1 AS HANDLE NO-UNDO.
+DEF        VAR LC_WORK AS CHAR   NO-UNDO.
+
+FIND TAXRULES WHERE TAXRULES.Reg_Code = P_Rule_Code
+                AND TAXRULES.Reg_No = P_Rule_No NO-LOCK NO-ERROR.
+IF NOT AVAILABLE TAXRULES THEN DO:
+   P_Rule_Desc = "*** ERROR ***".
+   IF P_Message THEN
+      {incl\MsgErr.i "RS0117"}   /* Tax Rule not Found */
+   RETURN "ERROR".
+END.
+P_Rule_Desc = TAXRULES.Reg_Desc.
+   
+RETURN.
+
+/* EOF lib\GetTacRl.p */

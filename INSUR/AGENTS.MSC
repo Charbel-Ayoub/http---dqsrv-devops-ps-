@@ -1,0 +1,197 @@
+/*---------------------------------------------------------------------
+     TEMPLATE: TBLMAINT.W
+       AUTHOR: DATA QUEST - Nabil J. Salloum
+         DATE: October 11, 1995.
+
+         File: insur\Agents.msc
+      Purpose: Special Code (*.msc) for agents.w program.
+                 
+----------------------------------------------------------------------*/
+DEF VAR Str          AS CHAR NO-UNDO.
+DEF VAR Agcode       AS CHAR NO-UNDO.
+
+/*  BEFORE the MAIN ----------------------------------*/
+PROCEDURE MAIN-START-CODE:
+
+END PROCEDURE.
+
+/*  BEFORE Running Enable_UI in the MAIN-BLOCK -------*/
+PROCEDURE BEFORE-ENABLE_UI:
+   RUN Open_Query.
+END PROCEDURE.
+
+/*  AFTER Running Enable_UI in the MAIN-BLOCK --------*/
+PROCEDURE AFTER-ENABLE_UI:
+DO WITH FRAME MAIN-FRAME:
+   ASSIGN LL_WORK = MAIN-BRW:MOVE-AFTER(LC_AgtCode:Handle)
+          LL_WORK = CHILD-BRW:MOVE-AFTER(MAIN-BRW:Handle).
+END.
+END PROCEDURE.
+
+/*  BEFORE DISPLAYING &LIST-1 IN MAIN-FRAME ----------*/
+PROCEDURE PRE-MAIN-DISPLAY:
+   RUN lib\GetPName.p(AGENTS.PIN, no, OUTPUT LC_Name).
+   
+   IF AGENTS.Recruit_Agt <> "" THEN DO:
+      RUN lib\GetAName.p(AGENTS.Recruit_Agt, no, OUTPUT LC_Recruit).
+      IF RETURN-VALUE = "ERROR" THEN 
+         Assign LC_Recruit = "*** ERROR - Agent Not Found! ***".
+   END.
+   ELSE 
+      Assign LC_Recruit = "".
+   IF AGENTS.Borderau_Agt <> "" THEN DO:
+      RUN lib\GetAName.p(AGENTS.Borderau_Agt, no, OUTPUT LC_BordAgent).
+      IF RETURN-VALUE = "ERROR" THEN 
+         Assign LC_BordAgent = "*** ERROR - Agent Not Found! ***".
+   END.
+   ELSE  
+      Assign LC_BordAgent = "Self".
+      
+      ASSIGN LC_AccountExecutive = ""
+             LC_AccExecName = "".
+      FIND CODES WHERE CODES.Tbl_Name = "AGENT TYPE" 
+                       AND CODES.Code = AGENTS.Agt_Type NO-LOCK NO-ERROR.
+      ASSIGN LL_AccExecutive = CODES.Eng_Short.
+      ASSIGN LC_AccExecName = ""
+             LC_AccountExecutive = "".
+      IF CODES.Eng_Short = "A" THEN DO:
+      FIND codes WHERE CODES.Tbl_Name = "AGENT_UNITHEAD" 
+                   AND CODES.Code = AGENTS.Agt_Code NO-LOCK NO-ERROR.
+      IF AVAILABLE CODES THEN DO:
+          ASSIGN LC_AccountExecutive = CODE.Eng_Full.
+          RUN lib\GetAName.p(LC_AccountExecutive, yes, OUTPUT LC_AccExecName).
+                IF RETURN-VALUE = "ERROR" THEN 
+                         Assign LC_AccExecName = "*** ERROR - Agent Account Executive Not Found! ***".
+            END.
+      END.
+             
+   RUN lib\GetFull.p("Agent Type", Agents.Agt_Type, GC_Language, 
+                     no, OUTPUT LC_Type).
+   RUN lib\GetFull.p("Agent Area", Agents.Agt_Area, GC_Language, 
+                     no, OUTPUT LC_Region).
+   RUN lib\GetFull.p("Marketing List", Agents.Agt_MrkLst, GC_Language, 
+                     no, OUTPUT LC_MrkLst).
+   Assign LC_Type1   = LC_Type
+          LC_Region1 = LC_Region.
+   FIND BANKS WHERE BANKS.BankNo = AGENTS.BankNo NO-LOCK NO-ERROR.
+   IF AVAILABLE BANKS AND AGENTS.BankNo <> 0 THEN DO:
+      RUN lib\GetPName.p(BANKS.PIN, no, OUTPUT Bank_Name).
+      IF RETURN-VALUE = "ERROR" THEN 
+          Assign Bank_Name = "*** ERROR - Bank Not Found! ***".
+   END. 
+   ELSE
+      ASSIGN Bank_Name = "*** Missing Bank Number ***".
+      
+   DO WITH FRAME MAIN-UPDATE-FRAME:
+      ASSIGN Str = AGENTS.LicStatus. 
+      {incl\IniCombo.i  CB_Status}.
+      IF Str = "D" THEN ASSIGN Str = "L".
+      IF Str = "" THEN ASSIGN Str  = "E".
+      {incl\SetCombo.i Str CB_Status}.
+   END.
+   RETURN "".
+END PROCEDURE.
+
+/*  AFTER MOVE IN MAIN-UPDATE-FRAME ------------------*/
+PROCEDURE MAIN-AFTER-MOVE:
+   RUN PRE-MAIN-DISPLAY.
+END PROCEDURE.
+
+/*  BEFORE ADDING a MAIN -----------------------------*/
+PROCEDURE MAIN-PRE-ADD:
+    ASSIGN LC_Name    = ""
+           LC_Recruit = ""
+           LC_Type    = ""
+           LC_Region  = ""
+           AGENTS.In_Date = TODAY
+           AGENTS.ComType = "1"
+           Bank_Name = ""
+           AGENTS.In_Date = TODAY.
+END PROCEDURE.
+
+/*  AFTER  ADDING a MAIN -----------------------------*/
+PROCEDURE MAIN-AFTER-ADD:
+    FIND PERSONS WHERE PERSONS.PIN = AGENTS.PIN EXCLUSIVE NO-ERROR NO-WAIT.
+    IF NOT AVAILABLE PERSONS THEN DO:
+       IF LOCKED PERSONS
+          THEN RUN AppMsg IN DQ-LIB1 ("GN0401", "E", OUTPUT LC_WORK).
+          ELSE RUN AppMsg IN DQ-LIB1 ("AG9001", "E", OUTPUT LC_WORK).
+       RETURN "ERROR".            
+    END.
+    DO WITH FRAME MAIN-UPDATE-FRAME:
+        {incl\GetCombo.i AGENTS.LicStatus CB_Status}.
+    ASSIGN PERSONS.Word_index   = PERSONS.Word_Index + " #A"
+           AGENTS.Last_Modified = TODAY
+           AGENTS.User_No       = GI_UserNo
+           LC_Start             = SUBSTR(AGENTS.Agt_Code,1,1).
+    RELEASE PERSONS.
+    END.
+END PROCEDURE.
+
+/*  BEFORE EDITING a MAIN ----------------------------*/
+PROCEDURE MAIN-PRE-EDIT:
+  RUN AdjustMainFrame.
+/*  ENABLE CB_Status WITH FRAME MAIN-UPDATE-FRAME.*/
+  RUN Deductible.
+END PROCEDURE.
+
+/*  AFTER  EDITING a MAIN ----------------------------*/
+PROCEDURE MAIN-AFTER-EDIT:
+    DO WITH FRAME MAIN-UPDATE-FRAME:
+        {incl\GetCombo.i AGENTS.LicStatus CB_Status}.
+    Assign AGENTS.Last_Modified = TODAY
+          AGENTS.User_No       = GI_UserNo.
+    END.      
+END PROCEDURE.
+
+/*  BEFORE DELETING a MAIN ---------------------------*/
+PROCEDURE MAIN-PRE-DELETE:
+
+   ASSIGN Agcode = AGENTS.Agt_Code.
+   IF CAN-FIND(FIRST POLCOM WHERE POLCOM.Agt_Code  = AGENTS.Agt_Code) THEN DO:
+      MESSAGE "Agent has a Portfolio - Cannot Delete!" SKIP(1)
+         VIEW-AS ALERT-BOX ERROR.
+      RETURN "ERROR".
+   END.
+   IF CAN-FIND(FIRST COMBRD WHERE COMBRD.Agt_Code  = AGENTS.Agt_Code) THEN DO:
+      MESSAGE "Agent has Commission Bordereaux - Cannot Delete!" SKIP(1)
+         VIEW-AS ALERT-BOX ERROR.
+      RETURN "ERROR".
+   END.
+   IF CAN-FIND(FIRST COMFILE WHERE COMFILE.Agt_Code  = AGENTS.Agt_Code) OR
+      CAN-FIND(FIRST COMADV WHERE COMADV.Agt_Code  = AGENTS.Agt_Code) THEN DO:
+      MESSAGE "Agent has Commission Records - Cannot Delete!" SKIP(1)
+         VIEW-AS ALERT-BOX ERROR.
+      RETURN "ERROR".
+   END.   
+   IF CAN-FIND(FIRST AGTGRP WHERE AGTGRP.MbrAgent  = AGENTS.Agt_Code) THEN DO:
+      MESSAGE "Agent is a Member of an Agent Group - Cannot Delete!" SKIP(1)
+         VIEW-AS ALERT-BOX ERROR.
+      RETURN "ERROR".
+   END.
+   IF CAN-FIND(FIRST AGTPYR WHERE AGTPYR.Agt_Code  = AGENTS.Agt_Code) THEN
+      {incl\MsgErr.i "AG0001"}
+    FIND PERSONS WHERE PERSONS.PIN = AGENTS.PIN EXCLUSIVE NO-ERROR NO-WAIT.
+    IF NOT AVAILABLE PERSONS THEN DO:
+       IF LOCKED PERSONS
+          THEN RUN AppMsg IN DQ-LIB1 ("GN0401", "E", OUTPUT LC_WORK).
+          ELSE RUN AppMsg IN DQ-LIB1 ("AG9001", "E", OUTPUT LC_WORK).
+       RETURN "ERROR".            
+    END.
+    ASSIGN PERSONS.Word_index = REPLACE(PERSONS.Word_Index, "#A", "").
+    RELEASE PERSONS.
+RETURN "".
+END PROCEDURE.
+
+/*  AFTER  DELETING a MAIN----------------------------*/
+PROCEDURE MAIN-AFTER-DELETE:
+
+END PROCEDURE.
+
+
+/*  BEFORE CLOSING THIS-PROCEDURE --------------------*/
+PROCEDURE MAIN-CLOSE-CODE:
+
+END PROCEDURE.
+
+/* EOF */

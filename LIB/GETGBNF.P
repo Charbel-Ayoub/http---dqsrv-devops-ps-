@@ -1,0 +1,23 @@
+/* =======================================================================
+      FILE: lib\GetGBnf.p
+   PURPOSE: Get Group Benefit Description given the Code
+    AUTHOR: N. Salloum
+==========================================================================*/
+DEF INPUT  PARAMETER P_Benefit_Code AS CHAR NO-UNDO.
+DEF INPUT  PARAMETER P_Message      AS LOG  NO-UNDO.
+DEF OUTPUT PARAMETER P_Benefit_Desc  AS CHAR NO-UNDO.
+
+DEF SHARED VAR DQ-LIB1 AS HANDLE NO-UNDO.
+DEF        VAR LC_WORK AS CHAR   NO-UNDO.
+FIND GBENEFIT WHERE GBENEFIT.GB_Minor = P_Benefit_Code NO-LOCK NO-ERROR.
+IF NOT AVAILABLE GBENEFIT THEN DO:
+   P_Benefit_Desc = "*** ERROR ***".
+   IF P_Message THEN 
+      {incl\MsgErr.i "GR0811"}  /* Group Benefit Not Found */
+   RETURN "ERROR".
+END.
+P_Benefit_Desc = GBENEFIT.GB_EngDesc.
+  
+RETURN "".
+
+/* EOF lib\GetGBnf.p */

@@ -1,0 +1,7 @@
+/* File: INSUR\PROD\ALPSTR.vld */
+IF T-ALP.PARAMKEY = 0 THEN DO:
+   MESSAGE "Key is Mandatory".
+   APPLY "ENTRY" TO T-ALP.PARAMKEY.
+   RETURN "ERROR".
+END.
+

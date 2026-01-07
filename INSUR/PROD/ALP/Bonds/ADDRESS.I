@@ -1,0 +1,20 @@
+
+define temp-table t-address no-undo
+          Field ADR_PRID        as CHAR  FORMAT "X(7)"
+          Field ADR_SEQ         as CHAR  FORMAT "X(2)"
+          Field ADR_LANG        as CHAR  FORMAT "X(1)"
+          Field ADR_LINE1       as CHAR  FORMAT "X(40)"
+          Field ADR_LINE2       as CHAR  FORMAT "X(40)"
+          Field ADR_LINE3       as CHAR  FORMAT "X(40)"
+          Field ADR_CNTRY       as CHAR  FORMAT "X(4)"
+          Field ADR_LOC         as CHAR  FORMAT "X(6)"
+          Field ADR_KEY         as CHAR  FORMAT "X(20)"
+          Field ADR_PHN1        as CHAR  FORMAT "X(15)"
+          Field ADR_PHN2        as CHAR  FORMAT "X(15)"
+          Field ADR_PHN3        as CHAR  FORMAT "X(15)"
+          Field ADR_COPHN       as CHAR  FORMAT "X(40)"
+          Field ADR_FAX1        as CHAR  FORMAT "X(15)"
+          Field ADR_FAX2        as CHAR  FORMAT "X(15)"
+          Field ADR_TELEX       as CHAR  FORMAT "X(20)"
+          Field ADR_POBOX       as CHAR  FORMAT "X(15)"
+          .

@@ -1,0 +1,36 @@
+/* File: insur\ValidPrp.p 
+  Purpose: Check Product Scope FOR VP= and run VALIDPRP{VP-}.P 
+           otherwize run VALIDPRP-ALL.P
+*/
+
+DEF PARAMETER BUFFER POLCOM      FOR  POLCOM.
+DEF PARAMETER BUFFER PRODUCT     FOR  PRODUCT.
+DEF PARAMETER BUFFER PRODSTR     FOR  PRODSTR.
+DEF PARAMETER BUFFER SYSENV      FOR  SYSENV.
+DEF INPUT  PARAMETER PI_UwLevel  AS   INT   NO-UNDO.
+DEF INPUT  PARAMETER PL_CreateRI AS   LOG   NO-UNDO.
+DEF OUTPUT PARAMETER PI_NCovers  AS   INT   NO-UNDO.
+DEF OUTPUT PARAMETER PD_TotPrem  AS   DEC   NO-UNDO.
+DEF OUTPUT PARAMETER PC_Status   AS   CHAR  NO-UNDO.
+
+{incl\sysvar.i}
+{incl\GetProg.i}
+{incl\DQ-LOOKUP.I}
+
+DEF VAR LC_Program        AS CHAR NO-UNDO.
+
+ASSIGN LC_Program = DQ-LOOKUP("VP",PRODUCT.ProductScope,"-ALL","=,").
+IF LC_Program = "" THEN LC_Program = "-ALL".
+
+ASSIGN LC_Program = "INSUR\VALIDPRP" + TRIM(LC_Program) + ".P".
+ASSIGN LC_Program = GetProgram(LC_Program, GL_Develop).
+RUN VALUE(LC_Program) (BUFFER POLCOM,  BUFFER PRODUCT,
+                       BUFFER PRODSTR, BUFFER SYSENV,
+                       PI_UWLevel,
+                       PL_CreateRI,
+                       OUTPUT PI_NCovers,
+                       OUTPUT PD_TotPrem,
+                       OUTPUT PC_Status).
+RETURN RETURN-VALUE.
+
+/* eof insur\ValidPrp.p */

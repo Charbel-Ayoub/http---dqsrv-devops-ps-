@@ -1,0 +1,248 @@
+/*---------------------------------------------------------------------
+  File: Util\ALPARAMS.msc
+----------------------------------------------------------------------*/
+
+/*  BEFORE the MAIN ----------------------------------*/
+PROCEDURE MAIN-START-CODE:
+
+END PROCEDURE.
+
+/*  BEFORE Running Enable_UI in the MAIN-BLOCK -------*/
+PROCEDURE BEFORE-ENABLE_UI:
+   FIND PRODUCT WHERE PRODUCT.Product = ENTRY(1,PC_Prod,"-") NO-LOCK NO-ERROR.
+   IF NOT AVAILABLE PRODUCT THEN RETURN "BAD-PRODUCT".
+   IF NOT PRODUCT.ALProduct THEN RETURN "PRODUCT-NOT-ALP".
+   FIND PRODSTR WHERE PRODSTR.Product = PC_Prod
+                  AND PRODSTR.Str_No  = PI_Str NO-LOCK NO-ERROR.
+   IF NOT AVAILABLE PRODSTR THEN RETURN "BAD-PRODSTR".
+   ASSIGN LC_WORK = PC_PROD.
+   IF NUM-ENTRIES(PC_PROD,"-") > 1 THEN DO:
+      FIND FIRST FLEETPOL WHERE FLEETPOL.POL_SERNO = INT(ENTRY(2,PC_PROD,"-")) NO-LOCK NO-ERROR.
+      IF AVAILABLE FLEETPOL THEN DO:
+         FIND PERSONS WHERE PERSONS.PIN = FLEETPOL.PIN NO-LOCK NO-ERROR.
+         IF AVAILABLE PERSONS THEN DO:
+            LC_WORK = ENTRY(1,PC_PROD,"-") + "-" + ENTRY(1,PERSONS.Maiden," ").
+         END.
+      END.
+      LL_USEDSTR = CAN-FIND(FIRST FLEETDET WHERE FLEETDET.POL_SERNO = FLEETPOL.POL_SERNO NO-LOCK).
+   END.
+   ELSE DO:
+      LL_USEDSTR = CAN-FIND(FIRST POLCOM WHERE POLCOM.PRODUCT = PC_PROD 
+                                           and polcom.str_no  = PI_STR NO-LOCK).
+   END.
+   ASSIGN F_STR = LC_WORK + "-" + STRING(PI_STR,"9999") + " - " + PRODUCT.Prod_Desc.
+
+END PROCEDURE.
+
+/*  AFTER Running Enable_UI in the MAIN-BLOCK --------*/
+PROCEDURE AFTER-ENABLE_UI:
+DO WITH FRAME MAIN-FRAME:
+/*   IF PI_STR <> PRODUCT.Prod_Str THEN Btn_Discount:VISIBLE = NO.*/
+END.
+RUN LOADSTR (PC_Prod,PI_Str).
+RUN FILL_TEMP (PC_Prod,PI_Str).
+FIND FIRST T-ALP WHERE T-ALP.ParamKey = 3 no-lock NO-ERROR.
+IF AVAILABLE T-ALP THEN DO:
+   DO LI_WORK = 1 TO NUM-ENTRIES(T-alp.VarInitial):
+      LC_WORK = ENTRY(LI_WORK,T-alp.VarInitial).
+      IF NUM-ENTRIES(PC_Prod,"-") = 1 THEN DO:
+         FIND FIRST POLCOM WHERE POLCOM.PRODUCT   = ENTRY(1,PC_Prod,"-") 
+                             AND POLCOM.STR_NO    = PI_STR
+                             AND POLCOM.CUR_CODE  = LC_WORK NO-LOCK NO-ERROR.
+         IF AVAILABLE POLCOM THEN DO:
+            LL_USEDCUR[INT(LC_WORK)] = TRUE.
+         END.
+      END.
+      ELSE DO:
+         FOR EACH FLEETDET WHERE FLEETDET.Pol_SerNo = INT(ENTRY(2,PC_Prod,"-"))
+                             AND FLEETDET.PRODUCT   = ENTRY(1,PC_Prod,"-")
+                             AND FLEETDET.FleetSeq  = PI_STR NO-LOCK,
+             EACH POLCOM   WHERE POLCOM.Rec_Type  = FLEETDET.Rec_Type 
+                             and POLCOM.Product   = FLEETDET.Product  
+                             and POLCOM.Policy_No = FLEETDET.Policy_No
+                             AND POLCOM.CUR_CODE  = LC_WORK  NO-LOCK:
+             LL_USEDCUR[INT(LC_WORK)] = TRUE.
+             LEAVE.
+         END.
+      END.
+   END.
+END.
+END PROCEDURE.
+
+/*  BEFORE DISPLAYING &LIST-1 IN MAIN-FRAME ----------*/
+PROCEDURE PRE-MAIN-DISPLAY:
+DO WITH FRAME MAIN-UPDATE-FRAME:
+   assign LC_WORK = t-alp.VarInitial.
+
+   CASE t-alp.VarType:
+        WHEN "Chr" THEN DO:
+             ASSIGN LC_Value  = LC_WORK.
+         END.
+        WHEN "Int" THEN DO:
+             ASSIGN LI_Value  = INTEGER(LC_WORK).
+         END.
+        WHEN "Dec" THEN DO:
+             ASSIGN LD_Value  = DECIMAL(LC_WORK).
+         END.
+        WHEN "Dat" THEN DO:
+             ASSIGN LD_Date   = DATE(LC_WORK).
+         END.
+        WHEN "Log" THEN DO:
+             ASSIGN LL_Value  = (LC_WORK = "yes").
+         END.
+   END CASE.
+END.
+END PROCEDURE.
+
+/*  AFTER MOVE IN MAIN-UPDATE-FRAME ------------------*/
+PROCEDURE MAIN-AFTER-MOVE:
+    RUN PRE-MAIN-DISPLAY.
+END PROCEDURE.
+
+/*  BEFORE ADDING a MAIN -----------------------------*/
+PROCEDURE MAIN-PRE-ADD:
+   assign LC_Value = ""
+          LI_Value = 0
+          LD_Value = 0
+          LD_Date  = TODAY
+          LL_Value = no
+          LL_Mfirst = true.
+END PROCEDURE.
+
+/*  AFTER  ADDING a MAIN -----------------------------*/
+PROCEDURE MAIN-AFTER-ADD:
+  DEF BUFFER BT-ALP FOR T-ALP.
+  DEF BUFFER B-alparams FOR alparams.
+  DEF VAR LI_I AS INT NO-UNDO.
+  DEF VAR LC_INIT AS CHAR NO-UNDO.
+  DEF VAR LI_RKEY AS INT NO-UNDO.
+  
+  find alparams WHERE alparams.ParamKey = T-ALP.ParamKey NO-LOCK NO-ERROR.
+  IF NOT AVAILABLE ALPARAMS THEN RETURN "ERROR".
+  IF INDEX("THE",ALPARAMS.Category) > 0 THEN DO:
+     BUFFER-COPY ALPARAMS TO T-ALP.
+     IF INDEX("T",T-ALP.Category) > 0 THEN DO:
+        RUN UTIL\_sortstr.p(INPUT-OUTPUT T-ALP.VarInitial,",").
+        RUN VALUE(T-ALP.ProgName) (INPUT-OUTPUT T-ALP.VarInitial, PC_PROD, PI_STR, "D", OUTPUT LC_DESC).
+        DO LI_I = 1 TO NUM-ENTRIES(T-ALP.VarInitial):
+           FIND T-STR WHERE T-STR.RelatedKey = T-ALP.PARAMKEY
+                        AND T-STR.KtgValue   = ""
+                        AND T-STR.PARAMKEY   = T-ALP.PARAMKEY
+                        AND T-STR.VarInitial = ENTRY(LI_I,T-ALP.VarInitial)
+                      NO-LOCK NO-ERROR.
+           IF NOT AVAILABLE T-STR THEN DO:
+              CREATE T-STR.
+              BUFFER-COPY T-ALP TO T-STR
+                        ASSIGN T-STR.RELATEDKEY = T-ALP.ParamKey
+                               T-STR.VarDesc    = ENTRY(LI_I,LC_DESC)
+                               T-STR.KtgValue   = ""
+                               T-STR.VarInitial = ENTRY(LI_I,t-alp.VarInitial).
+              RELEASE T-STR.
+           END.
+        END.
+     end.
+  END.
+  IF INDEX("P",ALPARAMS.Category) > 0 THEN DO:
+     IF ALPARAMS.TABLEKey <> 0 THEN DO:
+        FIND FIRST BT-ALP WHERE BT-ALP.PARAMKEY = ALPARAMS.TABLEKey NO-LOCK NO-ERROR.
+        IF NOT AVAILABLE BT-ALP THEN RETURN "ERROR".
+        IF BT-ALP.VarInitial = "" THEN RETURN "ERROR".
+        ASSIGN LI_RKEY = ALPARAMS.TABLEKey
+               LC_INIT = BT-ALP.VarInitial. 
+     END.
+     ELSE DO:
+        ASSIGN LI_RKEY = 0
+               LC_INIT = "". 
+     END.
+     BUFFER-COPY ALPARAMS TO T-ALP
+                 ASSIGN T-ALP.KtgValue   = LC_INIT
+                        T-ALP.TABLEKEY = LI_RKEY
+                        T-alp.VarInitial = "".
+     DO LI_I = 1 TO MAX(1,NUM-ENTRIES(LC_INIT)):
+        FOR EACH B-alparams WHERE B-alparams.RelatedKey = ALPARAMS.PARAMKEY NO-LOCK:
+            CREATE T-STR.
+            BUFFER-COPY B-alparams TO T-STR
+                       ASSIGN T-STR.KtgValue = ENTRY(LI_I,LC_INIT).
+            RELEASE T-STR.
+        END.
+     END.
+  END.
+  LL_CHANGES = TRUE.  
+END PROCEDURE.
+
+/*  BEFORE EDITING a MAIN ----------------------------*/
+PROCEDURE MAIN-PRE-EDIT:
+    LL_Mfirst = true.
+END PROCEDURE.
+
+/*  AFTER  EDITING a MAIN ----------------------------*/
+PROCEDURE MAIN-AFTER-EDIT:
+DO WITH FRAME MAIN-UPDATE-FRAME:
+  DEF BUFFER BT-ALP FOR T-ALP.
+  DEF BUFFER B-alparams FOR alparams.
+  DEF VAR LI_I AS INT NO-UNDO.
+   ASSIGN LC_Value = LC_VALUE:SCREEN-VALUE.
+   CASE T-ALP.VarType:
+        WHEN "Chr" THEN LC_WORK = LC_Value.
+        WHEN "Int" THEN LC_WORK = TRIM(STRING(LI_Value,">>>>>>>>9")).
+        WHEN "Dec" THEN LC_WORK = TRIM(STRING(LD_Value,">>>>>>>>>>>9.99")).
+        WHEN "Dat" THEN LC_WORK = IF LD_Date <> ? THEN STRING(LD_Date, "99/99/9999") ELSE "".
+        WHEN "Log" THEN LC_WORK = (IF LL_Value THEN "yes" ELSE "no").
+   END CASE.
+   assign T-ALP.VarInitial = LC_WORK.
+   IF INDEX("TE",T-ALP.Category) > 0 THEN DO:
+      DO LI_I = 1 TO NUM-ENTRIES(T-ALP.VarInitial):
+         FIND T-STR WHERE T-STR.RelatedKey = T-ALP.PARAMKEY
+                      AND T-STR.KtgValue   = ""
+                      AND T-STR.PARAMKEY   = T-ALP.PARAMKEY
+                      AND T-STR.VarInitial = ENTRY(LI_I,T-ALP.VarInitial)
+                    NO-LOCK NO-ERROR.
+            IF NOT AVAILABLE T-STR THEN DO:
+               CREATE T-STR.
+               BUFFER-COPY T-ALP TO T-STR
+                         ASSIGN T-STR.RELATEDKEY = T-ALP.ParamKey
+                                T-STR.VarDesc    = ENTRY(LI_I,LC_DESC)
+                                T-STR.KtgValue   = ""
+                                T-STR.VarInitial = ENTRY(LI_I,t-alp.VarInitial).
+               RELEASE T-STR.
+            END.
+      END.
+      FOR EACH BT-ALP WHERE BT-alp.TABLEKey = T-ALP.PARAMKEY :
+          ASSIGN BT-ALP.KtgValue   = T-ALP.VarInitial.
+          DO LI_I = 1 TO NUM-ENTRIES(T-ALP.VarInitial):
+             FOR EACH B-alparams WHERE B-alparams.RelatedKey = BT-ALP.PARAMKEY NO-LOCK:
+                 FIND T-STR WHERE T-STR.RelatedKey = B-alparams.RelatedKey
+                              AND T-STR.KtgValue   = ENTRY(LI_I,T-ALP.VarInitial)
+                              AND T-STR.PARAMKEY   = B-alparams.PARAMKEY
+                            NO-LOCK NO-ERROR.
+                 IF NOT AVAILABLE T-STR THEN DO:
+                    CREATE T-STR.
+                    BUFFER-COPY B-alparams TO T-STR
+                              ASSIGN T-STR.KtgValue = ENTRY(LI_I,T-ALP.VarInitial).
+                    RELEASE T-STR.
+                 END.
+             END.
+          END.
+      END.
+   END.
+end.   
+LL_CHANGES = TRUE.  
+END PROCEDURE.
+
+/*  BEFORE DELETING a MAIN ---------------------------*/
+PROCEDURE MAIN-PRE-DELETE:
+
+END PROCEDURE.
+
+/*  AFTER  DELETING a MAIN----------------------------*/
+PROCEDURE MAIN-AFTER-DELETE:
+
+END PROCEDURE.
+
+
+/*  BEFORE CLOSING THIS-PROCEDURE --------------------*/
+PROCEDURE MAIN-CLOSE-CODE:
+
+END PROCEDURE.
+
+/* EOF */

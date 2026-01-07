@@ -1,0 +1,29 @@
+DEF INPUT  PARAMETER PC_Prod  AS CHAR NO-UNDO.
+DEF INPUT  PARAMETER PC_Sec   AS CHAR NO-UNDO.
+
+DEF OUTPUT PARAMETER Pc_LblList AS CHAR NO-UNDO.
+DEF OUTPUT PARAMETER Pc_ValList AS CHAR NO-UNDO.
+
+DEF VAR LC_ProdKey AS CHAR NO-UNDO.
+
+FIND PRODUCT WHERE PRODUCT.PRODUCT = PC_Prod NO-LOCK NO-ERROR.
+IF NOT AVAILABLE PRODUCT THEN RETURN "NO-PRODUCT".
+ASSIGN LC_ProdKey = "_$" + PRODUCT.TemplateCode
+       PC_LblList = ""
+       PC_ValList = "".
+
+FOR EACH CODES WHERE CODES.Tbl_Name = LC_ProdKey 
+                 AND CODES.code BEGINS PC_Sec + "-" NO-LOCK:
+    ASSIGN PC_LblList = PC_LblList + "|" + CODES.Eng_Full
+           PC_ValList = PC_ValList + "|" + ENTRY(2,CODES.CODE,"-").
+END.
+IF PC_LblList <> "" THEN 
+   ASSIGN PC_LblList = SUBSTRING(PC_LblList,2)
+          PC_ValList = SUBSTRING(PC_ValList,2).
+
+RETURN "".
+
+
+
+
+

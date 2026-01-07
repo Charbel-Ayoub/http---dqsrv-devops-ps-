@@ -1,0 +1,17 @@
+/* File: acc\Currency.vld */
+
+IF LENGTH(TRIM(CURRENCY.Cur_Code)) <> 2 THEN DO:
+   RUN ErrorMsg ("Invalid Currency Code!").
+   APPLY "ENTRY" TO CURRENCY.Cur_Code.
+   RETURN "ERROR".
+END.
+IF LENGTH(TRIM(CURRENCY.CBCode)) <> 3 THEN DO:
+   RUN ErrorMsg ("Invalid Central Bank Currency Code!").
+   APPLY "ENTRY" TO CURRENCY.CBCode.
+   RETURN "ERROR".
+END.
+IF LENGTH(TRIM(CURRENCY.ISOCode)) <> 3 THEN DO:
+   RUN ErrorMsg ("Invalid ISO Currency Code!").
+   APPLY "ENTRY" TO CURRENCY.ISOCode.
+   RETURN "ERROR".
+END.

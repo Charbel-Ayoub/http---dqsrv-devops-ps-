@@ -1,0 +1,40 @@
+/*   File: insur\prod\ALPDel.p
+  Purpose: Delete ALP Products SMA Record
+*/
+
+DEF PARAMETER BUFFER POLCOM FOR POLCOM.
+
+DEF VAR cProduct AS CHAR NO-UNDO.
+DEF VAR iFltno   as int  no-undo.
+
+  FIND SMAALP WHERE SMAALP.Pol_SerNo = POLCOM.Pol_SerNo EXCLUSIVE-LOCK NO-ERROR.
+  IF NOT AVAILABLE SMAALP THEN DO:
+     IF LOCKED SMAALP THEN RETURN "LOCKED".
+     RETURN "NOT-FOUND".
+  END.
+  DELETE SMAALP.
+  FOR EACH ALPINS WHERE ALPINS.Pol_SerNo = POLCOM.Pol_SerNo:
+      DELETE ALPINS.
+  END.
+   FOR EACH ALPINSCVR WHERE ALPINSCVR.Pol_SerNo = POLCOM.Pol_SerNo:
+      DELETE ALPINSCVR.
+  END.
+
+  FOR EACH ALPDPND WHERE ALPDPND.Pol_SerNo = POLCOM.Pol_SerNo:
+      DELETE ALPDPND.
+  END.
+
+  FOR EACH ALPTRM WHERE ALPTRM.Pol_SerNo = POLCOM.Pol_SerNo:
+      DELETE ALPTRM.
+  END.
+  /* DELETE DEROGATION RECORDS IF ANY */
+  RUN insur\prod\GetFleetPrd.p (BUFFER POLCOM, OUTPUT cProduct, OUTPUT iFltno).
+  FOR EACH ALPSTR WHERE ALPSTR.Product = cProduct + "/" + TRIM(STRING(POLCOM.Pol_SerNo)):
+      DELETE ALPSTR.
+  END.
+  FOR EACH uwqanswer WHERE uwqanswer.POL_SERNO  = POLCOM.Pol_SerNo:
+      DELETE uwqanswer.
+  END.
+RETURN "".
+
+/* eof insur\prod\ALPDel.p */

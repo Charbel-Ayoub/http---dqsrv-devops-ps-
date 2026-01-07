@@ -1,0 +1,40 @@
+DEF VAR LC_Line     AS CHAR FORMAT "X(135)"                    NO-UNDO.
+DEF VAR LC_BankNo   AS CHAR FORMAT "999"   LABEL "Bk#"         NO-UNDO.
+DEF VAR LC_BankName AS CHAR FORMAT "X(40)" LABEL "Bank Name"   NO-UNDO.
+DEF VAR LC_BrchNo   AS CHAR FORMAT "999"   LABEL "Br#"         NO-UNDO.
+DEF VAR LC_BrchName AS CHAR FORMAT "X(40)" LABEL "Branch Name" NO-UNDO.
+DEF VAR LC_ClrNo    AS CHAR FORMAT "9"     LABEL "CL#"         NO-UNDO.
+DEF VAR LC_ClrName  AS CHAR FORMAT "X(40)" LABEL "Clearing"    NO-UNDO.
+DEF VAR LI_NbrLines AS INT  FORMAT ">,>>9" Label "Line#"       NO-UNDO.
+
+INPUT FROM "g:\bms2\data\micrbkbr" NO-ECHO UNBUFFERED NO-CONVERT.
+
+MAIN-LOOP:
+REPEAT:
+   ONE-RECORD:
+   DO TRANSACTION 
+      ON ERROR UNDO, LEAVE MAIN-LOOP:
+      IMPORT UNFORMATTED LC_Line NO-ERROR.
+      IF ERROR-STATUS:ERROR THEN DO:
+         MESSAGE ERROR-STATUS:GET-MESSAGE(1) SKIP
+                 LC_Line
+            VIEW-AS ALERT-BOX ERROR.
+         UNDO ONE-RECORD, LEAVE MAIN-LOOP.
+      END.
+      ASSIGN LI_NbrLines    = LI_NbrLines + 1
+             LC_BankNo      = ENTRY(1, LC_Line, "*")
+             LC_BankName    = ENTRY(2, LC_Line, "*")
+             LC_BrchNo      = ENTRY(3, LC_Line, "*")
+             LC_BrchName    = ENTRY(4, LC_Line, "*")
+             LC_ClrNo       = ENTRY(5, LC_Line, "*")
+             LC_ClrName     = ENTRY(6, LC_Line, "*").
+      DISPLAY LI_NbrLines
+              LC_BankNo
+              LC_BrchNo
+              LC_BrchName
+              LC_ClrNo
+         WITH FRAME XXX 20 down stream-io. 
+      PAUSE 0.
+   END.   /* TRANSACTION */
+END.
+INPUT CLOSE.

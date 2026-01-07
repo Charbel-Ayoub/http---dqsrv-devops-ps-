@@ -1,0 +1,685 @@
+/*---------------------------------------------------------------------
+         File: lib\DQ-LIB01.p
+       AUTHOR: DATA QUEST - Nabil J. Salloum
+         DATE: October 11, 1995.
+      Purpose: Library Set #1
+         Note: RUN AS PERSISTENT.
+----------------------------------------------------------------------*/
+{incl\sysvar.i}
+
+/* --- MODIFIED - CHECK IF UPDATE WAS MADE ------------------------ */
+
+PROCEDURE MODIFIED:
+   DEF INPUT PARAMETER WH_FRAME AS WIDGET-HANDLE NO-UNDO.
+   DEF INPUT PARAMETER FLD-LIST AS CHAR          NO-UNDO.
+   DEF INPUT PARAMETER FLD-KEY  AS CHAR          NO-UNDO.
+   
+   DEF VAR WH_FIELD     AS WIDGET-HANDLE         NO-UNDO.
+   DEF VAR LL_MODIFIED  AS LOG                   NO-UNDO.
+   
+   ASSIGN WH_FIELD    = WH_FRAME:CURRENT-ITERATION
+          WH_FIELD    = WH_FIELD:FIRST-CHILD
+          LL_MODIFIED = False.
+   
+   CHECK-MODIFIED:
+   DO WHILE WH_FIELD <> ?:
+      IF CAN-QUERY(WH_FIELD, "MODIFIED") THEN
+         IF WH_FIELD:MODIFIED AND
+            INDEX(FLD-LIST, WH_FIELD:NAME) > 0 THEN DO:
+            MESSAGE "Label: " WH_FIELD:LABEL SKIP
+                    " Name: " WH_FIELD:NAME SKIP
+                    "Modif: " WH_FIELD:MODIFIED SKIP
+                    "Value: " WH_FIELD:SCREEN-VALUE SKIP
+               VIEW-AS ALERT-BOX INFORMATION IN WINDOW CURRENT-WINDOW.
+            LL_MODIFIED = True.
+            LEAVE CHECK-MODIFIED.
+         END.
+      WH_FIELD = WH_FIELD:NEXT-SIBLING.
+   END.
+   IF LL_MODIFIED OR GC_LogStack <> "" 
+      THEN RUN SYSLOG(WH_FRAME:TITLE + "[" + FLD-KEY + "]").
+
+END PROCEDURE.
+
+/* --- SYSLOG - LOG SYSTEM MESSAGE -------------------------------- */
+
+PROCEDURE SYSLOG:
+   DEF INPUT PARAMETER P_LogMsg AS CHAR NO-UNDO.
+   DEF VAR i                    AS INT  NO-UNDO.
+   
+   GC_LogStack = GC_LogStack + "," + P_LogMsg.
+   IF GI_NbrTrans < 2 THEN DO:
+      OUTPUT STREAM SysLog TO VALUE(GC_LogFile) APPEND.
+      GC_LogStack = SUBSTR(GC_LogStack,2).
+      DO i = 1 TO NUM-ENTRIES(GC_LogStack):
+         IF i = 1
+            THEN EXPORT STREAM SysLog
+                        STRING(GC_UserID, "x(12)") +
+                        " " + STRING(TODAY,"99/99/9999") + " " +
+                        STRING(TIME,"HH:MM:SS") + " " + 
+                        ENTRY(i,GC_LogStack).
+            ELSE EXPORT STREAM SysLog
+                        FILL(" ", 33) +
+                        ENTRY(i,GC_LogStack).
+         /*MESSAGE  ENTRY(i,GC_LogStack)
+              VIEW-AS ALERT-BOX INFORMATION
+             TITLE "LOGGING" IN WINDOW CURRENT-WINDOW.*/
+      END.
+      GC_LogStack = "".
+      OUTPUT STREAM SysLog CLOSE.
+   END.
+
+END PROCEDURE.
+
+/* --- BUTTON GET PASSWORD SECURITY ------------------------------- */
+
+PROCEDURE BTNPWD:
+   DEF INPUT  PARAMETER WH_BUTTON AS WIDGET-HANDLE  NO-UNDO.
+   DEF INPUT  PARAMETER PI_ENTRY  AS INT            NO-UNDO.
+   DEF OUTPUT PARAMETER PL_CHOICE AS LOG            NO-UNDO.
+   DEF VAR              LH_FRAME  AS WIDGET-HANDLE  NO-UNDO.
+   DEF VAR              LC_Pwd    AS CHAR           NO-UNDO.
+   DEF VAR              LC_UsrPwd AS CHAR           NO-UNDO.
+   DEF VAR              LL_Cancel AS LOG            NO-UNDO.
+  
+   ASSIGN PL_CHOICE = yes
+          LH_Frame  = WH_Button:FRAME
+          LH_Frame  = LH_Frame:PARENT.
+   IF NOT GL_DEVELOP THEN DO:
+      ASSIGN LC_Pwd = SUBSTR(ENTRY( (PI_ENTRY * 2), WH_BUTTON:PRIVATE-DATA),2).
+      IF LC_Pwd <> "" THEN DO:
+         ASSIGN PL_CHOICE = no.                        
+         RUN util\InpChar.w("Enter Password",
+                            "Task Password Validation",
+                            "X(16)",
+                            "This Task has a Password Security that you need to Submit in order to Carry on " +
+                            "Should you fail to do so, a Log record will be made and you'll be denied access. " +
+                            "If you do not know the Password, Press Cancel now.",
+                            INPUT-OUTPUT LC_UsrPwd, 
+                            INPUT-OUTPUT LL_Cancel).
+         IF LL_Cancel THEN RETURN "".
+         IF LC_Pwd <> ENCODE(TRIM(LC_UsrPwd)) THEN DO:
+            LC_UsrPwd = (IF LH_FRAME:TITLE = ? 
+                            THEN "*** (Unknown Process)" 
+                            ELSE "*** " + LH_FRAME:TITLE) +
+                        " - Action [" + WH_BUTTON:LABEL + "] Password Failed ***".
+            RUN SYSLOG(LC_UsrPwd).
+         END.
+         ELSE DO:
+            PL_Choice = yes.
+         END.
+      END.
+   END.
+RETURN "".
+END PROCEDURE.
+
+/* --- HALT PROCESSING - DISPLAY MESSAGE -------------------------- */
+
+PROCEDURE HALT:
+   DEF INPUT PARAMETER P_Message AS CHAR NO-UNDO.
+   MESSAGE P_Message
+      VIEW-AS ALERT-BOX INFORMATION
+     TITLE "DEBUGGING MESSAGE" IN WINDOW CURRENT-WINDOW.
+END PROCEDURE.
+
+/* --- APPLICATION MESSAGE ---------------------------------------- */
+
+PROCEDURE AppMsg:
+
+  DEF INPUT  PARAMETER MsgCode   AS CHAR NO-UNDO.
+  DEF INPUT  PARAMETER MsgMode   AS CHAR NO-UNDO.
+  DEF OUTPUT PARAMETER MsgDesc   AS CHAR NO-UNDO.
+  
+  DEF VAR LC_Language  AS CHAR           NO-UNDO.
+  DEF VAR LC_Message   AS CHAR           NO-UNDO.
+  DEF VAR LH_Called    AS HANDLE         NO-UNDO.
+  DEF VAR LH_Caller    AS HANDLE         NO-UNDO.
+  
+  GET-MESSAGE:
+  REPEAT:
+    FIND RUNTIME WHERE RUNTIME.Msg_Code = MsgCode NO-LOCK NO-ERROR.
+    IF NOT AVAILABLE RUNTIME THEN DO:
+       IF GL_DEVELOP THEN DO:             /* Development */
+          MESSAGE "Message [" + MsgCode + "] Not Found!" SKIP(1)
+                  "Would you like to Create it Now?" SKIP(1)
+             VIEW-AS ALERT-BOX QUESTION BUTTONS YES-NO
+            TITLE "Create Runtime Message?"
+           UPDATE LL_ANSWER AS LOG
+               IN WINDOW CURRENT-WINDOW.
+ 
+          CASE LL_ANSWER:
+               WHEN Yes THEN DO:
+                    ASSIGN LH_Caller = CURRENT-WINDOW
+                           CURRENT-WINDOW:SENSITIVE = no
+                           GH_MENU-ITEM   = ? /* Fake Menu-Item Call */
+                           GI_RUNNING     = GI_RUNNING + 1.         
+                    RUN util\RUNTIME.W PERSISTENT SET LH_Called.
+                    RUN ADD-MAIN-REC IN LH_Called.
+                    APPLY "CLOSE" TO LH_Called.
+                    ASSIGN CURRENT-WINDOW = LH_Caller
+                           CURRENT-WINDOW:SENSITIVE = yes.
+                    MESSAGE "Press any Key to Fetch Message again..."
+                       VIEW-AS ALERT-BOX INFORMATION
+                      TITLE "Waiting for Message Creation"
+                         IN WINDOW CURRENT-WINDOW.  
+                    NEXT.
+                END.
+               OTHERWISE DO:
+                    LC_Message = "* Message [" + MsgCode + "] Not Found *".
+                    LEAVE GET-MESSAGE.
+                END.
+          END CASE.
+       END.
+       ELSE DO:
+          LC_Message = "* Message [" + MsgCode + "] Not Found *".
+          LEAVE GET-MESSAGE.
+       END.
+    END.
+    ELSE DO:
+       LC_Language = IF GL_USELANG THEN GC_APPLANG ELSE GC_LANGUAGE.
+       IF LOOKUP(MsgMode, "0,1,2") > 0 
+          THEN LC_Language = MsgMode.
+       CASE LC_Language:
+            WHEN "0" THEN  LC_Message = RUNTIME.Eng_Msg.
+            WHEN "1" THEN  LC_Message = IF RUNTIME.Frn_Msg <> "" 
+                                           THEN RUNTIME.Frn_Msg
+                                           ELSE RUNTIME.Eng_Msg.
+            OTHERWISE      LC_Message = IF RUNTIME.Arb_Msg <> "" 
+                                           THEN RUNTIME.Arb_Msg
+                                           ELSE RUNTIME.Eng_Msg.
+       END CASE.
+       LEAVE GET-MESSAGE.
+    END.
+  END.   
+  
+  CASE MsgMode:
+       WHEN "R"                               /* Return Message */
+            THEN MsgDesc = LC_Message.
+       WHEN "E"                               /* ERROR */
+            THEN MESSAGE LC_Message
+                    VIEW-AS ALERT-BOX ERROR 
+                      IN WINDOW ACTIVE-WINDOW.
+       WHEN "I"                               /* INFORMATION */
+            THEN MESSAGE LC_Message
+                    VIEW-AS ALERT-BOX INFORMATION 
+                      IN WINDOW ACTIVE-WINDOW.
+       WHEN "M" OR WHEN "0" OR WHEN "1" OR WHEN "2"  /* MESSAGE */
+            THEN MESSAGE LC_Message
+                    VIEW-AS ALERT-BOX MESSAGE 
+                      IN WINDOW ACTIVE-WINDOW.
+       WHEN "W"                               /* WARNING */
+            THEN MESSAGE LC_Message
+                    VIEW-AS ALERT-BOX WARNING 
+                      IN WINDOW ACTIVE-WINDOW.
+  END CASE.
+RETURN "".  
+END PROCEDURE.
+
+/* --- ADD SIGNATURE TO PERSISTENT PROCEDURE:PRIVATE-DATA --------- */
+
+PROCEDURE SignPP:
+  DEF INPUT PARAMETER P_SIGNATURE AS CHAR NO-UNDO.
+  THIS-PROCEDURE:PRIVATE-DATA = THIS-PROCEDURE:PRIVATE-DATA + "," +
+                                P_SIGNATURE.
+END PROCEDURE.
+
+/* --- Ask a YESNO QUESTION and Return Result              ------- */
+
+PROCEDURE Ask-Question:
+  DEF INPUT  PARAMETER Q-Code   AS CHAR NO-UNDO.
+  DEF OUTPUT PARAMETER Q-Answer AS LOG  NO-UNDO.
+  
+  DEF VAR LL_ANSWER   AS LOG  INIT no   NO-UNDO.
+  DEF VAR LC_QUESTION AS CHAR           NO-UNDO.  
+  DEF VAR LC_TITLE    AS CHAR INIT "Please Confirm" NO-UNDO.
+  DEF VAR LC_LINE1    AS CHAR INIT ""               NO-UNDO.
+  DEF VAR LC_LINE2    AS CHAR INIT ""               NO-UNDO.
+  
+  IF LENGTH(Q-Code) = 6 
+     THEN RUN AppMsg(Q-Code, "R", OUTPUT LC_QUESTION).
+     ELSE LC_Question = Q-Code.
+  IF NUM-ENTRIES(LC_QUESTION, "\") = 1 
+     THEN Assign LC_LINE1 = LC_QUESTION.
+     ELSE IF NUM-ENTRIES(LC_QUESTION, "\") = 2
+             THEN Assign LC_LINE1 = ENTRY(1, LC_QUESTION,"\")
+                         LC_LINE2 = ENTRY(2, LC_QUESTION,"\").
+             ELSE Assign LC_TITLE = ENTRY(1, LC_QUESTION,"\")
+                         LC_LINE1 = ENTRY(2, LC_QUESTION,"\")
+                         LC_LINE2 = ENTRY(3, LC_QUESTION,"\").
+  MESSAGE LC_LINE1 SKIP
+          LC_LINE2 
+     VIEW-AS ALERT-BOX QUESTION BUTTONS YES-NO
+       TITLE LC_TITLE
+   UPDATE LL_ANSWER IN WINDOW ACTIVE-WINDOW.
+  Assign Q-Answer = LL_Answer.
+  RETURN "".
+END PROCEDURE.
+
+
+/* --- BUTTON SECURITY --------------------------------------------
+  Description:  1) Load-Mouse-Pointer for Buttons in Passed Handle, AND,
+                2) If P_MODULE <> "" (Module Name was Passed) then 
+                      Run Security for the passed Handle Buttons, 
+                      excluding those that are included in the Local 
+                      List LC_NOSECURITY
+   Parameters:  INPUT       Frame:Handle
+                INPUT       Module Name for Security
+------------------------------------------------------------------- */
+PROCEDURE BtnSecur:
+
+  DEF INPUT PARAMETER P_HANDLE   AS WIDGET-HANDLE NO-UNDO.
+  DEF INPUT PARAMETER P_MODULE   AS CHAR          NO-UNDO.
+
+  DEF VAR LC_NOSECURITY        AS CHAR
+                                  INIT "Help,Exit,Ok,Cancel,Switch,Done" 
+                                                             NO-UNDO.
+  DEF VAR LC_HANDLE            AS WIDGET-HANDLE              NO-UNDO.
+  DEF VAR LC_LAST_CHILD        AS WIDGET-HANDLE              NO-UNDO.
+  DEF VAR LL_FLAG              AS LOG                        NO-UNDO.
+  
+  {lib\SecurDef.i}     /* Variables used in Security Check */
+
+  LC_MODULE = P_MODULE.
+
+  IF P_HANDLE:TYPE = "BUTTON" THEN
+     /*** BUTTON Processing *********************************************/
+     BUTTON-PROCESS:
+     DO:
+        /*** DEBUGGING Code:
+        MESSAGE "Module : " + LC_MODULE SKIP
+                " Button: " + P_HANDLE:LABEL SKIP 
+                "   Help: " + P_HANDLE:HELP
+           VIEW-AS ALERT-BOX INFORMATION. ***/
+
+        ASSIGN LC_BUTTON   = REPLACE(TRIM(P_HANDLE:LABEL), "&", "")
+               LC_BTNDESC  = P_HANDLE:HELP
+               P_HANDLE:TOOLTIP = LC_Button
+               P_HANDLE:NO-FOCUS = 
+                (LOOKUP(LC_Button,"View,Add,Edit,Delete,Order,Reports,Help,Exit,Done,First,Previous,Next,Last") > 0)
+               LC_RESULT   = "0,"
+               LL_FLAG = P_HANDLE:LOAD-MOUSE-POINTER("Glove").
+        
+        /******* Set Button Security using MODULES/ACCESS Tables *******/
+        IF LC_MODULE = "" OR 
+           LOOKUP(LC_BUTTON, LC_NOSECURITY) > 0 THEN DO:
+           IF LC_BUTTON <> "Help"
+              THEN P_HANDLE:PRIVATE-DATA = "1,,1,".
+           LEAVE BUTTON-PROCESS.
+        END.
+
+        {lib\SecurChk.i LC_RESULT}           /* Check Security */
+        
+        IF P_HANDLE:PRIVATE-DATA = ? 
+           THEN P_HANDLE:PRIVATE-DATA = LC_RESULT.
+           ELSE P_HANDLE:PRIVATE-DATA = P_HANDLE:PRIVATE-DATA + "," + 
+                                        LC_RESULT.
+                              
+        /******* End of Security Setting *******************************/
+    
+     END.
+     
+     /*** END of BUTTON Processing **************************************/
+
+  ELSE
+     
+     IF P_HANDLE:TYPE = "FRAME" OR
+        P_HANDLE:TYPE = "WINDOW" OR
+        P_HANDLE:TYPE = "DIALOG-BOX" OR
+        P_HANDLE:TYPE = "FIELD-GROUP" THEN DO:
+        ASSIGN LC_HANDLE     = P_HANDLE:FIRST-CHILD
+               LC_LAST_CHILD = P_HANDLE:LAST-CHILD
+               LC_MODULE     = P_MODULE.
+        IF VALID-HANDLE(LC_HANDLE) THEN
+           REPEAT:
+              RUN BtnSecur(LC_HANDLE, LC_MODULE).
+              IF LC_HANDLE = LC_LAST_CHILD THEN LEAVE.
+              LC_HANDLE = LC_HANDLE:NEXT-SIBLING.
+           END.
+     END.
+     /*
+     ELSE DO:
+       IF P_HANDLE:TYPE = "BROWSE" THEN DO:
+          P_HANDLE:TOOLTIP = P_HANDLE:HELP.
+       END.
+     END. */
+
+RETURN "".
+
+END PROCEDURE.
+
+/* --- RE-ENABLES MENU-ITEM AND REDUCE GI_RUNNING BY 1 ------------ */
+
+PROCEDURE Destroy:
+
+   DEF INPUT PARAMETER H_MENU-ITEM  AS HANDLE   NO-UNDO.
+   IF VALID-HANDLE(H_MENU-ITEM) THEN H_MENU-ITEM:SENSITIVE = yes.
+   GI_RUNNING  = MAXIMUM(0, GI_RUNNING - 1).
+   RETURN "".
+
+END PROCEDURE.
+
+/* --- Called Modules Management for PERSISTENT Procedures ------------
+
+PARAMETERS: INPUT        P_Function
+            INPUT        P_Module
+            INPUT-OUTPUT P_Called_Modules
+            OUTPUT       P_Module_Handle
+            OUTPUT       P_Logical
+
+  FUNCTION: "R" Register P_Module in P_Called_Modules & Get Handle.
+            "D" Delete   P_Module from P_Called_Modules
+            "C" Check if P_Module is already running (uses P_Logical)
+            "K" Kill all P_Called_Modules
+            
+==========================================================================*/
+PROCEDURE Called_Modules:
+
+   DEF INPUT        PARAMETER P_Function       AS CHAR   NO-UNDO.
+   DEF INPUT        PARAMETER P_Module         AS CHAR   NO-UNDO.
+   DEF INPUT-OUTPUT PARAMETER P_Called_Modules AS CHAR   NO-UNDO.
+   DEF OUTPUT       PARAMETER P_Handle         AS HANDLE NO-UNDO.
+   DEF OUTPUT       PARAMETER P_Logical        AS LOG    NO-UNDO.
+   
+   DEF VAR                    hHandle          AS HANDLE NO-UNDO.
+   
+   CASE P_Function:
+        WHEN "R" THEN DO:
+             Assign P_Called_Modules = P_Called_Modules + "," + P_Module.
+             RUN Get_Handle (P_Module, OUTPUT P_Handle).
+         END.
+        WHEN "D" THEN DO:
+             P_Called_Modules = REPLACE(P_Called_Modules,"," + P_Module,"").
+             RUN Get_Handle (P_Module, OUTPUT P_Handle).
+             IF VALID-HANDLE(P_Handle) THEN APPLY "CLOSE" TO P_Handle.
+         END.
+        WHEN "C" THEN DO:
+             RUN Get_Handle (P_Module, OUTPUT P_Handle).
+             P_Logical = VALID-HANDLE(P_Handle).
+         END.
+        WHEN "K" THEN DO:
+                
+         END.
+   END CASE.
+   RETURN.
+END PROCEDURE.
+
+PROCEDURE DBSysLog:
+   DEF INPUT PARAMETER P_SubSystem  AS CHAR NO-UNDO.
+   DEF INPUT PARAMETER P_Module     AS CHAR NO-UNDO.
+   DEF INPUT PARAMETER P_AlertLevel AS INT  NO-UNDO.
+   DEF INPUT PARAMETER P_LogMsg     AS CHAR NO-UNDO.
+   CREATE SYSLOG.
+   ASSIGN SYSLOG.User_No    = GI_UserNo
+          SYSLOG.LogDate    = TODAY
+          SYSLOG.LogTime    = STRING(TIME,"HH:MM:SS")
+          SYSLOG.Stno       = GC_Station
+          SYSLOG.CoID       = GC_CoNo
+          SYSLOG.AlertLevel = P_AlertLevel
+          SYSLOG.SubSystem  = P_SubSystem
+          SYSLOG.Module     = P_Module
+          SYSLOG.LogMsg     = REPLACE(P_LogMsg,",",CHR(13) + CHR(10)).
+RETURN "".
+END PROCEDURE.
+
+PROCEDURE Get_Handle:
+   DEF INPUT        PARAMETER P_Module         AS CHAR   NO-UNDO.
+   DEF OUTPUT       PARAMETER P_Handle         AS HANDLE NO-UNDO.
+   
+   DEF VAR hCurrent   AS HANDLE   NO-UNDO.
+   DEF VAR hNext      AS HANDLE   NO-UNDO.
+   DEF VAR LL_RUNNING AS LOG      NO-UNDO.
+
+   ASSIGN hCurrent = SESSION:FIRST-PROCEDURE
+          P_Handle = ?.
+          
+   DO WHILE VALID-HANDLE(hCurrent):
+      hNext = IF VALID-HANDLE(hCurrent:NEXT-SIBLING) 
+                 THEN hCurrent:NEXT-SIBLING
+                 ELSE ?.
+      IF ENTRY(1,hCurrent:PRIVATE-DATA) = P_MODULE THEN DO:
+         Assign P_Handle = hCurrent.
+         LEAVE.
+      END.
+      hCurrent = hNext.
+   END.
+   RETURN "".
+
+END PROCEDURE.
+
+/* FUNCTIONS: ************************************* */
+FUNCTION GetProgram RETURNS CHARACTER
+  ( PC_Program AS CHAR, GL_Develop AS LOG) :
+
+   /* Usage:
+      ASSIGN LC_Program = GetProgram ("insur\group\Groups.w", GL_Develop).
+      RUN VALUE(LC_Program) (...).
+   */
+
+  DEF VAR LC_FullName   AS CHAR   NO-UNDO.
+  DEF VAR LC_Program    AS CHAR   NO-UNDO.
+  DEF VAR LC_Program1   AS CHAR   NO-UNDO.
+  DEF VAR LC_Ext        AS CHAR   NO-UNDO.
+  DEF VAR LC_Extension  AS CHAR   NO-UNDO.
+  DEF VAR LI_Pos        AS INT    NO-UNDO.
+  DEF VAR cGCCoDir      AS CHAR   NO-UNDO.
+
+  ASSIGN LI_Pos = R-INDEX(PC_Program, ".").
+  IF LI_Pos = 0 THEN RETURN "Error". /* We need an Extension */
+  ASSIGN LC_Program   = ""
+         LC_Ext       = SUBSTR(PC_Program, LI_Pos + 1)
+         LC_FullName  = SUBSTR(PC_Program, 1, LI_Pos - 1)
+         LI_Pos       = R-INDEX(PC_Program, "\").
+  IF LOOKUP(LC_Ext, "w,p,r") > 0 THEN
+     ASSIGN LC_Extension = (IF GL_Develop /* OR NOT GL_Network */ THEN LC_Ext ELSE "r").
+  ELSE
+     ASSIGN LC_Extension = LC_Ext.
+  /* MESSAGE "Develop:" GL_Develop SKIP
+          "Network:" GL_NetWork SKIP 
+          "User No:" GI_UserNo  SKIP
+          "Extension:" LC_Extension. */
+  /* For Demonstration Only
+  cGCCoDir = (IF GC_CoDir = "{c:\ims\demo\DemoTo.i}" THEN "{c:\ims\demo\DemoAs.i}" ELSE GC_CoDir).
+  */
+
+  cGCCoDir = GC_CoDir.
+  IF LI_Pos = 0 THEN
+     ASSIGN LC_Program = cGCCoDir + "\" + LC_FullName + LC_Extension.
+  ELSE
+     ASSIGN LC_Program = SUBSTR(PC_Program,1,LI_Pos) + cGCCoDir + "\" +
+                         SUBSTR(LC_FullName, LI_Pos + 1) + "." + LC_Extension.
+
+  IF SEARCH(LC_Program) = ? THEN DO:
+     IF GL_Develop AND LOOKUP(LC_Ext, "w,p") > 0 THEN DO:
+        IF LI_Pos = 0 THEN
+           ASSIGN LC_Program1 = cGCCoDir + "\" + LC_FullName + ".r".
+         ELSE
+           ASSIGN LC_Program1 = SUBSTR(PC_Program,1,LI_Pos) + cGCCoDir + "\" +
+                                SUBSTR(LC_FullName, LI_Pos + 1) + ".r".
+        IF SEARCH(LC_Program1) <> ? THEN ASSIGN LC_Program = LC_Program1.
+     END.
+  END.
+
+  IF SEARCH(LC_Program) = ? THEN DO:
+     IF LI_Pos = 0 THEN
+        ASSIGN LC_Program = "\" + LC_FullName + LC_Extension.
+     ELSE
+        ASSIGN LC_Program = SUBSTR(PC_Program,1,LI_Pos) + 
+                            SUBSTR(LC_FullName, LI_Pos + 1) + "." + LC_Extension.
+  END.
+  IF SEARCH(LC_Program) = ? THEN DO:
+     IF GL_Develop AND LOOKUP(LC_Ext, "w,p") > 0 THEN DO:
+         IF LI_Pos = 0 THEN
+            ASSIGN LC_Program = "\" + LC_FullName + ".r".
+         ELSE
+            ASSIGN LC_Program = SUBSTR(PC_Program,1,LI_Pos) + 
+                                SUBSTR(LC_FullName, LI_Pos + 1) + ".r".
+     END.
+  END.
+  IF SEARCH(LC_Program) = ? THEN DO:
+     MESSAGE "ATTENTION! Program " LC_Program " is not available yet".
+  END.
+  
+RETURN LC_Program.   /* Function return value. */
+END FUNCTION.
+ /*------------------------------------------------------------------------------
+  Purpose:  Add to the giving Date the number of working Days 
+    Notes:  Holidays , days off and Forix off are by Currency.
+------------------------------------------------------------------------------*/
+FUNCTION GetValueDate RETURNS DATE
+ ( LC_CY AS CHAR, LD_DATE AS DATE, LI_NUM AS INT, LL_FRX AS LOG ) :
+
+DEF VAR LD_RETURN AS DATE NO-UNDO.
+DEF VAR LI_NUM0   AS INT  INIT 1 NO-UNDO.
+DEF VAR LI_LOOP   AS INT NO-UNDO.
+DEF VAR LI_STEP   AS INT NO-UNDO.
+DEF BUFFER B-CURR FOR CURRENCY.
+DEF BUFFER B-HOLIDAY FOR HOLIDAY.
+  IF NOT LL_FRX THEN LC_CY = "01".
+  IF LI_NUM = 0 THEN ASSIGN LD_RETURN = LD_DATE - 1
+                            LI_LOOP = 1.
+                 ELSE ASSIGN LD_RETURN = LD_DATE
+                             LI_LOOP = LI_NUM.
+  IF LI_NUM >= 0 THEN LI_STEP =   1.
+                 ELSE LI_STEP = - 1.
+  FIND B-CURR WHERE B-CURR.Cur_Code = LC_CY NO-LOCK NO-ERROR.
+  IF NOT AVAILABLE B-CURR THEN DO:
+     ASSIGN LC_CY = "01".
+     FIND B-CURR WHERE B-CURR.Cur_Code = "01" NO-LOCK NO-ERROR.
+  END.   
+  NextLoop:
+  REPEAT:
+     ASSIGN LD_RETURN = LD_RETURN + LI_STEP
+            LI_NUM0 = LI_STEP.
+     IF LOOKUP(STRING(WEEKDAY(LD_RETURN)), B-CURR.Cur_dayoff) > 0 
+        OR (LL_FRX AND LOOKUP(STRING(WEEKDAY(LD_RETURN)), B-CURR.Cur_fxoff) > 0 ) 
+        THEN ASSIGN LI_NUM0 = 0.
+     ELSE IF CAN-FIND (B-HOLIDAY WHERE B-HOLIDAY.Cur_Code = LC_CY AND B-HOLIDAY.H_DATE = LD_RETURN )
+                THEN ASSIGN LI_NUM0 = 0.
+
+     ASSIGN LI_LOOP = LI_LOOP - LI_NUM0.
+     IF LI_LOOP = 0 THEN LEAVE NextLoop.
+  END.
+  RETURN LD_RETURN.   /* Function return value. */
+
+END FUNCTION.
+
+/*------------------------------------------------------------------------------
+  Purpose:  Add to the giving date a period. ex: 1M , 6M, 2Q, 1H etc....
+    Notes:  
+------------------------------------------------------------------------------*/
+FUNCTION GetNewDate RETURNS DATE
+ ( LC_CY AS CHAR, LD_DATE AS DATE, LC_PERIOD AS CHAR, LL_FRX AS LOG, LL_Matur AS LOG, LL_Value AS LOG ) :
+
+DEF VAR LD_RETURN AS DATE NO-UNDO.
+DEF VAR LC_PRD    AS CHAR NO-UNDO.
+DEF VAR LI_PRD    AS INT  NO-UNDO.
+DEF VAR LI_WRK    AS INT  NO-UNDO.
+DEF VAR LC_DESC   AS CHAR NO-UNDO.
+ run lib\getPeriod.p (INPUT-OUTPUT LC_PERIOD, OUTPUT LI_PRD, OUTPUT LC_PRD, OUTPUT LC_DESC).
+ ASSIGN LD_RETURN = LD_DATE.
+ CASE LC_PRD:
+     WHEN "D" THEN ASSIGN LI_WRK = LI_PRD      .
+     WHEN "W" THEN ASSIGN LI_WRK = LI_PRD *  7 .
+     WHEN "M" THEN ASSIGN LI_WRK = LI_PRD      .
+     WHEN "Q" THEN ASSIGN LI_WRK = LI_PRD *  3 . 
+     WHEN "H" THEN ASSIGN LI_WRK = LI_PRD *  6 . 
+     WHEN "Y" THEN ASSIGN LI_WRK = LI_PRD * 12 . 
+ END.
+ IF INDEX("DW", LC_PRD) = 0 THEN DO:
+    RUN lib\addmth.p (INPUT-OUTPUT LD_RETURN , LI_WRK ).
+    ASSIGN LI_WRK = LD_RETURN - LD_DATE
+           LD_RETURN = LD_DATE. 
+ END.
+
+ IF LL_Value THEN ASSIGN LD_RETURN = GetValueDate(LC_CY, LD_RETURN, LI_WRK, LL_FRX ). 
+ ELSE IF LL_Matur THEN DO:
+         ASSIGN LD_RETURN = LD_RETURN + LI_WRK + (IF LI_WRK >= 0 THEN 0 ELSE 1)
+                 LI_WRK   = (IF LI_WRK >= 0 THEN 0 ELSE -1)
+                LD_RETURN = GetValueDate(LC_CY, LD_RETURN, LI_WRK, LL_FRX ).
+      END.          
+   ELSE ASSIGN LD_RETURN = LD_RETURN + LI_WRK.
+/*
+ IF LL_Matur THEN
+    IF LI_WRK >= 0 THEN ASSIGN LD_RETURN = LD_RETURN + LI_WRK
+                               LI_WRK   = 0.
+                   ELSE ASSIGN LD_RETURN = LD_RETURN + LI_WRK + 1
+                               LI_WRK    = - 1. 
+                         
+ IF LL_Value THEN ASSIGN LD_RETURN = GetValueDate(LC_CY, LD_RETURN, LI_WRK, LL_FRX ).
+ ELSE ASSIGN LD_RETURN = LD_RETURN + LI_WRK.
+ */
+ RETURN LD_RETURN.   /* Function return value. */
+
+END FUNCTION.
+/*------------------------------------------------------------------------------
+  Purpose:  retrive an entity's value from a list
+    Notes:  
+------------------------------------------------------------------------------*/
+FUNCTION DQ-LOOKUP RETURNS CHAR 
+(INPUT DQ-VAR AS CHAR, INPUT ListValues AS CHAR, INPUT DefVal as char,INPUT Delim as char).
+
+   DEF VAR LI_1      AS INT  NO-UNDO.
+   DEF VAR LI_2      AS INT  NO-UNDO.
+   DEF VAR LC_ENTRY  AS CHAR NO-UNDO.
+   DEF VAR LC_RETURN AS CHAR NO-UNDO.
+   DEF VAR LC_EQ     AS CHAR NO-UNDO.
+   DEF VAR LC_COMA   AS CHAR NO-UNDO.
+
+   ASSIGN LC_EQ     = "="
+          LC_COMA   = ",".
+
+   IF LENGTH(TRIM(DELIM)) = 2 THEN ASSIGN LC_EQ = SUBSTR(DELIM,1,1)
+                                        LC_COMA = SUBSTR(DELIM,2,1).
+   
+   ASSIGN LI_2 = NUM-ENTRIES(ListValues, LC_COMA)
+          LC_RETURN = DefVal.
+   DO LI_1 = 1 TO LI_2:
+      LC_ENTRY = TRIM(ENTRY(LI_1, ListValues, LC_COMA)).
+      IF LC_ENTRY BEGINS (DQ-VAR + " " + LC_EQ) OR
+         LC_ENTRY BEGINS (DQ-VAR + LC_EQ) THEN DO:
+         LC_RETURN = ENTRY(2,LC_ENTRY,LC_EQ).
+         LEAVE.
+      END.
+   END.
+   RETURN (TRIM(LC_RETURN)).
+
+END FUNCTION.
+
+FUNCTION DQ-SETENTRY RETURNS CHAR 
+(INPUT DQ-VAR AS CHAR, INPUT ListValues AS CHAR, INPUT DefVal as char,INPUT Delim as char).
+
+   DEF VAR LI_1      AS INT  NO-UNDO.
+   DEF VAR LI_2      AS INT  NO-UNDO.
+   DEF VAR LC_ENTRY  AS CHAR NO-UNDO.
+   DEF VAR LC_RETURN AS CHAR NO-UNDO.
+   DEF VAR LC_EQ     AS CHAR NO-UNDO.
+   DEF VAR LC_COMA   AS CHAR NO-UNDO.
+   DEF VAR LL_FOUND  AS LOG  NO-UNDO.
+
+   ASSIGN LC_EQ     = "="
+          LC_COMA   = ",".
+
+   IF LENGTH(TRIM(DELIM)) = 2 THEN ASSIGN LC_EQ = SUBSTR(DELIM,1,1)
+                                        LC_COMA = SUBSTR(DELIM,2,1).
+   
+   ASSIGN LI_2      = NUM-ENTRIES(ListValues, LC_COMA)
+          LL_FOUND  = FALSE.
+          
+   DO LI_1 = 1 TO LI_2:
+      LC_ENTRY = TRIM(ENTRY(LI_1, ListValues, LC_COMA)).
+      IF LC_ENTRY BEGINS (DQ-VAR + " " + LC_EQ) OR
+         LC_ENTRY BEGINS (DQ-VAR + LC_EQ) THEN DO:
+         ENTRY(2,LC_ENTRY,LC_EQ) = DefVal.
+         ENTRY(LI_1, ListValues, LC_COMA) = LC_ENTRY.
+         LL_FOUND = TRUE.
+         LEAVE.
+      END.
+   END.
+   IF NOT LL_FOUND THEN DO:
+      ASSIGN ListValues = DQ-VAR + LC_EQ + DefVal + LC_COMA + ListValues.
+   END.
+   RETURN (ListValues).
+
+END FUNCTION.
+
+/* EOF lib\DQ-LIB01.p */

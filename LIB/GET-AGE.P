@@ -1,0 +1,47 @@
+/* =======================================================================
+      FILE: lib\Get-Age.p
+   PURPOSE: Compute Person's Age based on a passed Mode.
+    AUTHOR: N. Salloum
+==========================================================================*/
+DEF INPUT  PARAMETER DOB      AS DATE NO-UNDO.
+DEF INPUT  PARAMETER AGE-AT   AS DATE NO-UNDO.
+DEF INPUT  PARAMETER AGE-MODE AS CHAR NO-UNDO.  /*  0 = Nearest Birthday
+                                                    1 = Previous Birthday
+                                                    2 = Next Birthday */
+DEF OUTPUT PARAMETER AGE      AS INT  NO-UNDO.
+
+DEF VAR NEXT-BIRTHDAY         AS LOG  NO-UNDO.
+DEF VAR DOB-THIS-YEAR         AS DATE FORMAT "99/99/9999"  NO-UNDO.
+DEF VAR DAYS                  AS INT  FORMAT "->>9"        NO-UNDO.
+DEF VAR ADJUST                AS INT  FORMAT "->>9"        NO-UNDO.
+DEF VAR iDay                  AS INT  NO-UNDO.
+
+ASSIGN DOB-THIS-YEAR = DATE(MONTH(DOB), DAY(DOB), YEAR(AGE-AT)) NO-ERROR.
+ IF ERROR-STATUS:ERROR THEN DO:
+    DOB-THIS-YEAR = DATE(MONTH(DOB),    1, YEAR(AGE-AT)).
+    RUN lib\LastDay.p (DOB-THIS-YEAR, OUTPUT iDay).
+    DOB-THIS-YEAR = DATE(MONTH(DOB), iDay, YEAR(AGE-AT)).
+ END.
+
+ASSIGN NEXT-BIRTHDAY = (IF AGE-MODE <> "0" THEN yes ELSE no)
+       AGE           = YEAR(DOB-THIS-YEAR) - YEAR(DOB).
+
+IF DOB-THIS-YEAR <> AGE-AT THEN DO:       
+   IF NEXT-BIRTHDAY THEN
+      AGE = AGE + (IF AGE-AT > DOB-THIS-YEAR THEN 1 ELSE 0).
+   ELSE DO:
+      ASSIGN DAYS   = AGE-AT - DOB-THIS-YEAR
+             ADJUST = (IF ABSOLUTE(DAYS) >= 183
+                          THEN (IF DOB-THIS-YEAR < AGE-AT THEN 1 ELSE -1)
+                          ELSE 0)
+             AGE    = AGE + ADJUST.
+   END.
+END.
+ELSE
+   IF NEXT-BIRTHDAY THEN AGE = AGE + 1.                                              
+       
+IF AGE-MODE = "1" THEN AGE = MAXIMUM(AGE - 1,0).
+
+RETURN "".
+
+/* eof lib\Get-Age.p */

@@ -1,0 +1,5 @@
+IF PI_UWLevel < 3 THEN
+   ASSIGN LI_Errors = LI_Errors + 1
+          LC_Errors = LC_Errors + CRLF + STRING(LI_Errors,">>>9") + " - " + "{1}".
+ELSE
+   ASSIGN LC_Warnings = LC_Warnings + CRLF + " - " + "{1}".

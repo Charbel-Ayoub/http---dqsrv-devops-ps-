@@ -1,0 +1,128 @@
+/*---------------------------------------------------------------------
+  File: Util\SysIni.msc
+----------------------------------------------------------------------*/
+
+/*  BEFORE the MAIN ----------------------------------*/
+PROCEDURE MAIN-START-CODE:
+
+END PROCEDURE.
+
+/*  BEFORE Running Enable_UI in the MAIN-BLOCK -------*/
+PROCEDURE BEFORE-ENABLE_UI:
+
+END PROCEDURE.
+
+/*  AFTER Running Enable_UI in the MAIN-BLOCK --------*/
+PROCEDURE AFTER-ENABLE_UI:
+
+END PROCEDURE.
+
+/*  BEFORE DISPLAYING &LIST-1 IN MAIN-FRAME ----------*/
+PROCEDURE PRE-MAIN-DISPLAY:
+DO WITH FRAME MAIN-UPDATE-FRAME:
+   ASSIGN LC_Type       = ENTRY(1,CODES.Eng_Short)
+          LL_Mandatory  = (ENTRY(1, CODES.Frn_Short) = "M")
+          LC_ParamDesc  = ENTRY(1,CODES.Eng_Full, "=")
+          LC_ParamDesc2 = LC_ParamDesc
+          LC_WORK       = ENTRY(2,CODES.Eng_Full, "=")
+          LC_Format     = CODES.Arb_Short.
+
+   CASE LC_Type:
+        WHEN "Chr" THEN DO:
+             ASSIGN LC_Value  = LC_WORK.
+         END.
+        WHEN "Int" THEN DO:
+             ASSIGN LI_Value  = INTEGER(LC_WORK).
+         END.
+        WHEN "Dec" THEN DO:
+             ASSIGN LD_Value  = DECIMAL(LC_WORK).
+         END.
+        WHEN "Dat" THEN DO:
+             ASSIGN LD_Date   = DATE(LC_WORK).
+         END.
+        WHEN "Log" THEN DO:
+             ASSIGN LL_Value  = (LC_WORK = "yes").
+         END.
+   END CASE.
+END.
+END PROCEDURE.
+
+/*  AFTER MOVE IN MAIN-UPDATE-FRAME ------------------*/
+PROCEDURE MAIN-AFTER-MOVE:
+    RUN PRE-MAIN-DISPLAY.
+END PROCEDURE.
+
+/*  BEFORE ADDING a MAIN -----------------------------*/
+PROCEDURE MAIN-PRE-ADD:
+   ASSIGN CODES.Tbl_Name = LC_Table
+          LC_Type   = "Chr"
+          LC_ParamDesc = ""
+          LC_Value = ""
+          LI_Value = 0
+          LD_Value = 0
+          LD_Date  = TODAY
+          LL_Mandatory = no
+          LC_Format = ""
+          LL_Value = no.
+END PROCEDURE.
+
+/*  AFTER  ADDING a MAIN -----------------------------*/
+PROCEDURE MAIN-AFTER-ADD:
+  RUN MAIN-AFTER-EDIT.
+END PROCEDURE.
+
+/*  BEFORE EDITING a MAIN ----------------------------*/
+PROCEDURE MAIN-PRE-EDIT:
+
+END PROCEDURE.
+
+/*  AFTER  EDITING a MAIN ----------------------------*/
+PROCEDURE MAIN-AFTER-EDIT:
+   CASE LC_Type:
+        WHEN "Chr" THEN LC_WORK = LC_Value.
+        WHEN "Int" THEN LC_WORK = TRIM(STRING(LI_Value,">>>>>9")).
+        WHEN "Dec" THEN LC_WORK = TRIM(STRING(LD_Value,">>>>>9.99")).
+        WHEN "Dat" THEN LC_WORK = IF LD_Date <> ? THEN STRING(LD_Date, "99/99/9999") ELSE "".
+        WHEN "Log" THEN LC_WORK = (IF LL_Value THEN "yes" ELSE "no").
+        WHEN "Hdr" THEN LC_WORK = "".
+        WHEN "CyT"  THEN DO:
+             LC_Work = ENTRY(2,CODES.Eng_Full,"=").
+             IF NUM-ENTRIES(LC_Work,"|") <> 2 THEN DO:
+                MESSAGE "Currency Table needs to be Updated!" SKIP(1)
+                   VIEW-AS ALERT-BOX ERROR.
+                RETURN "ERROR".
+             END.
+             IF LC_Work = "|" THEN DO:
+                MESSAGE "Currency Table Cannot be Empty!" SKIP(1)
+                   VIEW-AS ALERT-BOX ERROR.
+                RETURN "ERROR".
+             END.
+         END.
+   END CASE.
+
+   IF GL_Develop THEN
+      ASSIGN CODES.Eng_Full  = LC_ParamDesc + "=" + LC_WORK
+             CODES.Eng_Short = LC_Type
+             ENTRY(1, CODES.Frn_Short) = (IF LL_Mandatory THEN "M" ELSE "")
+             CODES.Arb_Short = LC_Format.
+   ELSE
+      ASSIGN CODES.Eng_Full = ENTRY(1,CODES.Eng_Full,"=") + "=" + LC_WORK.
+END PROCEDURE.
+
+/*  BEFORE DELETING a MAIN ---------------------------*/
+PROCEDURE MAIN-PRE-DELETE:
+
+END PROCEDURE.
+
+/*  AFTER  DELETING a MAIN----------------------------*/
+PROCEDURE MAIN-AFTER-DELETE:
+
+END PROCEDURE.
+
+
+/*  BEFORE CLOSING THIS-PROCEDURE --------------------*/
+PROCEDURE MAIN-CLOSE-CODE:
+
+END PROCEDURE.
+
+/* EOF */

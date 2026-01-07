@@ -1,0 +1,196 @@
+_________________________________________________________________________
+
+This process is about Underwriting one or more Risks under a Specific Insurance Product.
+
+Below you find an Outline of Subjects discusded in this Document, in order to Read about 
+a Subject in details, Highlight the Subject Code (the code between brackets ie. [XX]) 
+by Double-Clicking on it, and then RIGHT-CLICK your mouse and select the "View Suject" 
+menu item.
+
+            [0]     UNDERWRITING DATA MODEL
+            
+            [A]     DATA BROWSES:
+
+                [A1]    SUBJECT MATTER ASSURED (SMA) BROWSE
+                [A2]    RISK U/W DATA ITEMS BROWSE
+                [A3]    ITEM COVERAGES BROWSE
+                [A4]    INSURANCE COVERAGE DATA ITEMS BROWSE
+                [A5]    COVERAGES SUMMARY BROWSE
+                [A6]    COVERAGE SUMMARY DATA ITEMS BROWSE
+                [A7]    REINSURANCE (R/I) PATH BROWSE
+                [A8]    R/I PATH COVERAGES BROWSE.
+
+            [B]     SUBJECT MATTER ASSURED (SMA) ACTIONS:
+
+                [B1]    ADD A NEW (SMA)
+                [B2]    LOADING a (SMA) DATA ITEMS
+                [B3]    EDITING A (SMA) ADDRESS &/or RISK CATEGORY
+                [B4]    DELETING A (SMA)
+                [B5]    UNDOING CHANGES MADE TO A (SMA) DATA ITEMS
+                [B6]    VIEWING ERROR(S) OF A (SMA)
+                [B7]    SEARCHING FOR A (SMA) USING ITS ADDRESS
+                [B8]    SAVING A (SMA) DATA ITEMS
+
+            [C]     (SMA) UNDERWRITING DATA ITEM ACTIONS:
+
+                [C1]    MANAGING THE U/W DATA ITEMS BROWSE
+                            [C11]   HIDING AN U/W DATA ITEM STRUCTURE
+                            [C12]   UNHIDING AN U/W DATA ITEM STRUCTURE
+                [C2]    DEFINING A GLOBAL INSURANCE COVERAGE
+                [C3]    LOADING RISK TEMPLATES
+                [C4]    SAVING RISK TEMPLATES
+                [C5]    SETTING A FIXED INSURANCE COVERAGE RATE
+                [C6]    EDITING AN U/W DATA ITEM
+                [C7]    EDITING AN U/W DATA ITEM COVERAGES RATES/PREMIUMS
+                [C8]    DELETING AN U/W DATA ITEM
+
+            [D]     HELPFUL HINTS
+            
+            [E]     FREQUENTLY ASKED QUESTIONS
+________________________
+            
+[0]     UNDERWRITING DATA MODEL
+
+        Each Subject Matter Assured (SMA), and depending on the Insurance Product, 
+        has a Structure of Underwriting Data Items (UDI), required to Analyze and
+        Assess the Risk(s) involved.
+        
+        A (UDI) may be any type of data that you find on a Proposal Form. Let us
+        divide the structure of these (UDIs) into 2 categories:
+
+            (1) RISK DESCRIPTIVE UDI that we'll name (RD-UDI), and
+            (2) SUM INDURED QUANTIFIER UDI that we'll name (SI-UDI).
+
+        The first Category concerns those UDIs describing the Risk, without
+        affecting the Sum Insured, where the second Category concerns those that
+        define the Sum Insured(s) subject to one or more Insurance Coverages (IC).
+
+        Now, let's consider the (SI-UDI) Category. For each (SI-UDI) we may have
+        one or more Insurance Coverages. 
+
+        ie. Let us consider a Fire Insurance Policy where we have 4 SI-UDIs:
+            
+            UDI-1) Building Sum Insured (SI1)
+            UDI-2) Contents Sum Insured (SI2),
+            UDI-3) Neighbours Recourse Sum Insured (SI3), and
+            UDI-4) Water Damage Sum Insured (SI4).
+            
+            Let us Suppose that the required coverages are 3:
+            
+            IC-1) Fire,
+            IC-2) Earthquake, and
+            IC-3) Water Damage.
+            
+            UDI-n   Applicable Coverages
+            UDI-1   Fire, Earthquake
+            UDI-2   Fire, Earthquake
+            UDI-3   Fire
+            UDI-4   Water Damage
+
+
+[A]     SCREEN OBJECTS:
+
+[A1]    SUBJECT MATTER ASSURED (SMA) BROWSE
+
+
+[A2]    RISK U/W DATA ITEMS BROWSE
+
+        These are u/w Data Elements that you need for u/w purposes. They are listed 
+        in a failiar manner to the Proposal you have, and represent a kind of hierarchy
+        shown through the indentation levels of each item.
+
+[A3]    ITEM COVERAGES BROWSE
+
+        If the Selected u/w Data Element has a SUM INSURED, then the ITEMS COVERAGES
+        Browse appears, showing all applicable Insurance Coverages; and for each
+        applicable Coverage you will get another BROWSE Showing ALL u/w DATA 
+        ELEMENTS where this COVERAGE applies.
+
+[A4]    INSURANCE COVERAGE DATA ITEMS BROWSE
+
+[A5]    COVERAGES SUMMARY BROWSE
+
+        This Browse lists ALL Insurance Coverages applicable under the Insurance 
+        Product you are working with, and for each Coverage you have the Summary,
+        so far, for the Selected Subject Matter Assured.
+
+[A6]    COVERAGE SUMMARY DATA ITEMS BROWSE
+
+
+[A7]    REINSURANCE (R/I) PATH BROWSE
+
+
+[A8]    R/I PATH COVERAGES BROWSE.
+
+
+[B]     SUBJECT MATTER ASSURED (SMA) ACTIONS:
+
+[B1]    ADD A NEW (SMA)
+
+[B2]    LOADING a (SMA) DATA ITEMS
+
+[B3]    EDITING A (SMA) ADDRESS &/or RISK CATEGORY
+
+[B4]    DELETING A (SMA)
+
+[B5]    UNDOING CHANGES MADE TO A (SMA) DATA ITEMS
+
+[B6]    VIEWING ERROR(S) OF A (SMA)
+
+[B7]    SEARCHING FOR A (SMA) USING ITS ADDRESS
+
+[B8]    SAVING A (SMA) DATA ITEMS
+
+
+[C]     SMA UNDERWRITING DATA ITEM ACTIONS:
+
+[C1]    MANAGING THE U/W DATA ITEMS BROWSE
+
+        In case of a Long list of u/w Items, you may Hide/Unhide any Section 
+        (a Data Element along with all its Sub-items or subordinates) by 
+        Double-Clicking of the Item to Hide or Unhide.
+
+        [C11]   HIDING AN U/W DATA ITEM STRUCTURE
+
+                Select a UDI that has Sub-Items and Double-Click. All of its
+                Sub-Items will become hidden, and its description will be 
+                preceded by a (+) indicating that it has Hidden Sub-Items.
+                
+                A UDI that has its Structure Hidden, is Called a Collapsed UDI.
+                
+                Hiding a segment of a Structure is useful to give you more
+                space inside the UDI Browse.
+
+        [C12]   UNHIDING AN U/W DATA ITEM STRUCTURE
+
+                Select a UDI that has a (+) preceding its description and
+                Double-Click. All of its hidden Sub-Items will come into view.
+                Note that the Structure of a Collapsed Sub-Item will remain
+                Hidden until you explicitly Unhide its Structure.
+
+[C2]    DEFINING A GLOBAL INSURANCE COVERAGE
+
+[C3]    LOADING RISK TEMPLATES
+
+[C4]    SAVING RISK TEMPLATES
+
+[C5]    SETTING A FIXED INSURANCE COVERAGE RATE
+
+[C6]    EDITING AN U/W DATA ITEM
+
+[C7]    EDITING AN U/W DATA ITEM COVERAGES RATES/PREMIUMS
+
+[C8]    DELETING AN U/W DATA ITEM
+
+
+[D]     HELPFUL HINTS
+
+    On every BROWSE, you may RIGHT]CLICK to get a POP]UP Menu of Possible ACTIONS 
+    that are offered for this BROWSE. Although Menu elements are Always available
+    they will function ONLY if the Conditions required to fire the ACTION are  
+    satisfied.
+
+
+[E]     FREQUENTLY ASKED QUESTIONS
+
+_______________________________ E N D ___________________________________

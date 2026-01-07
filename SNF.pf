@@ -1,0 +1,30 @@
+##-------------------------------------------------------------------------
+## IMS.2 - Insurance Management System
+## (c) 1998, Data Quest sal. All rights reserved
+##
+##         Client: medgulf Insurance
+## Parameter file: medgulf.pf
+##           Date: 06/09/2002
+##-------------------------------------------------------------------------
+-Bt         5000                            # Temp-Table Buffers
+##-cache      ims9.scf                        # Schema Cashe File
+-cpinternal 1256                            # Internal Code Page
+-cpstream   1256                            # Stream Code Page
+-D          100
+-d          dmy                             # Date-Format
+-l          1000                            # Local Buffer Size/KB
+##-lkwtmo     300                             # Lock Timeout/seconds
+-mmax       32768                           # Maximum Memory/KB
+##-q                                          # Quick Request
+-s          60                              # Stack Size/KB
+-stsh       3                               # Stash Area/KB
+-inp         32000
+-T          C:\IMS                          # Temp Directory
+-TB         31                              # Speed Sort/KB
+-TM         32                              # Merge Number/KB
+##-y                                          # Statistics/client.mon
+##-yd                                         # Segment Statistics
+##-yx                                         # Statistics Cross-Ref/proc.mon
+-rereadnolock
+-noroutineinwhere
+

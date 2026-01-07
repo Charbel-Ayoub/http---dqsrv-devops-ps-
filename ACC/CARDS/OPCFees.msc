@@ -1,0 +1,83 @@
+/*---------------------------------------------------------------------
+     TEMPLATE: TBLMAINT.W
+       AUTHOR: DATA QUEST - Nabil J. Salloum
+         DATE: October 11, 1995.
+
+         File: acc\cards\OCPFees.msc
+----------------------------------------------------------------------*/
+
+/*  BEFORE the MAIN ----------------------------------*/
+PROCEDURE MAIN-START-CODE:
+
+END PROCEDURE.
+
+/*  BEFORE Running Enable_UI in the MAIN-BLOCK -------*/
+PROCEDURE BEFORE-ENABLE_UI:
+
+END PROCEDURE.
+
+/*  AFTER Running Enable_UI in the MAIN-BLOCK --------*/
+PROCEDURE AFTER-ENABLE_UI:
+
+END PROCEDURE.
+
+/*  BEFORE DISPLAYING &LIST-1 IN MAIN-FRAME ----------*/
+PROCEDURE PRE-MAIN-DISPLAY:
+   IF AVAILABLE CCOLFEES THEN DO WITH FRAME MAIN-UPDATE-FRAME:
+      cCurDesc = CURRENCY.Cur_Desc.
+      CASE CURRENCY.Nbr_Dec:
+           WHEN 0 THEN ASSIGN CCOLFEES.MaxFee:FORMAT = ">>>,>>9"
+                              CCOLFEES.MinFee:FORMAT = ">>>,>>9".
+           WHEN 1 THEN ASSIGN CCOLFEES.MaxFee:FORMAT = ">>>,>>9.9"
+                              CCOLFEES.MinFee:FORMAT = ">>>,>>9.9".
+           WHEN 2 THEN ASSIGN CCOLFEES.MaxFee:FORMAT = ">>>,>>9.99"
+                              CCOLFEES.MinFee:FORMAT = ">>>,>>9.99".
+           WHEN 3 THEN ASSIGN CCOLFEES.MaxFee:FORMAT = ">>>,>>9.999"
+                              CCOLFEES.MinFee:FORMAT = ">>>,>>9.999".
+      END.
+   END.
+RETURN "".
+END PROCEDURE.
+
+/*  AFTER MOVE IN MAIN-UPDATE-FRAME ------------------*/
+PROCEDURE MAIN-AFTER-MOVE:
+ RUN PRE-MAIN-DISPLAY.
+END PROCEDURE.
+
+/*  BEFORE ADDING a MAIN -----------------------------*/
+PROCEDURE MAIN-PRE-ADD:
+
+END PROCEDURE.
+
+/*  AFTER  ADDING a MAIN -----------------------------*/
+PROCEDURE MAIN-AFTER-ADD:
+
+END PROCEDURE.
+
+/*  BEFORE EDITING a MAIN ----------------------------*/
+PROCEDURE MAIN-PRE-EDIT:
+
+END PROCEDURE.
+
+/*  AFTER  EDITING a MAIN ----------------------------*/
+PROCEDURE MAIN-AFTER-EDIT:
+   
+END PROCEDURE.
+
+/*  BEFORE DELETING a MAIN ---------------------------*/
+PROCEDURE MAIN-PRE-DELETE:
+
+END PROCEDURE.
+
+/*  AFTER  DELETING a MAIN----------------------------*/
+PROCEDURE MAIN-AFTER-DELETE:
+
+END PROCEDURE.
+
+
+/*  BEFORE CLOSING THIS-PROCEDURE --------------------*/
+PROCEDURE MAIN-CLOSE-CODE:
+
+END PROCEDURE.
+
+/* EOF */

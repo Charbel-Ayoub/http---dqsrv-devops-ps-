@@ -1,0 +1,134 @@
+/*---------------------------------------------------------------------
+     TEMPLATE: TBLMAINT.W
+       AUTHOR: DATA QUEST - Nabil J. Salloum
+         DATE: October 11, 1995.
+
+         File: acc\gl\glheader.msc
+----------------------------------------------------------------------*/
+
+/*  BEFORE the MAIN ----------------------------------*/
+PROCEDURE MAIN-START-CODE:
+
+END PROCEDURE.
+
+/*  BEFORE Running Enable_UI in the MAIN-BLOCK -------*/
+PROCEDURE BEFORE-ENABLE_UI:
+
+END PROCEDURE.
+
+/*  AFTER Running Enable_UI in the MAIN-BLOCK --------*/
+PROCEDURE AFTER-ENABLE_UI:
+/*  IF CY_CC_Date < TODAY THEN DO:
+     RUN AppMsg IN DQ-LIB1 ("CY0011", "E", OUTPUT LC_WORK).
+     RETURN "ERROR".
+  END. */
+  RETURN "".
+END PROCEDURE.
+
+/*  BEFORE DISPLAYING &LIST-1 IN MAIN-FRAME ----------*/
+PROCEDURE PRE-MAIN-DISPLAY:
+  IF AVAILABLE GLDOCHDR THEN DO WITH FRAME MAIN-FRAME:
+     FIND GLDOCSRC OF GLDOCHDR NO-LOCK NO-ERROR.
+     IF AVAILABLE GLDOCSRC 
+        THEN Assign LC_Source  = (IF GC_LANGUAGE = "0" 
+                                     THEN GLDOCSRC.Eng_Name
+                                     ELSE (IF GC_LANGUAGE = "1" 
+                                              THEN GLDOCSRC.Frn_Name
+                                              ELSE GLDOCSRC.Arb_Name) )
+                    LC_Source1   = LC_Source
+                    LL_Duplicate = GLDOCSRC.Duplicate
+                    LL_AutoPost  = GLDOCSRC.Auto_Post
+                    LL_UserRates = GLDOCSRC.Change_Rates
+                    LL_Reverse   = GLDOCSRC.Reversable.
+        ELSE Assign LC_Source    = "** ERROR **"
+                    LC_Source1   = LC_Source
+                    LL_Duplicate = no
+                    LL_AutoPost  = no
+                    LL_UserRates = no
+                    LL_Reverse   = no.
+  END.
+END PROCEDURE.
+
+/*  AFTER MOVE IN MAIN-UPDATE-FRAME ------------------*/
+PROCEDURE MAIN-AFTER-MOVE:
+    RUN Open_Details_Browse.
+END PROCEDURE.
+
+/*  BEFORE ADDING a MAIN -----------------------------*/
+PROCEDURE MAIN-PRE-ADD:
+DEF VAR LI_DocNo LIKE GLDOCHDR.Doc_No NO-UNDO.
+DO WITH FRAME MAIN-UPDATE-FRAME: 
+   FIND LAST  MAIN-BUFFER 
+        WHERE MAIN-BUFFER.Fiscal_Year = LC_Fiscal
+          AND MAIN-BUFFER.Station_No  = INTEGER(GC_Station) NO-LOCK NO-ERROR.
+   IF AVAILABLE MAIN-BUFFER THEN DO:
+      ASSIGN LD_MinDate = MAIN-BUFFER.Doc_Date
+             LI_DocNo   = MAIN-BUFFER.Doc_No + 1.
+   END.
+   ELSE DO:
+      ASSIGN LI_DocNo = 1.
+      IF LL_PrevYear THEN
+         ASSIGN LD_MinDate = DATE(12,1,INTEGER(LC_Fiscal)).
+      ELSE
+         ASSIGN LD_MinDate = DATE( 1,1,INTEGER(LC_Fiscal)).
+   END.
+ 
+   ASSIGN
+          GLDOCHDR.Fiscal_Year  = LC_Fiscal
+          GLDOCHDR.Station_No   = INTEGER(GC_Station)
+          GLDOCHDR.Doc_No       = LI_DocNo
+          GLDOCHDR.Doc_Date     = (IF LC_Fiscal = GC_FISCAL THEN TODAY ELSE ?)
+          GLDOCHDR.LC_Credit    = 0.00
+          GLDOCHDR.LC_Debit     = 0.00
+          GLDOCHDR.Link_Type    = ""
+          GLDOCHDR.Link_Refer   = ""
+          GLDOCHDR.Nbr_Details  = 0
+          GLDOCHDR.User_No      = GI_UserNo
+          GLDOCHDR.Balanced     = no
+          GLDOCHDR.Posted       = no
+          GLDOCHDR.Reversed     = no.
+   IF LL_BackDated OR
+      (LL_PrevYear AND NOT LL_PrvClosed) THEN DO:
+      ASSIGN GLDOCHDR.Doc_Date:SENSITIVE = yes.
+   END.
+   ELSE DO:
+      ASSIGN GLDOCHDR.Doc_Date:SENSITIVE = no.
+   END.
+
+   DISPLAY {&MAIN-DISPLAY}
+      WITH FRAME MAIN-UPDATE-FRAME IN WINDOW MAIN-WIN.   
+END.             
+END PROCEDURE.
+
+/*  AFTER  ADDING a MAIN -----------------------------*/
+PROCEDURE MAIN-AFTER-ADD:
+
+END PROCEDURE.
+
+/*  BEFORE EDITING a MAIN ----------------------------*/
+PROCEDURE MAIN-PRE-EDIT:
+
+END PROCEDURE.
+
+/*  AFTER  EDITING a MAIN ----------------------------*/
+PROCEDURE MAIN-AFTER-EDIT:
+   
+END PROCEDURE.
+
+/*  BEFORE DELETING a MAIN ---------------------------*/
+PROCEDURE MAIN-PRE-DELETE:
+
+END PROCEDURE.
+
+/*  AFTER  DELETING a MAIN----------------------------*/
+PROCEDURE MAIN-AFTER-DELETE:
+
+END PROCEDURE.
+
+
+/*  BEFORE CLOSING THIS-PROCEDURE --------------------*/
+PROCEDURE MAIN-CLOSE-CODE:
+
+END PROCEDURE.
+
+/* EOF */

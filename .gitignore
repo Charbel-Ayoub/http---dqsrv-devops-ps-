@@ -1,0 +1,33 @@
+#################
+## PROGRESS ABL
+#################
+*.r
+*.scc
+
+#################
+## Eclipse
+#################
+
+##*.pydevproject
+##.project
+Printout-Templates/.metadata
+Printout-Templates/*.settings
+Printout-Templates/.project
+##tmp/
+/[Dd][Ee][Vv]
+/build
+/release
+*.tmp
+*.bak
+*.swp
+*~.nib
+local.properties
+.classpath
+.loadpath
+.dbconnection
+*.prefs
+*.e
+toolbox.xml
+protrace.[0-9]*
+app.config
+build.config

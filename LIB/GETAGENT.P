@@ -1,0 +1,31 @@
+/* =======================================================================
+      FILE: lib\GetAgent.p
+   PURPOSE: Get Agent Name given the Code
+    AUTHOR: N. Salloum
+==========================================================================*/
+DEF INPUT  PARAMETER P_Agent LIKE AGENTS.Agt_Code NO-UNDO.
+DEF INPUT  PARAMETER P_Message    AS LOG  NO-UNDO.
+DEF OUTPUT PARAMETER P_Agent_Name AS CHAR NO-UNDO.
+
+DEF SHARED VAR DQ-LIB1 AS HANDLE NO-UNDO.
+DEF        VAR LC_WORK AS CHAR   NO-UNDO.
+
+FIND AGENTS WHERE AGENTS.Agt_Code = P_Agent NO-LOCK NO-ERROR.
+IF NOT AVAILABLE AGENTS THEN DO:
+   P_Agent_Name = "*** ERROR ***".
+   IF P_Message THEN
+      {\dqprog\incl\Message.i "RS0181"}  /* A/C Destination not Found */
+   RETURN "ERROR".
+END.
+FIND PERSONS OF AGENTS NO-LOCK NO-ERROR.
+IF AVAILABLE PERSONS
+THEN P_Agent_Name = {incl\FullName.i}.
+ELSE DO:
+   P_Agent_Name = "*** ERROR: PIN NOT FOUND ***".
+   IF P_Message THEN
+      {\dqprog\incl\Message.i "SE0021"}  /* DB Corrupted AGENT's PIN not Found */
+END.   
+   
+RETURN "".
+
+/* EOF lib\GetADest.p */

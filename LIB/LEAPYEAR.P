@@ -1,0 +1,20 @@
+/* =======================================================================
+      FILE: lib\LeapYear.p
+   PURPOSE: Returns True if Passed Year is a Leap year.
+    AUTHOR: N. Salloum
+==========================================================================*/
+DEF INPUT  PARAMETER PI_Year   AS INT     NO-UNDO.
+DEF OUTPUT PARAMETER PL_Leap   AS LOG     NO-UNDO.
+
+DEF VAR LD_Date     AS DATE               NO-UNDO.
+
+IF PI_Year <= 0 THEN DO:
+   MESSAGE "INVALID PARAMETERS PASSED".
+   RETURN "ERROR".
+END.
+ASSIGN LD_Date = DATE(2,28,PI_Year)
+       LD_Date = LD_Date + 1.
+       PL_Leap = MONTH(LD_Date) = 2.
+RETURN "".
+
+/* eof lib\LeapYear.p */

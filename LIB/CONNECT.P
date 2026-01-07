@@ -1,0 +1,37 @@
+/*
+     File: lib\Connect p.
+  Purpose: Make Connection with a Database.
+  
+*/
+DEFINE INPUT PARAMETER db AS CHAR NO-UNDO.
+DEFINE INPUT PARAMETER ct AS CHAR NO-UNDO. 
+
+DEF VAR LC_Connection AS CHAR INIT "M"
+        VIEW-AS RADIO-SET VERTICAL 
+                RADIO-BUTTONS "&Network", "N", "&Mono-User", "M", "1", "&Single-User".
+DEFINE BUTTON B_OK AUTO-GO DEFAULT 
+     LABEL "OK":L 
+     SIZE 10.86 BY 1.08
+     BGCOLOR 8 .
+IF ct <> "" THEN 
+   LC_Connection = ct.
+ELSE DO:
+   DISPLAY "Select Type of Connection" SKIP(1)
+      WITH FRAME F-Connect ROW 4
+        NO-LABEL Title "Connecting to Database" CENTERED.
+   UPDATE  LC_Connection AT 7 SKIP(2) 
+           B_OK AT 7 SKIP(2)
+      WITH FRAME F-Connect.
+   HIDE FRAME F-Connect.
+END.
+
+IF NOT CONNECTED(db) THEN DO:
+   CASE LC_Connection:
+        WHEN "N" THEN CONNECT VALUE(db) -N SPX.
+        WHEN "M" THEN CONNECT VALUE(db) -N DDE.
+        WHEN "1" THEN CONNECT VALUE(db) -1.
+        OTHERWISE QUIT.
+   END CASE.
+END.
+
+/* eof lib\Connect.p */

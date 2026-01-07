@@ -1,0 +1,35 @@
+/* =======================================================================
+      FILE: lib\GetActiv.p
+   PURPOSE: Get Activity Code
+    AUTHOR: N. Salloum
+==========================================================================*/
+DEF INPUT  PARAMETER P_Activity_Code AS CHAR NO-UNDO.
+DEF INPUT  PARAMETER P_Message     AS LOG  NO-UNDO.
+DEF OUTPUT PARAMETER P_Activity_Desc AS CHAR NO-UNDO.
+
+DEF SHARED VAR DQ-LIB1 AS HANDLE NO-UNDO.
+DEF        VAR LC_WORK AS CHAR   NO-UNDO.
+/*
+FIND ACTIVITY WHERE ACTIVITY.BA_Code = P_Activity_Code NO-LOCK NO-ERROR.
+IF NOT AVAILABLE ACTIVITY THEN DO:
+   P_Activity_Desc = "*** ERROR ***".
+   IF P_Message THEN 
+      {\dqprog\incl\MsgErr.i "RS0131"}  /* Activity Not Found */
+   RETURN "ERROR".
+END.
+P_Activity_Desc = ACTIVITY.BA_Desc.
+*/
+FIND CODES WHERE CODES.Tbl_Name = "Activity"
+             AND CODES.Code     = P_Activity_Code NO-LOCK NO-ERROR.
+IF NOT AVAILABLE CODES THEN DO:
+   P_Activity_Desc = "*** ERROR ***".
+   IF P_Message THEN 
+      MESSAGE "Activity Not Found!"
+         VIEW-AS ALERT-BOX ERROR.
+   RETURN "ERROR".
+END.
+P_Activity_Desc = CODES.Eng_Full.
+
+RETURN "".
+
+/* EOF lib\GetActiv.p */

@@ -1,0 +1,152 @@
+/*---------------------------------------------------------------------
+     TEMPLATE: TBLMAINT.W
+       AUTHOR: DATA QUEST - Nabil J. Salloum
+         DATE: October 11, 1995.
+
+         File: insur\tech\ShortPer.msc
+----------------------------------------------------------------------*/
+
+/*  BEFORE the MAIN ----------------------------------*/
+PROCEDURE MAIN-START-CODE:
+
+END PROCEDURE.
+
+/*  BEFORE Running Enable_UI in the MAIN-BLOCK -------*/
+PROCEDURE BEFORE-ENABLE_UI:
+
+END PROCEDURE.
+
+/*  AFTER Running Enable_UI in the MAIN-BLOCK --------*/
+PROCEDURE AFTER-ENABLE_UI:
+
+END PROCEDURE.
+
+/*  BEFORE DISPLAYING &LIST-1 IN MAIN-FRAME ----------*/
+PROCEDURE PRE-MAIN-DISPLAY:
+   IF AVAILABLE PRODUCT THEN
+      ASSIGN LC_ProdDesc = PRODUCT.Prod_Desc.
+   ELSE
+      ASSIGN LC_ProdDesc = "".
+   RUN SetPerBrw.   
+   OPEN QUERY PER-BRW1 
+        FOR EACH T-SHORT SHARE-LOCK.
+    IF LL_ShortPerDays THEN DO:
+       ASSIGN cFormat = ">>9 days"
+              T-SHORT.ApplyNbr:LABEL IN BROWSE PER-BRW1 = "    A p p l y! #Days"
+              T-SHORT.NegNbr:LABEL IN BROWSE PER-BRW1   = "   A p p l y! #Days".
+    END.
+    ELSE DO:
+       ASSIGN cFormat = ">>9 %"
+              T-SHORT.ApplyNbr:LABEL IN BROWSE PER-BRW1 = " %Annual! Premium"
+              T-SHORT.NegNbr:LABEL IN BROWSE PER-BRW1   = " %Annual! Premium".
+    END.
+END PROCEDURE.
+
+/*  AFTER MOVE IN MAIN-UPDATE-FRAME ------------------*/
+PROCEDURE MAIN-AFTER-MOVE:
+ DO WITH FRAME MAIN-UPDATE-FRAME:
+    RUN PRE-MAIN-DISPLAY.
+    DISPLAY LC_ProdDesc 
+       WITH FRAME MAIN-UPDATE-FRAME.
+    DISPLAY PER-BRW1 Per-HeaderA Per-Header1A.
+    ENABLE PER-BRW1 LC_HelpEditor.
+    IF LL_ShortPerDays THEN DO:
+       ASSIGN cFormat = ">>9 days"
+              T-SHORT.ApplyNbr:LABEL IN BROWSE PER-BRW1 = "    A p p l y! #Days"
+              T-SHORT.NegNbr:LABEL IN BROWSE PER-BRW1   = "   A p p l y! #Days".
+    END.
+    ELSE DO:
+       ASSIGN cFormat = ">>9 %"
+              T-SHORT.ApplyNbr:LABEL IN BROWSE PER-BRW1 = " %Annual! Premium"
+              T-SHORT.NegNbr:LABEL IN BROWSE PER-BRW1   = " %Annual! Premium".
+    END.
+    ASSIGN T-SHORT.ApplyNbr:READ-ONLY IN BROWSE PER-BRW1 = (LC_Action = "View")
+           T-SHORT.NegNbr:READ-ONLY IN BROWSE PER-BRW1 = (LC_Action = "View").
+ END.
+END PROCEDURE.
+
+/*  BEFORE ADDING a MAIN -----------------------------*/
+PROCEDURE MAIN-PRE-ADD:
+ DO WITH FRAME MAIN-UPDATE-FRAME:
+    ASSIGN CODES.Tbl_Name = LC_Table
+           CODES.Eng_Full = ""
+           CODES.Frn_Full = ""
+           LC_ProdDesc    = "".
+    RUN SetPerBrw.
+    OPEN QUERY PER-BRW1 
+         FOR EACH T-SHORT SHARE-LOCK.
+    DISPLAY PER-BRW1 Per-HeaderA Per-Header1A.
+    ENABLE PER-BRW1.
+    IF LL_ShortPerDays THEN DO:
+       ASSIGN cFormat = ">>9 days"
+              T-SHORT.ApplyNbr:LABEL IN BROWSE PER-BRW1 = "    A p p l y! #Days"
+              T-SHORT.NegNbr:LABEL IN BROWSE PER-BRW1   = "   A p p l y! #Days".
+    END.
+    ELSE DO:
+       ASSIGN cFormat = ">>9 %"
+              T-SHORT.ApplyNbr:LABEL IN BROWSE PER-BRW1 = " %Annual! Premium"
+              T-SHORT.NegNbr:LABEL IN BROWSE PER-BRW1   = " %Annual! Premium".
+    END.
+    ASSIGN T-SHORT.ApplyNbr:READ-ONLY IN BROWSE PER-BRW1 = no
+           T-SHORT.NegNbr:READ-ONLY IN BROWSE PER-BRW1 = no.
+ END.
+RETURN "".
+END PROCEDURE.
+
+/*  AFTER  ADDING a MAIN -----------------------------*/
+PROCEDURE MAIN-AFTER-ADD:
+   RUN MAIN-AFTER-EDIT.
+END PROCEDURE.
+
+/*  BEFORE EDITING a MAIN ----------------------------*/
+PROCEDURE MAIN-PRE-EDIT:
+ DO WITH FRAME MAIN-UPDATE-FRAME:
+    OPEN QUERY PER-BRW1 
+         FOR EACH T-SHORT SHARE-LOCK.
+    DISPLAY PER-BRW1 Per-HeaderA Per-Header1A.
+    ENABLE PER-BRW1.
+    IF LL_ShortPerDays THEN DO:
+       ASSIGN cFormat = ">>9 days"
+              T-SHORT.ApplyNbr:LABEL IN BROWSE PER-BRW1 = "    A p p l y! #Days"
+              T-SHORT.NegNbr:LABEL IN BROWSE PER-BRW1   = "    A p p l y! #Days".
+    END.
+    ELSE DO:
+       ASSIGN cFormat = ">>9 %"
+              T-SHORT.ApplyNbr:LABEL IN BROWSE PER-BRW1 = " %Annual! Premium"
+              T-SHORT.NegNbr:LABEL IN BROWSE PER-BRW1   = " %Annual! Premium".
+    END.
+    ASSIGN T-SHORT.ApplyNbr:READ-ONLY IN BROWSE PER-BRW1 = no
+           T-SHORT.NegNbr:READ-ONLY IN BROWSE PER-BRW1 = no.
+ END.
+RETURN "".
+END PROCEDURE.
+
+/*  AFTER  EDITING a MAIN ----------------------------*/
+PROCEDURE MAIN-AFTER-EDIT:
+ DO WITH FRAME MAIN-UPDATE-FRAME:
+    RUN Validate.
+    IF RETURN-VALUE <> "" THEN RETURN "ERROR".    
+    ASSIGN CODES.Eng_Full = cIssuing 
+           CODES.Frn_Full  = cCancelling.
+           CODES.WordIndex = "".
+ END.
+RETURN "".
+END PROCEDURE.
+
+/*  BEFORE DELETING a MAIN ---------------------------*/
+PROCEDURE MAIN-PRE-DELETE:
+
+END PROCEDURE.
+
+/*  AFTER  DELETING a MAIN----------------------------*/
+PROCEDURE MAIN-AFTER-DELETE:
+
+END PROCEDURE.
+
+
+/*  BEFORE CLOSING THIS-PROCEDURE --------------------*/
+PROCEDURE MAIN-CLOSE-CODE:
+
+END PROCEDURE.
+
+/* EOF */

@@ -1,0 +1,42 @@
+/*
+  Get POLICY STATUS DATE 
+*/
+
+DEFINE INPUT  PARAMETER PC_DATE     AS CHAR NO-UNDO.
+DEFINE INPUT  PARAMETER PI_PolSerNo AS INT  NO-UNDO.
+DEFINE OUTPUT PARAMETER PD_OutDATE  AS DATE NO-UNDO.
+
+DEF VAR LC_OutDate  AS CHAR NO-UNDO.
+DEF VAR LC_DELEM    AS CHAR INIT "=|" NO-UNDO.
+
+{incl\sysvar.i}
+{incl\DQ-LOOKUP.i}
+{insur\prod\alp\GetDates.i}
+
+ASSIGN LC_OutDate = "@"
+       PD_OutDATE = ?.
+FIND POLSPCL WHERE POLSPCL.Pol_SerNo       = PI_PolSerNo
+                   AND POLSPCL.RecType     = "10"
+                   AND POLSPCL.RecNo       = 1
+                   AND POLSPCL.UserDefined NO-LOCK NO-ERROR.
+
+IF AVAIL POLSPCL THEN DO:
+   ASSIGN LC_OutDate = DQ-LOOKUP(PC_DATE, POLSPCL.DETAILS,"@",LC_DELEM).
+END.
+IF LC_OutDate <> "@" THEN ASSIGN PD_OutDATE = DATE(LC_OutDate).
+
+IF LC_OutDate = "@" OR PD_OutDATE = ? THEN DO:
+   IF index(PC_DATE,"_OPR_") = 0  THEN DO:
+      FIND POLCOM WHERE POLCOM.POL_SERNO = PI_POLSERNO NO-LOCK NO-ERROR.
+      IF AVAIL POLCOM THEN DO:
+         ASSIGN PD_OutDate = POLCOM.STATUS_Date.
+      END.
+   END.
+   ELSE DO:
+      FIND SMAALP WHERE SMAALP.POL_SERNO = PI_POLSerno NO-LOCK NO-ERROR.
+      IF AVAIL SMAALP THEN
+        ASSIGN PD_OutDate = SMAALP.Lstupd.
+   END.
+END.
+
+RETURN "".

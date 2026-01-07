@@ -1,0 +1,10 @@
+/* =======================================================================
+      FILE: Help\IMSHelp.p
+   PURPOSE: Application Help Engine - IMS2.hlp
+   ======================================================================= */
+
+SYSTEM-HELP "IMS2.hlp" CONTENTS.
+SYSTEM-HELP "IMS2.hlp" 
+            POSITION X 10 Y 20 WIDTH 700 HEIGHT 850.
+RETURN "".
+/* eof Help\IMSHelp.p */

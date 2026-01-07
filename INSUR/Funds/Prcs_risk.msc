@@ -1,0 +1,123 @@
+/*---------------------------------------------------------------------
+     TEMPLATE: TBLMAINT.W
+       AUTHOR: DATA QUEST - J. Roukoz
+         DATE: December 03,2001.
+
+         File: Insur\Funds\Order.msc
+                
+----------------------------------------------------------------------*/
+
+/*  BEFORE the MAIN ----------------------------------*/
+PROCEDURE MAIN-START-CODE:
+
+END PROCEDURE.
+
+/*  BEFORE Running Enable_UI in the MAIN-BLOCK -------*/
+PROCEDURE BEFORE-ENABLE_UI:
+DO WITH FRAME MAIN-FRAME:
+   run lib\lastday.p (today, output li_eom).
+   ASSIGN PD_DATE = DATE(MONTH(TODAY),LI_EOM,YEAR(TODAY))
+          F_DATE = PD_DATE.
+END.
+END PROCEDURE.
+
+/*  AFTER Running Enable_UI in the MAIN-BLOCK --------*/
+PROCEDURE AFTER-ENABLE_UI:
+def var ld_MgtPcss as date no-undo.
+DO WITH FRAME MAIN-FRAME:
+
+FIND SEMA-CODE WHERE SEMA-CODE.TBL_NAME = "_SEMAPHORES"
+                 AND SEMA-CODE.CODE     = "MGTFEES"
+               NO-LOCK NO-ERROR.
+IF AVAILABLE SEMA-CODE THEN DO:
+   if SEMA-CODE.eng_full <> "" and num-entries(SEMA-CODE.eng_full,"/") = 2 then do:
+      assign ld_MgtPcss = date(INT(ENTRY(1,SEMA-CODE.eng_full,"/")),1,INT(ENTRY(2,SEMA-CODE.eng_full,"/"))) no-error.
+      if ld_MgtPcss <> ? then do:
+         run lib\lastday.p (ld_MgtPcss, output li_eom).
+         assign ld_MgtPcss = date(month(ld_MgtPcss), li_eom, year(ld_MgtPcss)).
+      end.
+   end.
+END.
+IF ld_MgtPcss = ? or ld_MgtPcss < F_DATE THEN DO:
+   MESSAGE "You Must Start by Management Fees Process".
+   RETURN "ERROR".
+END.
+FIND SEMA-CODE WHERE SEMA-CODE.TBL_NAME = "_SEMAPHORES"
+                 AND SEMA-CODE.CODE     = "RISKPREMIUM"
+                                           
+               NO-LOCK NO-ERROR.
+IF AVAILABLE SEMA-CODE THEN DO:
+   if SEMA-CODE.eng_full <> "" and num-entries(SEMA-CODE.eng_full,"/") = 2 then do:
+      assign LD_LstPcss = date(INT(ENTRY(1,SEMA-CODE.eng_full,"/")),1,INT(ENTRY(2,SEMA-CODE.eng_full,"/"))) no-error.
+      if LD_LstPcss <> ? then do:
+         run lib\lastday.p (LD_LstPcss, output li_eom).
+         assign LD_LstPcss = date(month(LD_LstPcss), li_eom, year(LD_LstPcss)).
+      end.
+   end.
+END.
+IF LD_LstPcss <> ? AND LD_LstPcss >= F_DATE THEN DO:
+   MESSAGE "Wrong date." skip "Process already done for this month".
+   RETURN "ERROR".
+END.
+
+LL_Work = no.
+MESSAGE "This Procedure is Allowed only at End of Month" SKIP
+        "Proceed...?"
+  VIEW-AS ALERT-BOX QUESTION BUTTONS YES-NO
+ TITLE "Managment Fees Procedure..."
+UPDATE LL_Work.
+IF NOT LL_Work THEN RETURN "ERROR".
+
+run lockSema.
+IF RETURN-VALUE <> "" THEN DO:
+   MESSAGE RETURN-VALUE.
+   RETURN "ERROR".
+END.
+LI_yr_nod = (IF (YEAR(PD_DATE) MODULO 4) = 0 THEN 366 ELSE 365).
+END.
+END PROCEDURE.
+
+/*  BEFORE DISPLAYING &LIST-1 IN MAIN-FRAME ----------*/
+PROCEDURE PRE-MAIN-DISPLAY:
+DO WITH FRAME MAIN-FRAME:
+   F_name = (IF AVAILABLE PERSONS THEN {INCL\FULLNAME.I} ELSE "").
+   F_PCUR = POL_CUR.CUR_SHORT.
+END.
+END PROCEDURE.
+
+/*  AFTER MOVE IN MAIN-UPDATE-FRAME ------------------*/
+PROCEDURE MAIN-AFTER-MOVE:
+END PROCEDURE.
+
+/*  BEFORE ADDING a MAIN -----------------------------*/
+PROCEDURE MAIN-PRE-ADD:
+END PROCEDURE.
+
+/*  AFTER  ADDING a MAIN -----------------------------*/
+PROCEDURE MAIN-AFTER-ADD:
+END PROCEDURE.
+
+/*  BEFORE EDITING a MAIN ----------------------------*/
+PROCEDURE MAIN-PRE-EDIT:
+END PROCEDURE.
+
+/*  AFTER  EDITING a MAIN ----------------------------*/
+PROCEDURE MAIN-AFTER-EDIT:
+END PROCEDURE.
+
+/*  BEFORE DELETING a MAIN ---------------------------*/
+PROCEDURE MAIN-PRE-DELETE:
+
+END PROCEDURE.
+
+/*  AFTER  DELETING a MAIN----------------------------*/
+PROCEDURE MAIN-AFTER-DELETE:
+
+END PROCEDURE.
+
+/*  BEFORE CLOSING THIS-PROCEDURE --------------------*/
+PROCEDURE MAIN-CLOSE-CODE:
+
+END PROCEDURE.
+
+/* EOF */

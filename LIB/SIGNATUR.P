@@ -1,0 +1,55 @@
+/* =======================================================================
+      FILE: lib\Signatur.p
+   PURPOSE: Compute Signature
+    AUTHOR: N. Salloum
+   REMARKS: Passed Parameters
+            1  I    PC_Reason   Reason for Signature
+            2  I    PC_List     List of (n) entries depending on PC_Reason
+==========================================================================*/
+DEF INPUT PARAMETER PC_ReasonCode  AS CHAR    NO-UNDO.
+DEF INPUT PARAMETER PC_ReasonDesc  AS CHAR    NO-UNDO.
+
+{incl\sysvar.i}
+
+DEF VAR LC_WORK                    AS CHAR   NO-UNDO.
+DEF VAR LL_WORK                    AS LOG    NO-UNDO.
+DEF VAR LC_LogMsg        AS CHAR NO-UNDO.
+DEF VAR LC_Signature     AS CHAR NO-UNDO.
+DEF VAR LI_Attempts      AS INT  NO-UNDO.
+
+/* COMPUTE SIGNATURE */
+/* RUN lib\CompSign.p (PC_Reason, PC_ReasonDesc, OUTPUT LC_Signature). */
+LC_Signature = "1111222233334444".
+LC_Signature = "0000000000000000".
+
+REPEAT:
+   ASSIGN LC_WORK = "".
+   RUN util\GetSign.w (PC_ReasonCode,
+                       PC_ReasonDesc,
+                       INPUT-OUTPUT LC_WORK,
+                       INPUT-OUTPUT LL_Work).
+   IF LL_Work THEN RETURN "ERROR".
+   ASSIGN LI_Attempts = LI_Attempts + 1.
+   IF LC_WORK = LC_Signature THEN LEAVE.
+   
+   IF LI_Attempts > 2 THEN DO:
+      ASSIGN LC_Work = "Failure to Sign was Reported."
+             LC_LogMsg = "*** Failed Signature : " + 
+                         REPLACE(PC_ReasonDesc, ",", "") + " ***".
+      RUN SYSLOG IN DQ-LIB1 (LC_LogMsg).          
+   END.
+   ELSE DO:
+      LC_Work = STRING(LI_Attempts,">9") + " Failed Signature(s)".
+   END.
+   MESSAGE "W R O N G    S I G N A T U R E" SKIP(1)
+           LC_WORK
+      VIEW-AS ALERT-BOX WARNING.
+         
+   IF LI_Attempts > 2 THEN RETURN "ERROR".
+END.
+
+ASSIGN LC_LogMsg = "*** Signed for: " + 
+                   REPLACE(PC_ReasonDesc, ",", "") + " ***".
+RETURN "".
+
+/* EOF lib\Signatur.p */

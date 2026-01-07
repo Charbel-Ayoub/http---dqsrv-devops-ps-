@@ -1,0 +1,75 @@
+/* =======================================================================
+      FILE: lib\GetGLAcc.p
+   PURPOSE: Get G/L Acc No from Control Acc.
+    AUTHOR: N. Salloum
+      NOTE: CODES.Repl_With = "LC"  Suffix is Disregarded
+            CODES.Repl_With = "CY"  Suffix is the C/Y Code
+            CODES.Repl_With = "AG"  Suffix is the Conpany Agency Code
+            CODES.Repl_With = "PRD" Suffix is the INSURANCE BRANCH X(1) +
+                                              the A/C Destination  X(2).
+==========================================================================*/
+DEF INPUT  PARAMETER P_Table LIKE CODES.Tbl_Name NO-UNDO.
+DEF INPUT  PARAMETER P_Code  LIKE CODES.Code     NO-UNDO.
+DEF INPUT  PARAMETER P_Suffix  AS CHAR           NO-UNDO.
+DEF OUTPUT PARAMETER P_RetVal  AS CHAR           NO-UNDO.
+
+DEF SHARED VAR DQ-LIB1         AS HANDLE NO-UNDO.
+DEF        VAR LC_WORK         AS CHAR   NO-UNDO.
+DEF        VAR LC_Branch       AS CHAR   NO-UNDO.
+DEF        VAR LC_AccDst       AS CHAR   NO-UNDO.
+DEF        VAR LC_GLAcc        AS CHAR   NO-UNDO.
+DEF        VAR LI_Pos          AS INT    NO-UNDO.
+
+FIND CODES WHERE CODES.Tbl_Name = P_Table
+             AND CODES.Code = P_Code NO-LOCK NO-ERROR.
+IF NOT AVAILABLE CODES THEN DO:
+   MESSAGE "Conrol A/c: " + P_Table + "/" + P_Code SKIP
+           "          was Not Found!".
+   RETURN "ERROR".
+END.
+IF CODES.Repl_With = "LC" THEN
+   P_RetVal = CODES.Eng_Short.
+ELSE DO:
+   IF CODES.Repl_With <> "PRD" THEN
+      P_RetVal = SUBSTR(CODES.Eng_Short,1,5) + P_Suffix.
+   ELSE DO:
+      IF LENGTH(TRIM(P_Suffix)) <> 3 THEN DO:
+         MESSAGE "Programming Error"  SKIP(1)
+                 "Invalid Suffix:" P_Suffix SKIP
+                 "Must be Branch + A/c Destination!".
+         RETURN "ERROR".
+      END.
+      ASSIGN LC_Branch = SUBSTR(P_Suffix,1,1)
+             LC_AccDst = SUBSTR(P_Suffix,2)
+             LI_Pos    = LOOKUP(LC_Branch, CODES.Frn_Full).
+      IF LI_Pos = 0 THEN DO:
+         MESSAGE "Programming Error"  SKIP(1)
+                 "Invalid Branch:" LC_Branch SKIP
+                 "or Control A/c Table not up to date!".
+         RETURN "ERROR".
+      END.
+      ASSIGN LC_GLAcc = ENTRY(LI_Pos + 1, CODES.Frn_Full)
+             P_RetVal = LC_GLAcc + LC_AccDst.
+   END.
+END.
+FIND FIRST CHART WHERE CHART.GL_NO BEGINS P_RetVal NO-LOCK NO-ERROR.
+IF NOT AVAILABLE CHART THEN DO:
+   MESSAGE "Conrol A/c: " + P_Table + "/" + P_Code SKIP
+           "G/L No: " + STRING(P_RetVal,"99-999-99.9") SKIP
+           "          was Not Found!".
+   P_RetVal = "".
+   RETURN "ERROR".
+END.
+IF CODES.Frn_Short <> "TPA" AND
+   NOT CHART.GL_Detail THEN DO:
+   MESSAGE "Conrol A/c: " + P_Table + "/" + P_Code SKIP
+           "G/L No: " + STRING(CHART.GL_NO,"99.999.99.9") SKIP
+           "      is Not a Detail A/c!".
+   P_RetVal = "".
+   RETURN "ERROR".
+END.
+ASSIGN P_RetVal = CHART.GL_NO.
+
+RETURN "".
+
+/* eof lib\GetParam.p */

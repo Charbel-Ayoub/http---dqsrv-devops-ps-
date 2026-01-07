@@ -1,0 +1,18 @@
+/* =======================================================================
+      FILE: lib\GetOrderTypes.p
+   PURPOSE: Get list of order keys per type
+    AUTHOR: A. El-Khoury
+==========================================================================*/
+DEF INPUT  PARAMETER P_acckeytyp AS CHAR NO-UNDO.
+DEF OUTPUT PARAMETER P_RETURN    AS CHAR NO-UNDO. 
+   
+P_RETURN = "".
+FOR EACH CODES WHERE CODES.TBL_NAME = "ORDER_ACCKEY" NO-LOCK:
+    IF NOT CAN-DO(P_acckeytyp,CODES.Eng_Short) THEN DO:
+       IF LOOKUP(codes.Eng_full,P_RETURN) = 0 THEN 
+          P_RETURN = P_RETURN + "," + codes.Eng_full.
+    END.
+END.
+P_RETURN = SUBSTR(P_RETURN,2).
+
+RETURN "".

@@ -1,0 +1,14 @@
+/* File: root\PoBox.vld */
+
+DO WITH FRAME MAIN-FRAME:
+   ASSIGN {&LIST-2}.
+   IF POBOX.ValidatePOB THEN DO:
+      IF POBOX.POB-From > POBOX.POB-To THEN DO:
+         MESSAGE "Invalid From To Range of P.O.Box Nos!" SKIP(1)
+            VIEW-AS ALERT-BOX ERROR.
+         RETURN "ERROR".
+      END.
+   END.
+END.
+   
+   

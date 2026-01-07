@@ -1,0 +1,99 @@
+/* * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * *
+
+   r2l.p -- A procedure that walks a frames widget tree and moves
+            labels to right and changes tab order.
+   
+   Input:       
+     ph_fldgrp  - Handle of field group containing widgets. 
+     pl_lblswap - true if labels are to be put on right.
+     pl_tabr2l  - true if RIGHT-TO-LEFT tabbing is desired.
+     p1_posr2l  - true if RIGHT-TO-LEFT position changing is desired.  
+     
+   Standard Call:
+     If this is in a UIB file, you would call this as:
+       RUN r2l.p (FRAME {&FRAME-NAME}:CURRENT-ITERATION, 
+                  FRAME {&FRAME-NAME}:HANDLE , 
+                  yes , yes , yes ).
+        
+   Author: Wm.T.Wood (wood@progress.com)     
+   
+   UPDATED BY :   Shadi Safa
+                  DATA QUEST sarl         3/7/1996
+                  To flip the positions of the fields also.    
+                  
+ * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * */
+DEF INPUT PARAMETER ph_fldgrp  AS HANDLE  NO-UNDO.                     
+DEF INPUT PARAMETER f-name     AS widget-HANDLE  NO-UNDO.                     
+DEF INPUT PARAMETER pl_lblswap AS LOGICAL NO-UNDO.
+DEF INPUT PARAMETER pl_tabr2l  AS LOGICAL NO-UNDO.
+DEF INPUT PARAMETER pl_posr2l  AS LOGICAL NO-UNDO.
+
+DEF VAR h      AS HANDLE NO-UNDO.
+DEF VAR hlbl   AS HANDLE NO-UNDO.  
+DEF VAR ifnt   AS INTEGER NO-UNDO.  
+DEF VAR iwth-p AS INTEGER NO-UNDO.  
+DEF VAR ldummy AS LOGICAL NO-UNDO.  
+DEF VAR prev-h AS HANDLE NO-UNDO.  
+
+/* Define a temp-table to store the desired tab position of all objects */
+DEF TEMP-TABLE tt
+  FIELD h AS HANDLE
+  FIELD pos AS INTEGER
+  INDEX pos pos ASCENDING.
+  
+/* Make sure we have a field group. */
+IF ph_fldgrp:TYPE ne "FIELD-GROUP":U THEN RETURN.
+
+/* If we are swapping labels, we will need the font.  If we are
+   swapping tab order, then we need the frame width. */ 
+ASSIGN h      = ph_fldgrp:PARENT /* ie. the frame */
+       ifnt   = h:FONT
+       iwth-p = h:WIDTH-P.
+
+/* Walk the widget tree of the field group and swap labels and store
+   the tab-position. */
+h = ph_fldgrp:FIRST-CHILD.
+DO WHILE VALID-HANDLE (h):  
+  /* Does the object have a side-label */
+  IF pl_lblswap AND CAN-SET (h, "SIDE-LABEL-HANDLE":U) THEN DO:
+    hlbl = h:SIDE-LABEL-HANDLE NO-ERROR.
+    IF VALID-HANDLE (h) THEN DO: 
+      /* Put the field where the side-label is.  Move the side label
+         and add a leading ":" */
+      if pl_posr2l = yes then 
+           ASSIGN h:x = ph_fldgrp:width-pixels - h:x - h:width-pixels.
+      else ASSIGN h:X = hlbl:X.
+      h:LABEL = replace (h:LABEL,":","").
+      ASSIGN h:LABEL = ":" + h:LABEL.
+      IF VALID-HANDLE (hlbl) then 
+      ASSIGN  
+             hlbl:X = h:X + h:WIDTH-P + SESSION:PIXELS-PER-COLUMN
+             hlbl:WIDTH-P = FONT-TABLE:GET-TEXT-WIDTH-P (h:LABEL,ifnt).
+      
+    END.
+  END.      
+  /* If we are changing tab-order, compute the desired position. */
+  IF pl_tabr2l AND CAN-QUERY (h, "MOVE-AFTER-TAB-ITEM":U) THEN DO:
+    CREATE tt.
+    ASSIGN tt.h = h
+           tt.pos = (iwth-p * h:Y) +
+                    (iwth-p - (h:X + h:WIDTH-P)) 
+                     .
+  END.
+  
+  /* Get the next one. */       
+  h = h:NEXT-SIBLING.
+END.     
+
+/* Set the new tab order. */ 
+prev-h = ph_fldgrp:FIRST-CHILD.
+IF pl_tabr2l THEN DO:
+  FOR EACH tt BY pos:     
+    ASSIGN ldummy = tt.h:MOVE-AFTER-TAB-ITEM (prev-h)
+           prev-h = tt.h .
+  END.
+END.
+    
+    
+
+  

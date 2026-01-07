@@ -1,0 +1,31 @@
+/* =======================================================================
+      FILE: lib\GetCrdNo.p
+   PURPOSE: Get Credit Card No
+    AUTHOR: N. Salloum
+==========================================================================*/
+DEF INPUT  PARAMETER P_PIN      AS INT  NO-UNDO.
+DEF INPUT  PARAMETER P_CardSeq  AS INT  NO-UNDO.
+DEF INPUT  PARAMETER P_Message  AS LOG  NO-UNDO.
+DEF OUTPUT PARAMETER P_CardNo AS CHAR NO-UNDO.
+
+DEF SHARED VAR DQ-LIB1 AS HANDLE NO-UNDO.
+DEF        VAR LC_WORK AS CHAR   NO-UNDO.
+FIND CRCARDS WHERE CRCARDS.PIN = P_PIN 
+               AND CRCARDS.CC_Seq = P_CardSeq NO-LOCK NO-ERROR.
+IF NOT AVAILABLE CRCARDS THEN DO:
+   P_CardNo = "*** ERROR ***".
+   IF P_Message THEN 
+      {\dqprog\incl\MsgErr.i "CC0031"}  /* Card Seq Not Found */
+   RETURN "ERROR".
+END.
+FIND CCARDSP WHERE CCARDSP.CC_ID = CRCARDS.CC_ID NO-LOCK NO-ERROR.
+IF NOT AVAILABLE CCARDSP THEN DO:
+   P_CardNo = CRCARDS.CC_NO.
+   RETURN "ERROR".
+END.
+P_CardNo = STRING(CRCARDS.CC_NO, CCARDSP.CC_Format).
+IF CRCARDS.CC_Expiry >= TODAY OR
+   CRCARDS.CC_Stopped THEN RETURN "ERROR".  
+RETURN "".
+
+/* EOF lib\GetCrdno.p */

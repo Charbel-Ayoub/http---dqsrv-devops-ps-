@@ -1,0 +1,31 @@
+/*-------------------------------------------------------------
+         File:  lib\NotYet.p
+  Description:  Displays the Message "Not Yet Implemented".
+
+   Parameters:  
+                
+       Author:  N. Salloum
+      CREATEd:  09/15/95 -  7:39 pm
+-------------------------------------------------------------*/
+
+DEF SHARED VAR GC_APPLANG       AS CHAR FORMAT "9"       NO-UNDO.
+DEF SHARED VAR GL_UseLang       AS LOG  INIT yes         NO-UNDO.
+DEF SHARED VAR GC_Language      AS CHAR                  NO-UNDO.
+DEF SHARED VAR GL_DEVELOP       AS LOG                   NO-UNDO.
+DEF SHARED VAR GI_RUNNING       AS INT                   NO-UNDO.
+DEF SHARED VAR GH_MENU-ITEM     AS HANDLE                NO-UNDO.
+
+DEF VAR LC_Message AS CHAR                               NO-UNDO.
+
+{\dqprog\incl\process.i}
+
+RUN lib\AppMsg.p("GN9999", OUTPUT LC_Message).
+
+MESSAGE LC_Message
+   VIEW-AS ALERT-BOX INFORMATION.
+
+{\dqprog\incl\destroy.i}
+
+RETURN.
+
+/* EOF lib\NotYet.p */

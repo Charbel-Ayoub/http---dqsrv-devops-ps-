@@ -1,0 +1,47 @@
+/*
+  Compute Commission Amount and Rate
+*/
+{incl\sysvar.i}
+DEF PARAMETER BUFFER SUBFYL  FOR SUBFYL.
+DEF OUTPUT PARAMETER ld_comrate AS DEC NO-UNDO.
+DEF OUTPUT PARAMETER ld_comamt  AS DEC NO-UNDO.
+
+DEF VAR li AS INT NO-UNDO.
+DEF VAR LC_work AS CHAR NO-UNDO.
+DEF VAR  LD_BasicComAmt   AS DEC   NO-UNDO.
+DEF VAR  LD_BasicComAmtLC AS DEC   NO-UNDO.
+
+FIND PRODUCT WHERE PRODUCT.PRODUCT = SUBFYL.PRODUCT NO-LOCK NO-ERROR. 
+FIND polcom WHERE polcom.pol_serno = subfyl.pol_serno NO-LOCK NO-ERROR.
+IF NOT AVAILABLE polcom THEN RETURN "No Polcom Record is available".
+
+
+RUN Lib\GetComBasic.p(BUFFER polcom,BUFFER subfyl,"",OUTPUT ld_BasicComAmt, OUTPUT ld_BasicComAmtLC).
+IF RETURN-VALUE <> ""  THEN RETURN  "Error in Getting Basic Amount by Commission Type".
+
+FIND ALPSUBS WHERE ALPSUBS.REFERCODE = "POL#"
+               AND ALPSUBS.SERIALNO  = SUBFYL.SUB_SERNO 
+               NO-LOCK NO-ERROR.
+IF NOT AVAILABLE ALPSUBS THEN DO:
+    FIND ALPSUBS WHERE ALPSUBS.REFERCODE = "REF#"
+                   AND ALPSUBS.SERIALNO  = SUBFYL.SUB_SERNO 
+                   NO-LOCK NO-ERROR.
+END.
+
+IF NOT AVAILABLE ALPSUBS OR ALPSUBS.POL_ACC_NO = "" OR NOT AVAILABLE PRODUCT OR 
+   NOT PRODUCT.ALPRODUCT OR (NOT PRODUCT.ULPRODUCT AND gc_codir <> "BA") THEN DO:
+   ASSIGN ld_comrate = SUBFYL.Com_Rate
+          ld_comamt  = ROUND(ld_BasicComAmt * SUBFYL.Com_Rate / 100,2).
+   RETURN "".
+END.
+ASSIGN ld_comamt = 0.
+
+DO LI = 1 TO NUM-ENTRIES(ALPSUBS.POL_ACC_NO,"|"):
+   ASSIGN lc_work = ENTRY(LI,ALPSUBS.POL_ACC_NO,"|").
+   IF NUM-ENTRIES(LC_work,":") < 2 THEN NEXT.
+   ASSIGN ld_comamt = ld_comamt + DEC(ENTRY(2,LC_work,":")).
+END.
+ASSIGN ld_comrate = ROUND(ld_comamt * 100 / ld_BasicComAmt,2).
+IF ld_comrate < 0 OR ld_comrate > 9999.99 THEN ld_comrate = 0.
+
+RETURN "".

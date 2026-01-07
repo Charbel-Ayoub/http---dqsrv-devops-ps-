@@ -1,0 +1,70 @@
+/*  Program: util\MFlatPtr.p 
+    Purpose: Same as util\MakePtr.p but used for Non-Pages 
+             Flat text files */
+
+DEF INPUT  PARAMETER P_RepFile    AS CHAR       NO-UNDO.
+DEF INPUT  PARAMETER P_PtrFile    AS  CHAR       NO-UNDO.
+DEF OUTPUT PARAMETER P_TotalPages AS INT        NO-UNDO.
+DEF OUTPUT PARAMETER P_FileSize   AS INT        NO-UNDO.
+
+DEF VAR LI_Ptr          AS INT          NO-UNDO.
+DEF VAR LI_Page         AS INT          NO-UNDO.
+DEF VAR LC_Line         AS CHAR         NO-UNDO.
+DEF VAR LI_Lines        AS INT          NO-UNDO.
+DEF VAR LC_PageBreak    AS CHAR         NO-UNDO.
+DEF VAR LI_MaxPage      AS INT          NO-UNDO.
+DEF VAR LI_PageSize     AS INT          NO-UNDO.
+
+DEF TEMP-TABLE T-REPOINTR NO-UNDO LIKE REPOINTR.
+
+DEF STREAM REP-STREAM.
+DEF STREAM  R-POINTER.
+
+IF SEARCH(P_RepFile) = ? THEN RETURN "ERROR".
+
+ASSIGN LC_PageBreak = chr(12)
+       LI_Page      = 1
+       LI_MaxPage   = 0
+       LI_Ptr       = 0
+       LI_PageSize  = 0.
+
+INPUT STREAM REP-STREAM FROM VALUE(P_RepFile) NO-ECHO.
+SEEK STREAM REP-STREAM TO END.
+ASSIGN P_FileSize = SEEK(REP-STREAM).
+SEEK STREAM REP-STREAM TO 0.
+
+CREATE T-REPOINTR.
+ASSIGN T-REPOINTR.Rep_File    = 1
+       T-REPOINTR.Rep_Page    = 1
+       T-REPOINTR.Rep_Pointer = LI_Ptr.
+
+REPEAT:
+   LI_Ptr = SEEK(REP-STREAM).
+   IMPORT STREAM REP-STREAM
+          UNFORMATTED LC_LINE NO-ERROR.
+   ASSIGN LI_PageSize = LI_PageSize + LENGTH(LC_LINE).
+   IF LI_Lines = 60 THEN DO:
+      ASSIGN LI_Page = LI_Page + 1.
+      CREATE T-REPOINTR.
+      ASSIGN T-REPOINTR.Rep_File    = 1
+             T-REPOINTR.Rep_Page    = LI_Page
+             T-REPOINTR.Rep_Pointer = LI_Ptr
+             LI_Lines               = 0
+             LI_PageSize            = 0.
+   END.
+   ASSIGN LI_Lines = LI_Lines + 1.
+END.
+ASSIGN P_TotalPages = LI_Page.
+
+INPUT STREAM REP-STREAM CLOSE.
+
+OUTPUT STREAM R-POINTER TO VALUE(P_PtrFile).
+FOR EACH T-REPOINTR NO-LOCK:
+    EXPORT STREAM R-POINTER T-REPOINTR.
+END.
+
+OUTPUT STREAM R-POINTER CLOSE.
+
+RETURN "".
+
+/*eof util\MFlatPtr.p */

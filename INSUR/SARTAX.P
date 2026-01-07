@@ -1,0 +1,23 @@
+/* ----------------------------------------------------------
+         File:  insur\SARTax.p
+  Description:  Get Tax/Stamps Rate from TAXRULES
+                Based on SAUDI ARABIA Rules
+   Parameters:  INPUT       P_RuleCode
+                INPUT       P_RuleNo
+                OUTPUT      P_Rate
+       Author:  N. Salloum
+      Created:  Oct. 6, 1996
+  -----------------------------------------------------------*/
+
+DEF INPUT  PARAMETER P_RuleCode AS CHAR NO-UNDO.
+DEF INPUT  PARAMETER P_RuleNo   AS INT  NO-UNDO.
+DEF OUTPUT PARAMETER P_Rate     AS DEC  NO-UNDO.
+
+FIND TAXRULES WHERE TAXRULES.Reg_Code = P_RuleCode
+                AND TAXRULES.Reg_No   = P_RuleNo NO-LOCK NO-ERROR.
+IF AVAILABLE TAXRULES THEN DO:
+   P_Rate = DECIMAL(SUBSTR(TAXRULES.Reg_Data,1,5)).
+   RETURN "".
+END.                
+P_Rate = 0.00.
+RETURN "ERROR".

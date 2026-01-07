@@ -1,0 +1,176 @@
+Menu_Name=IMS.2 General Accounting Module (GAM)
+Accounts                    |  |
+-&Chart of Accounts         |H |Chart
+-&Currencies                |H |Currency
+-&Persons                   |H |Persons
+-&Agents                    |H |Agents
+-C&ollectors                |H |Collector
+-E&xperts                   |H |Expert
+-                           |R |
+-&View Text/Print Files     |H |ViewText
+-&Open...                   |H |OpenFile
+-                           |R |
+-E&xit                      |  |
+Documents                   |  | 
+-General &Voucher           |H |GLDocHdr
+-&Cash Operation            |H |CashOpr
+-                           |R |
+-Unpaid by Insurance Product|H |UnpProd
+-Payable/Receivable &Invoice|H |Invoices
+-                           |R |
+-&Unposted/Unlanced A/c Trn.|H |UnPosted
+-&Daily Transactions        |H |DailyTrn
+-&Trial Balance             |H |TrialBal
+-3rd-&Party A/c Statements  |H |TPSoa
+-&G/Ledger A/c Statements   |H |GLSoa
+-&G/Ledger Balances Report  |H |GLBal
+-                           |R |
+-&O/S  Premium Bordereaux   |H |UnpBrd
+-&Wait Premium Bordereaux   |H |UnpBrdw
+-&O/S  Premiums by Agent    |H |UnpByAgt
+-&O/S  Premiums by Collector |H |D-UnpCol
+-O/S  Premiums by Col./UNPAID |H |D-UnpColU
+-O/S  Premiums by Col./EAGLE |H |D-UnpColVE
+-O/S Rec/Payable by Payer   |H |UnpByPin
+-O/S Down Payments Report   |H |OSArrhes
+-Statement By Product/Pol.  |H |R-STATPP
+-                           |R |
+-&Paid Premium Bordereaux   |H |PaidPrm
+Closing                     |  |
+-&Daily...                  |  |
+--&Unposted/Unbalanced A/c  |H |UnPosted
+--&Post Documents           |H |Posting
+--&Daily Transactions       |H |DailyTrn
+--&Daily Cash Journal       |H |DailyCsh
+--&Trial Balance            |H |TrialBal
+--                          |R |
+--&O/S Premium Bordereaux   |H |UnpBrd
+--&Wait Premium Bordereaux  |H |UnpBrdw
+--&O/S Premiums by Agent    |H |UnpByAgt
+--O/S Rec/Payable by Payer  |H |UnpByPin
+-&Monthly...                |  |
+--Control Subscript.Vs Acct. |H |SubVsAcc
+--End Month &Subscriptions  |H |EOMSUBAC
+--Issuing Controller        |H |Iss-Control
+--Commission &Bordereaux    |H |COMBRD
+--Collection &Bordereaux    |H |
+--Pay/Rec.In Advance AccGen |H |PRADV
+--Generate Diff.of Exchange |H |DifXchng
+--&O/S Premium Bordereaux   |H |UnpBrd
+--&Wait Premium Bordereaux   |H |UnpBrdw
+--&O/S Premium bY Collectors |H |UnpColEOM
+--&O/S Premiums by Agent    |H |UnpByAgt
+--O/S Rec/Payable by Payer  |H |UnpByPin
+--                          |R |
+--&Close Month              |H |Posting
+--Check EOY Status          |H |EOY_CHeck
+--                          |R |
+--&Prop.Stps Diff.Of Exchg. |H |PrpStpDiff
+--&Trial Balance            |H |TrialBal
+--&Balance Sheet Reports    |H |BalSheet
+--&Monthly Reports...       |  |
+---3rd-&Party Accounts      |H |TPSoa
+---&Auxilliary Ledger A/c   |H |GLSoa
+---&O/S Premium Bordereaux  |H |UnpBrd
+---&O/S Premiums by Agent   |H |UnpByAgt
+---O/S Rec/Payable by Payer |H |UnpByPin
+---O/S By Pin For EOY       |H |d-UnpPEoy
+---O/S By Pin Plus 1 Year   |H |d-UnpP1year
+---O/S Commission(NB)       |H |d-Unpaidcom
+---O/S Commission(ZIAD)     |H |UnpcomMax
+---Taxes & stamps Declarations |H |TAXESTAMPS
+---Unearaned Commission     |H |ComReserves
+---Unearaned Charges        |H |CostReserves
+---Premium Reserves         |H |Reserves
+---Premium Reserves New     |H |ReservesNew
+---Summary Reserves         |H |Reserves0
+---Import Osorio	    |H |AccrepOsorio       
+---Audit Report#&1          |H |
+---Cash Flow                 |H|CashFlow
+-&After Monthly Closing     |  |
+--&Premium Receipts         |H |Receipts
+--&Renewals Management      |H |Renewals
+--&Kynetic Data Interchange |H |Kynetic
+--&Comm.For Spring System.  |H |Spring  
+--Electronic Collection     |H |ECollect
+--Transfer "Eagle" To IMS1  |H |Transopve
+Reports                     |  |
+-Unpaid Statement by PIN     |H |PINUNP
+-Unpaid Bordereau/Collector  |H |UNPCOL
+-Unpaid Bordereau/Agent      |H |AGTUNP
+-Accounting Variance Reports |H |PIVOTBS
+-Accounting Details Reports  |H |ACCREP
+-Agents Collections Reports  |H |ColFees
+-Collections Life Reports    |H |ColLife
+-Dump Taxe of Commission Bordereau |H |TaxeCom
+Setup                       |  |
+-&Currencies                |H |Currency
+-&Banks                     |H |BANKS
+-C&redit Cards              |H |CCardsP
+-&Insurance Companies       |H |InsurCo
+-                           |R |
+-&Document Types            |H |GLDocSrc
+-&Frequency Charges         |H |FrqChg
+-&One Pay Check Fees        |H |OpcFees
+-&Tax/Stamps Regulations    |H |TaxRules
+-&Life/Non Life Pin A/c No.  |H|LNLPinAcc
+-                           |R |
+-P/R Invoice &References    |H |InvRefer
+-&Insurance...              |  |
+--C&lasses of Business      |H |ClofBus
+--&Branches                 |H |Branch
+--Defined &Products         |H |Product
+--&Short Period Policies    |H |ShortPrem
+--Subscription &Journals    |H |Journal
+--Subscrip. Journals &Query |H |CSubFylN
+--&Accounting Destinations  |H |AccDest
+--Policy &Nos Generators    |H |PolGen  
+--                          |R |
+--&Control Accounts         |H |GL-ACC
+--&Unpaid References        |H |UnpRefer
+--Check G/L Acc. &Integrity |N |CHECKGL
+-                           |R |
+-&System Tables             |H |Tables
+-System Status              |H |SysEnv
+-Create &New Fiscal Year    |H |NEWFYEAR
+-&Close Previous Year       |H |
+-                           |R |
+-&Events Viewer             |H |EViewer
+Insurance                   |  |
+-Insurance &Portfolio       |H |InsPortf
+-Unpaid by Insurance Product|H |UnpProd
+-&Reinsurance Engine        |H |REQuery
+-&R/I Bordereaux            |H |RIBord
+-                           |R |
+-Claim Settlement Authority |H |GrantClm
+-                           |R |
+-Defined &Products          |H |Product
+Fixed Assets                |  |
+-Setup                      |H | 
+--Strategy                   |H |DEPStr
+--Locations/Divisions        |H |DEPlocdiv
+--Articles                   |H |DEPAddArt
+--Invoice References         |H |DEPInvRef
+-Fixed Assets Transactions  |H |
+--Add/Update Operation       |H |DEPInv
+--Donate/Scrap Operation     |H |DEPDSTrn
+--Move Operation             |H |DEPMOVTrn
+-Accounting                 |H |
+--Depreciation Accounting    |H |DEPAcc
+-Reports                    |H |
+--Articles Inquiry          |H |DEPArtInq
+--Articles/Location         |H |DEPLocatArt
+--Depreciation Report       |H |DepRep
+Reconciliation              |  | 
+-Pro&file                   |H |BankProfile     
+-Initialize                 |H |initialize      
+-Re&conciliation            |H |Reconciliation  
+-Quer&y                     |H |Reconc_q        
+Help                        |  |
+-&Contents                  |N |IMS2HLP
+-&Search for Help on...     |N |
+-                           |R |
+-&Menu Commands             |N |
+-&How to Use Help           |N |HowToHlp
+-                           |R |
+-About IMS.2                |H |Liscence

@@ -1,0 +1,151 @@
+/************************************************************************************************************/
+/* Purpose:     Generate a report Prepared with the report Biulder Utility                                  */
+/* Parameters:  INPUT:          PC_LIBRARY      AS CHAR NO-UNDO.                                            */
+/*                              PC_REPORT       AS CHAR NO-UNDO.                                            */
+/*                              PC_RECORDS      AS CHAR NO-UNDO.  S = REPORT FILTER                         */
+/*                                                                E = ENTIRE REPORT (NO FILTER)             */ 
+/*                                                                O = OVERRIDE FILTER WITH PC_FILTER VALUE  */
+/*                                                                ? = Get input From user                   */
+/*                                                               "" = SAME AS S.                            */ 
+/*                              PC_FILTER       AS CHAR NO-UNDO.                                            */
+/*                              PC_PRINTER      AS CHAR NO-UNDO. Printer Name  "?" to get user input        */
+/*                              PC_PARAMETERS   AS CHAR NO-UNDO. Optional parameters                        */
+/*                              PI_COPIES       AS CHAR NO-UNDO. Number of ý Copies                          */
+/* Author:      Elie R. Irani                                                                               */
+/* Date:        June 9 /1999                                                                                */
+/* NOTES:                                                                                                   */
+/************************************************************************************************************/
+
+{incl\sysvar.i}
+DEF INPUT PARAMETER PC_LIBRARY    AS CHAR NO-UNDO.
+DEF INPUT PARAMETER PC_REPORT     AS CHAR NO-UNDO.
+DEF INPUT PARAMETER PC_RECORDS    AS CHAR NO-UNDO.
+DEF INPUT PARAMETER PC_FILTER     AS CHAR NO-UNDO FORMAT "X(512)".
+DEF INPUT PARAMETER PC_PRINTER    AS CHAR NO-UNDO.
+DEF INPUT PARAMETER PC_PARAMETERS AS CHAR NO-UNDO.
+DEF INPUT PARAMETER PC_TITLE      AS CHAR NO-UNDO.
+DEF INPUT PARAMETER PC_PRINTDEST  AS CHAR NO-UNDO.
+DEF INPUT PARAMETER PI_COPIES     AS INT  NO-UNDO.
+DEF INPUT PARAMETER PI_FROMPAGE   AS INT  NO-UNDO.
+DEF INPUT PARAMETER PI_TOPAGE     AS INT  NO-UNDO.
+
+
+/* LOCAL VARIABLES ----------------------------*/
+DEF VAR LC_Encrypted            AS CHAR NO-UNDO.
+DEF VAR LC_PARAMETERS           AS CHAR NO-UNDO.
+DEF VAR LC_Connect              AS CHAR NO-UNDO.
+DEF VAR LC_Param                AS CHAR NO-UNDO.
+DEF VAR LC_DBName               AS CHAR NO-UNDO.
+DEF VAR LR_Recid                AS RECID NO-UNDO.
+DEF VAR LL_Error                AS LOG  NO-UNDO.
+
+DEF VAR LC_ARCONAME             AS CHAR NO-UNDO.
+DEF VAR LC_COshort              AS CHAR NO-UNDO.
+DEF VAR LC_ARCOshort            AS CHAR NO-UNDO.
+/*---------------------------------------------*/
+DEF BUFFER B-RBREPORT FOR RBREPORT.
+
+/* Get the DB name and connection parameters: */  
+ASSIGN  LC_PARAM = IF SESSION:PARAMETER = ""
+                   THEN "ims2.ini" 
+                   ELSE SESSION:PARAMETER.
+LOAD LC_Param BASE-KEY "INI".
+GET-KEY-VALUE SECTION "DQ-Setup"
+              KEY     "DQDBName"  
+              VALUE   LC_DBNAME.  
+GET-KEY-VALUE SECTION "DQ-Setup"
+              KEY     "DQConnect"  
+              VALUE   LC_Connect.
+
+/*
+message PC_FILTER.
+message string(Pi_copies).
+*/
+
+/* Definition of the standard custom parameters: */
+ASSIGN LL_Error = no
+       LC_PARAMETERS = "CompanyName = " + GC_CoName + CHR (10).
+
+RUN lib\getp_name.p(GI_COPIN,"2|Y",NO,OUTPUT LC_ARCONAME).
+ASSIGN LC_PARAMETERS = LC_PARAMETERS +
+                       "ARCompanyName = " + LC_ARCONAME + CHR (10).
+
+run lib\GetPSName.p (GI_COPIN, NO,OUTPUT LC_COshort).
+ASSIGN LC_PARAMETERS = LC_PARAMETERS +
+                       "CompanyShort = " + LC_COshort + CHR (10).
+
+FIND PERSONS WHERE PERSONS.PIN = GI_COPIN NO-LOCK NO-ERROR.
+IF AVAIL PERSONS THEN ASSIGN LC_ARCOshort = replace(PERSONS.Arb_Family,"|","").
+
+ASSIGN LC_PARAMETERS = LC_PARAMETERS +
+                       "ARCompanyShort = " + LC_ARCOshort + CHR (10).
+
+
+CREATE-RBREPORT:
+DO TRANSACTION:
+   FOR EACH RBREPORT WHERE RBREPORT.RB-TAG = GC_STATION NO-LOCK:
+       FIND B-RBREPORT WHERE RECID(B-RBREPORT) = RECID(RBREPORT) EXCLUSIVE-LOCK NO-WAIT NO-ERROR.
+       IF AVAILABLE B-RBREPORT THEN DO:
+          DELETE B-RBREPORT.
+       END.
+       ELSE DO:
+          LL_Error = yes.
+          MESSAGE "Someone else is Printing From the Same Station!" SKIP(1)
+                  "This should not happen - Inform System Admin!" SKIP(1)
+             VIEW-AS ALERT-BOX ERROR.
+          UNDO CREATE-RBREPORT, LEAVE CREATE-RBREPORT.
+       END.
+   END.
+
+   CREATE RBREPORT.
+   ASSIGN
+      RBREPORT.RB-DB-CONNECTION = "RIMS => xIMS"
+      RBREPORT.RB-REPORT-LIBRARY = PC_Library
+      RBREPORT.RB-REPORT-NAME = PC_Report
+      RBREPORT.RB-PRINT-DESTINATION = PC_PRINTDEST
+      RBREPORT.RB-INCLUDE-RECORDS = PC_Records      /* Refer to the header comments */
+      RBREPORT.RB-FILTER = PC_FILTER                /* Filter to use for this report */
+      RBREPORT.RB-MEMO-FILE = ""
+      RBREPORT.RB-PRINTER-NAME = PC_Printer         /* Selects the printer */
+      RBREPORT.RB-PRINTER-PORT = ""
+      RBREPORT.RB-OUTPUT-FILE = ""
+      RBREPORT.RB-NUMBER-COPIES = PI_Copies         /* Number of copies */
+      RBREPORT.RB-BEGIN-PAGE = PI_FROMPAGE
+      RBREPORT.RB-END-PAGE = PI_TOPAGE
+      RBREPORT.RB-TEST-PATTERN = NO
+      RBREPORT.RB-WINDOW-TITLE = PC_Title           /* Window title */
+      RBREPORT.RB-OTHER-PARAMETERS = LC_Parameters + PC_Parameters  /* Optional parameters */
+      RBREPORT.RB-DISPLAY-ERRORS = YES
+      RBREPORT.RB-DISPLAY-STATUS = yes
+      RBREPORT.RB-TAG = GC_STATION.                 /* LC_Tag gets the current station number */
+      /*RELEASE RBREPORT.*/
+      ASSIGN LR_RECID = RECID(RBREPORT).
+END.
+
+IF LL_Error THEN RETURN "ERROR".
+
+FIND RBREPORT WHERE RECID(RBREPORT) = LR_RECID NO-LOCK NO-ERROR.
+
+RUN ADERB/_RBPWENC ("nopassword", OUTPUT LC_Encrypted). /* Encrypts the password */
+/*
+RUN ADERB/_PRORE.P (False, "-db " + LC_DBName + " " + LC_Connect
+                    + " -ld xIMS -rbdel -rbtag " + GC_STATION
+                    + " -U appuser -rbP " + LC_Encrypted) NO-ERROR.
+*/
+
+RUN ADERB/_PRORE.P (false, "-db " + LC_DBName + " " + LC_Connect
+                    + " -ld xIMS -rbtag " + GC_STATION 
+                    + " -U appuser -rbP " + LC_Encrypted) NO-ERROR.
+IF ERROR-STATUS:ERROR THEN DO:
+   MESSAGE "An Error Occured while Printing!" SKIP(1)
+      VIEW-AS ALERT-BOX ERROR.
+   RETURN "ERROR".
+END.                    
+
+DO TRANSACTION:
+   FIND RBREPORT WHERE RECID(RBREPORT) = LR_RECID NO-ERROR.
+   IF AVAILABLE RBREPORT THEN
+      DELETE RBREPORT.
+END.      
+
+RETURN "".

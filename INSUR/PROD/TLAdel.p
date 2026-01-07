@@ -1,0 +1,15 @@
+/*   File: insur\prod\TLADel.p
+  Purpose: Delete Life SMA Record
+*/
+
+DEF INPUT PARAMETER PI_PolSerNo AS INT NO-UNDO.
+
+  FIND SMALIFE WHERE SMALIFE.Pol_SerNo = PI_PolSerNo EXCLUSIVE-LOCK NO-ERROR.
+  IF NOT AVAILABLE SMALIFE THEN DO:
+     IF LOCKED SMALIFE THEN RETURN "LOCKED".
+     RETURN "NOT-FOUND".
+  END.
+  DELETE SMALIFE.
+RETURN "".
+
+/* eof insur\prod\TLADel.p */

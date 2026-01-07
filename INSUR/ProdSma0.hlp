@@ -1,0 +1,13 @@
+[ Insert  ]   Add a New Applicable
+                     Coverage
+[ Enter   ]  Edit Coverage Rate
+[ Delete ]  Delete Coverage
+[ Help    ]  F1 or Click Help Button to Get 
+                     Help
+
+NB: Double-Click acts as [ Enter ]
+
+Rate/mil = 0 means: Determine when 
+                                 Writing business
+Rate/mil > 0 means: Force rate when 
+                                 Writing business.
